@@ -15,13 +15,13 @@ const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-w
 /// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
 fn info() -> AboutInfo {
     let info = AboutInfo::new(
-        "PdfCraft",
+        "DTHFrame (TH Document Craft)",
         tl!("A clean-room, open-source PDF application written in Rust. MIT OR Apache-2.0."),
         pdfcraft_engine::build_info::version(),
     )
     .mark(AboutImage::svg("ArtCraft", MARK))
     .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
-    .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
+    .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Sarabun, Noto Sans Thai, Inter, JetBrains Mono (OFL)");
     info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
         let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
         AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
