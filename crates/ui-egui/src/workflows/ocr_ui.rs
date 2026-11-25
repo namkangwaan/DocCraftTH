@@ -1246,7 +1246,7 @@ mod tests {
             confidence,
             source: "ocrs".into(),
         };
-        OcrPage { page: 0, words: vec![word], already_on_page: 0, skipped: None, notes }
+        OcrPage { page: 0, words: vec![word], already_on_page: 0, skipped: None, notes, deskew: None, unusable_text: false }
     }
 
     /// A run on the active document, as the start of one leaves it.

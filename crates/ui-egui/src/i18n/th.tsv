@@ -3244,3 +3244,160 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	This document has unsaved changes. They are saved first, then the file is renamed.	เอกสารนี้มีการเปลี่ยนแปลงที่ยังไม่ได้บันทึก ระบบจะบันทึกก่อน แล้วจึงเปลี่ยนชื่อไฟล์
 	Turn off so that only Ctrl+L (⌘L on macOS) leaves full screen, as for a kiosk display.	ปิดเพื่อให้ออกจากโหมดเต็มหน้าจอได้ด้วย Ctrl+L (⌘L บน macOS) เท่านั้น เหมือนจอแสดงผลแบบคีออสก์
 	Turn off to keep the page display, such as continuous scrolling, in full screen.	ปิดเพื่อคงรูปแบบการแสดงหน้า เช่น การเลื่อนต่อเนื่อง ไว้ในโหมดเต็มหน้าจอ
+
+# Added at the upstream sync of 2026-11-25: strings upstream introduced since the last sync.
+	First page	หน้าแรก
+	Last page	หน้าสุดท้าย
+	A form field has text that can't be kept yet.	ช่องแบบฟอร์มมีข้อความที่ยังเก็บไว้ไม่ได้
+	A placed signature is a comment until it is locked: anyone with a PDF editor can move or remove it. Locking makes your Fill & Sign text, marks and signatures part of the page.	ลายเซ็นที่วางไว้ยังเป็นความคิดเห็นจนกว่าจะล็อก ผู้ที่มีโปรแกรมแก้ไข PDF ย้ายหรือลบได้ การล็อกจะทำให้ข้อความ เครื่องหมาย และลายเซ็นจากการกรอกและเซ็นกลายเป็นส่วนหนึ่งของหน้า
+	Accessibility results	ผลการตรวจสอบการเข้าถึง
+	Action	การกระทำ
+	Action name	ชื่อการกระทำ
+	Added text frame	กรอบข้อความที่เพิ่ม
+	Answer	คำตอบ
+	At most (MB)	ไม่เกิน (MB)
+	Bookmark	ที่คั่นหน้า
+	Border	เส้นขอบ
+	Bottom margin	ขอบล่าง
+	By name at time, date	โดยชื่อ เวลา วันที่
+	Calculation	การคำนวณ
+	Calculation order links	ลิงก์ลำดับการคำนวณ
+	Camera image	ภาพจากกล้อง
+	Card size	ขนาดการ์ด
+	Category	หมวดหมู่
+	Certificate chain	สายใบรับรอง
+	Certificate details	รายละเอียดใบรับรอง
+	Checking Options ({on} of {all} in all categories)	ตัวเลือกการตรวจสอบ ({on} จาก {all} ในทุกหมวดหมู่)
+	Choices	ตัวเลือก
+	Choose a photo	เลือกภาพถ่าย
+	Cleaning up scans	กำลังจัดระเบียบภาพสแกน
+	Code set	ชุดรหัส
+	Comb characters:	ตัวอักษรต่อช่อง:
+	Comment under the pointer	ความคิดเห็นใต้ตัวชี้
+	Comments of this kind have no tool to set defaults for	ความคิดเห็นชนิดนี้ไม่มีเครื่องมือให้ตั้งค่าเริ่มต้น
+	Comparison	การเปรียบเทียบ
+	Corners	มุม
+	Corrected text	ข้อความที่แก้แล้ว
+	Create PDF from Images	สร้าง PDF จากรูปภาพ
+	Custom properties	คุณสมบัติกำหนดเอง
+	Custom stamp	ตราประทับกำหนดเอง
+	Custom stamps	ตราประทับกำหนดเอง
+	Custom text	ข้อความกำหนดเอง
+	Custom zoom (%)	ซูมกำหนดเอง (%)
+	DPI	DPI
+	Differences	ความแตกต่าง
+	Digital IDs	ID ดิจิทัล
+	Document view	มุมมองเอกสาร
+	Documents	เอกสาร
+	Downloaded measurements.	ดาวน์โหลดค่าการวัดแล้ว
+	Drop to add the files	วางเพื่อเพิ่มไฟล์
+	Drop to open the files	วางเพื่อเปิดไฟล์
+	Edit attachment description	แก้ไขคำอธิบายไฟล์แนบ
+	Edit toolbar	แถบเครื่องมือแก้ไข
+	Enter valid page numbers	ป้อนหมายเลขหน้าที่ถูกต้อง
+	Exporting	กำลังส่งออก
+	Figure	รูป
+	Files	ไฟล์
+	Files you open in PdfCraft appear here	ไฟล์ที่เปิดใน DTHFrame จะแสดงที่นี่
+	Filters	ตัวกรอง
+	Find	ค้นหา
+	Form mode	โหมดแบบฟอร์ม
+	Frame	กรอบ
+	From page	จากหน้า
+	Header and footer text	ข้อความหัวกระดาษและท้ายกระดาษ
+	Held for a capture	พักไว้เพื่อจับภาพ
+	Highlight Style	รูปแบบการไฮไลต์
+	Horizontal offset from centre	ระยะเยื้องแนวนอนจากกึ่งกลาง
+	Image resolution	ความละเอียดของภาพ
+	Its {standard} identification couldn't be kept, so the file no longer says it conforms to {standard}.	เก็บการระบุ {standard} ไว้ไม่ได้ ไฟล์จึงไม่ระบุว่าเป็นไปตาม {standard} อีกต่อไป
+	Its {standard} identification was written back on its own.	การระบุ {standard} ถูกเขียนกลับให้โดยอัตโนมัติ
+	Keep editable	คงให้แก้ไขได้
+	Layout	เค้าโครง
+	Left margin	ขอบซ้าย
+	Limit characters:	จำกัดจำนวนตัวอักษร:
+	Line Style	รูปแบบเส้น
+	Line Thickness	ความหนาของเส้น
+	Line ending {n}	ปลายเส้น {n}
+	Link Type	ชนิดลิงก์
+	Links	ลิงก์
+	Lock and save	ล็อกและบันทึก
+	Lock your signature into the page?	ล็อกลายเซ็นของคุณเข้ากับหน้านี้หรือไม่?
+	Look	รูปลักษณ์
+	Marked content	เนื้อหาที่ทำเครื่องหมาย
+	Modes	โหมด
+	My stamps	ตราประทับของฉัน
+	No free file name for {name}	ไม่มีชื่อไฟล์ว่างสำหรับ {name}
+	OCR options	ตัวเลือก OCR
+	Operation:	การดำเนินการ:
+	Optimizing	กำลังปรับให้เหมาะสม
+	Original: {n} pages. Replacement: pages {a} to {b} of {m}.	ต้นฉบับ: {n} หน้า ตัวแทนที่: หน้า {a} ถึง {b} จาก {m}
+	Output folder	โฟลเดอร์ปลายทาง
+	Overlay text source	แหล่งข้อความซ้อนทับ
+	PDF/A and PDF/UA	PDF/A และ PDF/UA
+	PDF/A problems	ปัญหา PDF/A
+	Page actions	การกระทำของหน้า
+	Page content	เนื้อหาของหน้า
+	Page length	ความยาวหน้า
+	Page number format	รูปแบบหมายเลขหน้า
+	Page {page}: {reading} {label}	หน้า {page}: {reading} {label}
+	Page {page}: {reason}	หน้า {page}: {reason}
+	Pages to read	หน้าที่จะอ่าน
+	Paper	กระดาษ
+	Picture	รูปภาพ
+	Pictures	รูปภาพ
+	Real distance	ระยะจริง
+	Recognizing text	กำลังรู้จำข้อความ
+	Redacted area	พื้นที่ที่ปกปิด
+	Replace it	แทนที่
+	Right margin	ขอบขวา
+	Rules	กฎ
+	Save changes to “{name}” before quitting?	บันทึกการเปลี่ยนแปลงของ “{name}” ก่อนออกหรือไม่?
+	Saved measurements: {n}	ค่าการวัดที่บันทึก: {n}
+	Saved signatures	ลายเซ็นที่บันทึกไว้
+	Search for	ค้นหา
+	Selected link	ลิงก์ที่เลือก
+	Selected object	วัตถุที่เลือก
+	Selected objects	วัตถุที่เลือก
+	Signature actions	การกระทำของลายเซ็น
+	Signature photo	ภาพถ่ายลายเซ็น
+	Signature preview	ตัวอย่างลายเซ็น
+	Skip	ข้าม
+	Snapshot area	พื้นที่ภาพสแนปช็อต
+	Special:	พิเศษ:
+	Split by	แบ่งตาม
+	Split view documents	เอกสารมุมมองแบ่ง
+	Step to add	ขั้นตอนที่จะเพิ่ม
+	Strategy	กลยุทธ์
+	Supported files	ไฟล์ที่รองรับ
+	Switch to List view to change the pages it takes	สลับไปมุมมองรายการเพื่อเปลี่ยนหน้าที่ใช้
+	Tab	แท็บ
+	Table cells	เซลล์ตาราง
+	Tag properties	คุณสมบัติแท็ก
+	Text box actions	การกระทำของกล่องข้อความ
+	The browser's print dialog decides copies, two-sided printing and colour.	กล่องโต้ตอบพิมพ์ของเบราว์เซอร์เป็นผู้กำหนดจำนวนสำเนา การพิมพ์สองหน้า และสี
+	The date language can't be used.	ใช้ภาษาของวันที่นี้ไม่ได้
+	The date pattern can't be used.	ใช้รูปแบบวันที่นี้ไม่ได้
+	The dock does not allow that change to this panel	แท่นยึดไม่อนุญาตให้เปลี่ยนแผงนี้เช่นนั้น
+	The document refused these properties. Correct them and try again.	เอกสารไม่ยอมรับคุณสมบัติเหล่านี้ โปรดแก้ไขแล้วลองอีกครั้ง
+	The document's XMP metadata held the redacted text and was removed.	เมทาดาทา XMP ของเอกสารมีข้อความที่ปกปิดอยู่จึงถูกลบออก
+	The field table could not be added.	เพิ่มตารางช่องไม่ได้
+	The page can't be previewed	ดูตัวอย่างหน้านี้ไม่ได้
+	The photo could not be read.	อ่านภาพถ่ายไม่ได้
+	The printer's paper sizes are still being read	กำลังอ่านขนาดกระดาษของเครื่องพิมพ์
+	There is no document to print.	ไม่มีเอกสารให้พิมพ์
+	This document lists no layers to show.	เอกสารนี้ไม่มีเลเยอร์ให้แสดง
+	To page	ถึงหน้า
+	Toolbar	แถบเครื่องมือ
+	Top margin	ขอบบน
+	Ungroup	เลิกจัดกลุ่ม
+	Unsupported measurements: {n}	ค่าการวัดที่ไม่รองรับ: {n}
+	Validation	การตรวจสอบความถูกต้อง
+	Vertical offset from centre	ระยะเยื้องแนวตั้งจากกึ่งกลาง
+	Working	กำลังทำงาน
+	X	X
+	Y	Y
+	pt	pt
+	the file has no content	ไฟล์ไม่มีเนื้อหา
+	the new document could not be opened	เปิดเอกสารใหม่ไม่ได้
+	to (of {n})	ถึง (จาก {n})
+	{list} and {last}	{list} และ {last}

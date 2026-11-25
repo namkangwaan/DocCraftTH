@@ -295,7 +295,7 @@ fn comment_props_dialog<'b>(
     let appearance =
         if o.restylable { appearance } else { appearance.read_only(Some(tl!("This comment's appearance can't be changed yet.").into())) };
 
-    let modified = o.modified.as_deref().map(pdfcraft_render::pretty_date).unwrap_or_else(|| "—".into());
+    let modified = o.modified.as_deref().map(crate::i18n::local_pdf_date).unwrap_or_else(|| "—".into());
     let general = PropertiesTab::new(
         tl!("General"),
         vec![
@@ -477,7 +477,7 @@ impl PdfCraftApp {
             .unwrap_or_default()
             .iter()
             .map(|r| {
-                (r.state.clone().unwrap_or_default(), format!("{}  {}", r.author.clone().unwrap_or_default(), r.modified.clone().unwrap_or_default()))
+                (r.state.clone().unwrap_or_default(), format!("{}  {}", r.author.clone().unwrap_or_default(), r.modified.as_deref().map(crate::i18n::local_pdf_date).unwrap_or_default()))
             })
             .collect();
         let has_default = me.is_some_and(|a| {

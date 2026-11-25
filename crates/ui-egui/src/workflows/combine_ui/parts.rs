@@ -211,8 +211,14 @@ pub(crate) fn removed_pages(parts: &[Part], removing: &BTreeSet<(u64, usize)>, n
 /// some filesystems hold far-future times): one before 1970 reads as the epoch, and one past
 /// chrono's range as its last moment, on every platform.
 pub(super) fn utc_stamp(time: SystemTime) -> String {
+    utc_stamp_in(crate::i18n::current(), time)
+}
+
+/// [`utc_stamp`] with the year counted in `lang`'s era (Buddhist Era for Thai).
+pub(super) fn utc_stamp_in(lang: crate::i18n::Lang, time: SystemTime) -> String {
     let secs = time.duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| i64::try_from(d.as_secs()).unwrap_or(i64::MAX));
     let at = DateTime::<Utc>::from_timestamp(secs, 0).unwrap_or(DateTime::<Utc>::MAX_UTC);
     // Built from parts rather than `%Y`, which writes a `+` before years past 9999.
-    format!("{:04}-{:02}-{:02} {:02}:{:02} UTC", at.year(), at.month(), at.day(), at.hour(), at.minute())
+    let year = pdfcraft_engine::dates::era_year(lang.code(), i64::from(at.year()));
+    format!("{year:04}-{:02}-{:02} {:02}:{:02} UTC", at.month(), at.day(), at.hour(), at.minute())
 }
