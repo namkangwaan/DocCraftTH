@@ -97,6 +97,7 @@ mod status_layers;
 mod text_select;
 mod theme;
 mod trust_signer;
+mod thai_wrap;
 mod ui;
 mod updates;
 mod view;

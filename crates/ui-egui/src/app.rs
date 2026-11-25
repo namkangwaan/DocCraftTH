@@ -835,6 +835,11 @@ impl PdfCraftApp {
         // The chosen language becomes the current one; when it changes, its fonts are installed with it (the
         // runtime installed the starting language's fonts at creation, L-227).
         let lang = i18n::Lang::from_pref(&self.language);
+        let breaker = egui::Id::NULL.with("thai-line-breaker");
+        if !ctx.data(|d| d.get_temp::<bool>(breaker).unwrap_or(false)) {
+            ctx.set_line_breaker(Arc::new(crate::ThaiLineBreaker));
+            ctx.data_mut(|d| d.insert_temp(breaker, true));
+        }
         if i18n::current().code() != lang.code() {
             i18n::set_current(lang);
             crate::fonts::ui_fonts(lang).install(&ctx);
