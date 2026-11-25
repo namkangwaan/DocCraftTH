@@ -11,6 +11,7 @@ const JAPANESE: &str = "日本語の文字";
 const CHINESE: &str = "简体中文欢迎";
 const ARABIC: &str = "واحد اثنين";
 const TELUGU: &str = "తెలుగు ఫైల్";
+const THAI: &str = "ภาษาไทย ฏ ฐ ที่ ก็";
 const DEVANAGARI: &str = "हिंदी पाठ सम्पादन";
 
 /// The embedded craft-i18n catalogs `code` reads (the shared one and PdfCraft's), one text; empty
@@ -251,5 +252,25 @@ fn primary_ui_fonts_cover_latin_and_cyrillic_catalogs() {
             missing.dedup();
             assert!(missing.is_empty(), "{code}: {name} lacks {missing:?}");
         }
+    }
+}
+
+/// Built with craft-fonts, Thai text has real glyphs in every family: in the Thai interface a Thai face
+/// is in the stack (the framework puts it ahead of Inter for Thai).
+#[test]
+fn thai_ui_text_uses_craft_fonts() {
+    let thai: Vec<String> = pdfcraft_fonts::ui_thai_fonts().iter().map(|f| f.name()).collect();
+    if thai.is_empty() {
+        eprintln!("skipping thai_ui_text_uses_craft_fonts: no Thai face bundled (set CRAFT_FONTS_DIR with a Thai face to run it)");
+        return;
+    }
+    let defs = definitions("th");
+    for family in [FontFamily::Proportional, FontFamily::Monospace] {
+        let stack = &defs.families[&family];
+        assert!(stack.iter().any(|n| thai.contains(n)), "{family:?} has a Thai face: {stack:?}");
+    }
+    let mut fonts = Fonts::new(TextOptions::default(), defs);
+    for id in families() {
+        assert!(fonts.has_glyphs(&id, THAI), "{id:?} lacks {THAI}");
     }
 }
