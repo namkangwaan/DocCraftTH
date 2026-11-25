@@ -54,6 +54,8 @@ pub(super) enum Notice {
     HideSecured,
     /// Lock the placed signatures into the page (#2149).
     LockSignatures,
+    /// Open Recognize Text on a page whose own text is unusable (SRS FR-17).
+    RecognizeUnusable(usize),
 }
 
 /// One page notice bar with the icon named `icon`.
@@ -125,6 +127,25 @@ pub(super) fn notices(
     // page found cut later shows it again.
     if view.cut_pages().iter().any(|p| !view.cut_notice_dismissed.contains(p)) {
         cut_pages_bar(view, ui);
+    }
+    // The page in view has text that can't be searched or copied (SRS FR-17): suggest recognizing it. Nothing is
+    // read until the user confirms in the dialog the button opens.
+    let page = view.current();
+    if view.page_text_unusable(page) == Some(true) && !view.unusable_notice_dismissed.contains(&page) {
+        let out = bar(
+            Tone::Warn,
+            "triangle-alert",
+            tl!("This page has unusable text. It can't be searched or copied. Recognizing text on this page can fix that.").to_string(),
+        )
+        .action(NoticeAction::new(tl!("Recognize text on this page…").to_string()).default_action())
+        .dismiss()
+        .show(ui);
+        if out.dismissed {
+            view.unusable_notice_dismissed.insert(page);
+        }
+        if out.action == Some(0) {
+            return Some(Notice::RecognizeUnusable(page));
+        }
     }
     // A signature just placed with Fill & Sign is a comment others can move (#2149): offer to
     // lock it into the page now. `lock_offer` is false for a digitally signed document.

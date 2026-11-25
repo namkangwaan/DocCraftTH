@@ -153,7 +153,7 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     post_queued(app, &ctx);
     let ends = app.notices.clone().show(ui).ends;
     for end in ends {
-        route(app, &end);
+        route(app, &ctx, &end);
         // PLAN: assumed script_notice_ended(&mut self, &egui::Context, &NoticeEnd) (pdf-forms-w16)
         app.script_notice_ended(&ctx, &end);
     }
@@ -169,8 +169,9 @@ fn ended_id(end: &NoticeEnd) -> Option<ToastId> {
 }
 
 /// Forgets the card that ended; its action is the job's Cancel.
-fn route(app: &mut PdfCraftApp, end: &NoticeEnd) {
+fn route(app: &mut PdfCraftApp, ctx: &egui::Context, end: &NoticeEnd) {
     let Some(id) = ended_id(end) else { return };
+    app.unreadable_offer_ended(ctx, id, matches!(end, NoticeEnd::Action(_)));
     let Some(key) = app.progress_cards.iter().find(|(_, card)| **card == id).map(|(key, _)| *key) else { return };
     app.progress_cards.remove(&key);
     if !matches!(end, NoticeEnd::Action(_)) {
