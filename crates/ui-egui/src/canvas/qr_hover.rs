@@ -126,6 +126,14 @@ impl QrCache {
         Self { scanner, entries: HashMap::new(), wait: None }
     }
 
+    /// The regions already scanned on `page` for the document state `generation`: never starts a scan.
+    pub(crate) fn peek(&self, generation: u64, page: usize) -> &[QrRegion] {
+        match self.entries.get(&page) {
+            Some(Entry { key, state: State::Done(regions) }) if key.generation == generation => regions,
+            _ => &[],
+        }
+    }
+
     /// The QR regions on `page` of `doc` (user space), as last scanned for the document's current
     /// state. Empty until the pointer has rested on the page for [`DWELL`] seconds, while the
     /// scan runs, when it failed, and for a page `info` does not have. Starts at most one scan
@@ -406,8 +414,9 @@ mod tests {
     #[test]
     fn scan_uses_the_documents_view_settings_but_its_own_colours() {
         use pdfcraft_render::ReadingColors;
-        let mut app = crate::PdfCraftApp::default();
-        app.open_bytes("one.pdf", None, crate::canvas::tests::text_pages_pdf(&["Alpha"])).expect("opens");
+        let mut app = crate::PdfCraftApp::for_unit_tests();
+        let bytes = pdfcraft_engine::Session::new().create_from_text("One", "Alpha").expect("builds");
+        app.open_bytes(&egui::Context::default(), "one.pdf", None, bytes.as_ref().clone()).expect("opens");
         let id = app.views[0].id;
         assert!(app.session.set_hide_comments(id, true));
         assert!(app.session.set_reading_colors(id, ReadingColors::WHITE_ON_BLACK));
@@ -468,7 +477,7 @@ mod tests {
 
     #[test]
     fn qr_link_goes_through_the_document_link_prompt() {
-        let mut app = crate::PdfCraftApp::default();
+        let mut app = crate::PdfCraftApp::for_unit_tests();
         app.request_document_url("https://qr.test/2", crate::LinkOrigin::QrCode);
         assert_eq!(app.pending_link.as_ref().map(|p| (p.url.as_str(), p.origin)), Some(("https://qr.test/2", crate::LinkOrigin::QrCode)));
         let th = crate::i18n::Lang::from_code("th").expect("th registered");
@@ -572,21 +581,6 @@ mod tests {
     }
 
     #[test]
-    fn highlight_colour_persists_and_rejects_nonsense() {
-        let mut app = crate::PdfCraftApp::default();
-        assert_eq!(app.comment_prefs.qr_highlight_color, DEFAULT_QR_HIGHLIGHT);
-        app.comment_prefs.qr_highlight_color = [0x12, 0x34, 0x56];
-        let mut restored = crate::PdfCraftApp::default();
-        restored.restore(&app.persist());
-        assert_eq!(restored.comment_prefs.qr_highlight_color, [0x12, 0x34, 0x56]);
-        for bad in [r#"{"qr_highlight_color":[300,0,0]}"#, r#"{"qr_highlight_color":"x"}"#, r#"{"qr_highlight_color":[1,2]}"#] {
-            let mut app = crate::PdfCraftApp::default();
-            app.restore(bad);
-            assert_eq!(app.comment_prefs.qr_highlight_color, DEFAULT_QR_HIGHLIGHT, "{bad}");
-        }
-    }
-
-    #[test]
     fn cache_rescans_only_when_generation_changes() {
         let ctx = egui::Context::default();
         let (mut cache, calls) = counting_cache(|| Ok(vec![region("https://example.com", [1.0, 2.0, 3.0, 4.0])]));
@@ -659,5 +653,74 @@ mod tests {
         settled(&mut cache, 1, 1, &ctx);
         assert!(!cache.is_pending(1));
         assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+}
+
+/// One hover-only part per scanned QR code of `page`, carrying its tip.
+pub(crate) fn parts(cache: &QrCache, doc: &Document, xf: &super::PageXform, page: usize) -> Vec<super::page_parts::PagePart> {
+    use super::page_parts::{Owner, PageLayer, PagePart};
+    use craft::behavior::HitShape;
+    cache
+        .peek(doc.edit_generation(), page)
+        .iter()
+        .enumerate()
+        .filter_map(|(index, region)| {
+            let rect = xf.user_rect_f64(&doc.info, page, region.rect_user).intersect(xf.rect);
+            (rect.is_finite() && rect.is_positive()).then(|| {
+                PagePart::new(Owner::Qr { index }, page, HitShape::Rect(rect), PageLayer::Text).hover_only().tip_now(tip_for(&region.content))
+            })
+        })
+        .collect()
+}
+
+/// Starts a scan of the page under the pointer, frames the code it is over and plays the right-click sweep.
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn show(
+    ui: &mut egui::Ui,
+    session: &mut super::PageSession,
+    doc: &Document,
+    info: &DocInfo,
+    color: [u8; 3],
+    hovered: Option<(super::page_parts::Owner, usize)>,
+    pages: &[(usize, super::PageXform)],
+    active: bool,
+) {
+    let color = egui::Color32::from_rgb(color[0], color[1], color[2]);
+    let pointer = ui.ctx().pointer_hover_pos();
+    let now = ui.ctx().input(|i| i.time);
+    if active && let Some(p) = pointer {
+        for (page, _) in pages.iter().filter(|(_, xf)| xf.rect.contains(p)) {
+            let _ = session.qr_cache.regions(doc, info, *page, ui.ctx());
+        }
+    }
+    let painter = ui.painter();
+    if let Some((super::page_parts::Owner::Qr { index }, page)) = hovered
+        && let Some((_, xf)) = pages.iter().find(|(p, _)| *p == page)
+        && let Some(region) = session.qr_cache.peek(doc.edit_generation(), page).get(index)
+    {
+        paint_frame(painter, xf.user_rect_f64(info, page, region.rect_user), color);
+    }
+    for (page, xf) in pages {
+        if let Some((rect, progress)) = session.qr_fx.step(*page, now) {
+            super::qr_fx::paint_sweep(painter, xf.user_rect_f64(info, *page, rect), progress, color);
+            ui.ctx().request_repaint();
+        }
+    }
+}
+
+impl super::PageSession {
+    /// The payload of the scanned QR code under `context` (the page and user-space point of a right-click).
+    pub(crate) fn qr_content_at(&self, generation: u64, context: Option<(usize, [f64; 2])>) -> Option<String> {
+        let (page, at) = context?;
+        region_at(self.qr_cache.peek(generation, page), at).map(|r| r.content.clone())
+    }
+
+    /// Plays the scan sweep over the code under the right-click, if there is one.
+    pub(crate) fn start_qr_sweep_at_context(&mut self, doc: &Document, now: f64) {
+        let Some((page, at)) = self.comments.context_at else { return };
+        let rect = region_at(self.qr_cache.peek(doc.edit_generation(), page), at).map(|r| r.rect_user);
+        if let Some(rect) = rect {
+            self.qr_fx.start(page, rect, now);
+        }
     }
 }

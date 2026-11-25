@@ -3401,3 +3401,11 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	the new document could not be opened	เปิดเอกสารใหม่ไม่ได้
 	to (of {n})	ถึง (จาก {n})
 	{list} and {last}	{list} และ {last}
+
+# QR scanner dialog and page menu.
+	No QR code was found on this page.	ไม่พบ QR Code ในหน้านี้
+	Page {page}	หน้า {page}
+	QR Code	QR Code
+	Rescan this page	สแกนหน้านี้ใหม่
+	Scan error: {error}	สแกนผิดพลาด: {error}
+	{n} QR codes found:	พบ QR Code {n} รายการ:

@@ -167,6 +167,7 @@ fn thai_leaves_no_unapproved_english_fallbacks() {
         "OK",
         "Digital ID",
         "ZIP",
+        "QR Code",
         "DPI",
         "PDF/A and PDF/UA",
         "X",

@@ -27,6 +27,7 @@ pub(crate) mod signature;
 pub(super) mod standards_ui;
 pub(crate) mod summarize;
 pub(super) mod word_count_ui;
+pub(crate) mod qr_scanner_ui;
 
 pub(crate) use prompts::shorten_middle;
 
