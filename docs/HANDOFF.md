@@ -8,7 +8,9 @@
 ณ 2026-12-01 (Asia/Bangkok)
 
 - **Current phase:** Phase 0 (กฎทีม), in review. Chief of Staff ส่งต่อว่าเจ้าของอนุมัติให้ merge [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) แล้ว DTH-Dev ยังไม่ merge จนกว่า CI (Web App WASM, Windows App) จะผ่าน และเจ้าของยืนยันตรงอีกครั้ง
-- **Open PRs:** [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
+- **Open PRs:**
+  - [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
+  - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge CI ยังไม่ผ่าน
 - **Decisions pending:**
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
   - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude
@@ -43,7 +45,7 @@
 
 ### กำลังทำ
 
-- fix A (`url` 2.5.9, `curve25519-dalek` 5.1.0, `form_urlencoded` 1.2.3) — DTH-Guard — PR กำลังเปิด
+- fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain `cargo audit` จาก 3 เหลือ 1 เทส `dependency_floor_tests` ผ่าน (engine 29, sign lib 134, sign it 157 รวมตรวจลายเซ็น OpenSSL) README ไม่เปลี่ยน — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c` CI ยังไม่ผ่าน
 - เฟส 1 เฉพาะหลักฐาน — DTH-Dev
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
@@ -52,7 +54,7 @@
 - craft-libs rev `6afe03f5b` (rebuild ครั้งใหญ่) — เจ้าของ
 - merge ของ sync PR ในอนาคต — เจ้าของ
 - ไฟล์ไทยที่ชนในสาขา Claude ทีละไฟล์ — เจ้าของ
-- merge PR ของ fix A หลังทดสอบ preview — เจ้าของ
+- merge [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) หลังเจ้าของทดสอบผ่านพรีวิวแล้วอนุมัติ — เจ้าของ
 - อนุมัติให้ DTH-Dev เริ่ม PR โหมดปลอดภัยที่รวม JS-002, PATH-003, UI-004, EMB-005 PM ยืนยันคำอนุมัติของเจ้าของก่อนเริ่ม — เจ้าของ
 - merge PR โหมด safe-by-default หลัง DTH-Guard ตรวจความปลอดภัย — เจ้าของ
 - ทุกการ merge รวม #59 หลัง CI — เจ้าของ
@@ -73,6 +75,7 @@
 - ตรวจสาขา Claude แล้วเปิด sync PR พร้อม CHANGELOG, README, HANDOFF และลิงก์พรีวิวเว็บแอป — DTH-Sync — `sync/upstream-2026-12`
 - PR โหมดปลอดภัยรวม JS-002, PATH-003, UI-004, EMB-005 คอมมิตละหนึ่งข้อ — DTH-Dev — หลัง merge #59 และหลักฐานเฟส 1 และเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ เทสจากสาขา `cursor/pdf-untrusted-audit-b106` DTH-Guard ตรวจก่อน merge
 - CRYPT-006 (RC4) กับ DOS-007 (decode budget 256 MiB) ทำทีหลัง — ยังไม่มอบหมาย
+- ประเมิน RUSTSEC-2023-0071 (`rsa` มีอยู่เดิม ต้นทางยังไม่แก้) ที่เหลือหลัง `cargo audit` ของ #60 — DTH-Guard
 - ตรวจความปลอดภัยสาขา Claude โดยเฉพาะ `xfa.rs` — DTH-Guard
 - parser fuzzing — ยังไม่มอบหมาย
 - ทดสอบการจัดวางฟอนต์ใหม่หลัง sync — ยังไม่มอบหมาย
@@ -101,7 +104,7 @@
 - Low ที่ยืนยันแล้ว: CRYPT-006 (ยังรับ RC4 40/128-bit), DOS-007 (decode budget 256 MiB)
 - ทำซ้ำไม่ได้: QR-001 ไฟล์สแกนเนอร์ไม่ได้ถูกคอมไพล์เข้ามา (ไม่มี `mod`) จึงปรับเป็น Low PM ตัดแก้ B ออกจากคิวแล้ว ถ้าจะเปิดสแกนเนอร์ในอนาคตต้องเปิดลิงก์ผ่าน `document_url` พร้อมหน้าต่างยืนยัน
 - โหมดปลอดภัย: สคริปต์ฟอร์มยังทำงาน (`/CO` ลำดับคำนวณ, รูปแบบตัวเลข, ตรวจวันที่) ปิด JavaScript ทั้งหมดทำให้คำนวณพัง จึงใช้ทางนั้นไม่ได้ บล็อกคำขอที่ออกนอกเอกสาร (`LaunchUrl`, Submit, เปิดไฟล์, พิมพ์) ที่ `Host::request` (`crates/js/src/host.rs:75`) UI-004, PATH-003, EMB-005 เลี่ยงจุดนี้ได้ ต้องมีตัวกันแยกที่ `open_bytes`, `open_remote_link`, `present_portfolios`
-- แก้ A ยังทำอยู่: `url` 2.5.9 + `curve25519-dalek` 5.1.0 (+ `form_urlencoded` 1.2.3) PM ให้ DTH-Guard ทำข้อนี้ให้จบก่อน PR กำลังเปิด
+- แก้ A เปิดแล้วเป็น [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge CI ยังไม่ผ่าน แก้เฉพาะ `Cargo.lock` ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain README ไม่เปลี่ยน `cargo audit` เหลือ RUSTSEC-2023-0071 (`rsa`) ให้ DTH-Guard ประเมินแยก
 - PM ตัดสินแล้ว: JS-002, PATH-003, UI-004, EMB-005 อยู่ใน PR โหมดปลอดภัยใบเดียวของ DTH-Dev คอมมิตละหนึ่งข้อ พร้อม regression test จากสาขา `cursor/pdf-untrusted-audit-b106` และเทสสคริปต์คำนวณของฟอร์ม DTH-Guard ตรวจก่อน merge และตัด PATH-003 ออกจากคิวของตัวเอง ลำดับคือ merge #59 แล้วหลักฐานเฟส 1 แล้ว PR นี้ เริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ CRYPT-006 กับ DOS-007 ทำทีหลัง
 
 ### บันทึกสถานะทีม (2026-12-01, Asia/Bangkok)
