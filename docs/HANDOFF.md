@@ -3,8 +3,17 @@
 ไฟล์นี้เป็นที่เดียวที่บอทและเอเจนต์อัปเดตสถานะโปรเจกต์เมื่อจบแต่ละเฟส
 อ่านทั้งไฟล์ก่อนเริ่มงาน คู่กับ [`TEAM-RULES.md`](TEAM-RULES.md)
 
+## Current status
+
+- **Current phase:** Phase 0 (กฎทีมและบันทึกส่งต่องาน), in review
+- **Open PRs:** [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกส่งต่องาน (open)
+- **Decisions pending:**
+  - Owner decides: merge of [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
+  - Owner decides, for the next upstream sync: craft-libs rev bump `0a6e42b8` → `6afe03f5` (ไม่ทำในเฟสนี้)
+
 ## วิธีอัปเดต (How to update)
 
+- เมื่อจบแต่ละเฟส เอเจนต์ทุกตัวต้องอัปเดตหัวข้อ «Current status» ด้านบนก่อนอย่างอื่น ให้ทั้งสามช่องตรงกับความจริงล่าสุด: current phase, open PRs (พร้อมลิงก์), และ decisions pending (ระบุว่าใครเป็นคนตัดสิน)
 - อ่านไฟล์นี้ก่อนเริ่มเฟส แล้วทำงานตามเฟสที่ถึงคิวใน «แผนที่ยังไม่เริ่ม»
 - เมื่อเฟสจบ ให้เพิ่มรายการใหม่ไว้บนสุดของ «สถานะ» อย่าเขียนทับหรือลบรายการเก่า
 - รายการที่จบควรบอกสี่อย่าง: ทำอะไรเสร็จ, ลิงก์ PR, สิ่งที่เจ้าของต้องตรวจบน UI, เฟสถัดไป
