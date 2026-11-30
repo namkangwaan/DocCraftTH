@@ -5,16 +5,22 @@
 
 ## Current status
 
-- **Current phase:** Phase 0 (กฎทีมและบันทึกส่งต่องาน), in review
-- **Open PRs:** [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกส่งต่องาน (open)
+ณ 2026-12-01 (Asia/Bangkok)
+
+- **Current phase:** Phase 0 (กฎทีม), in review. Chief of Staff ส่งต่อว่าเจ้าของอนุมัติให้ merge [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) แล้ว DTH-Dev ยังไม่ merge จนกว่า CI (Web App WASM, Windows App) จะผ่าน และเจ้าของยืนยันตรงอีกครั้ง
+- **Open PRs:** [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
 - **Decisions pending:**
-  - Owner decides: merge of [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
-  - Chief of Staff (PM) and the owner decide: accept the new craft-libs rev `0a6e42b8` → `6afe03f5`, plus craft-nightly at `8945bdb0` (ต้อง rebuild ครั้งใหญ่ ไม่ทำในเฟสนี้)
-  - Chief of Staff (PM) and the owner decide: sync จาก upstream ก่อนหรืองานแถบเมนูและฟอนต์เสร็จก่อน
-- **Next work:**
-  - Phase 1 menu bar alignment, in progress; then safe-by-default mode, pending DTH-Guard's in-app verification
-  - After those two decisions: real upstream sync on branch `sync/upstream-YYYY-MM` (ยังไม่สร้างสาขา และยังไม่ push)
-  - DTH-Guard first audit (`docs/security/AUDIT-2026-12.md` on branch `cursor/pdf-untrusted-audit-b106`): no Critical, 1 High (QR-001, unverified in app), Medium items awaiting in-app verification; planned fix A = bump `url` to 2.5.9 and `curve25519-dalek` to 5.1.0 (match upstream)
+  - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
+  - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude
+  - เจ้าของตัดสินผ่าน Chief of Staff: รับสาขา sync ของ Claude เมื่อถูก push หรือไม่
+  - เจ้าของอนุมัติการลงมือ safe-by-default หลังผลตรวจในแอปของ DTH-Guard แก้ B (QR-001) เริ่มหลังยืนยันในแอปจริงเท่านั้น
+- **Next work:** ทำทีละเรื่อง ถาม PM ก่อนเปิด cloud agent ใหม่
+  1. merge #59 หลัง CI ผ่านและเจ้าของยืนยันตรง
+  2. DTH-Guard fix A พร้อมตรวจในแอป
+  3. เฟส 1 เฉพาะหลักฐาน โค้ดรอสาขา upstream-merge ในเครื่องเจ้าของ ระหว่างนี้ห้ามแตะ `fonts.rs` หรือไฟล์ฟอนต์
+  4. DTH-Sync รอ เมื่องานถึงคิวให้ตรวจสาขาของ Claude รายงานในห้องทีม และบอก Chief of Staff ก่อนเปิด cloud agent
+  - เฟส 2 ถูกบล็อกจนกว่าผลทดสอบฟอนต์ UI จะมา เฟส 3 ทำทีหลัง
+  - ถ้า sync แล้ว `Cargo.lock` ชนที่ DEP-008 หรือ DEP-009 ให้ใช้เวอร์ชันเดียวกับ fix A
 
 ## วิธีอัปเดต (How to update)
 
@@ -30,6 +36,31 @@
 ## Reports
 
 รายงานที่ไม่มี PR รายการใหม่อยู่บนสุด ไม่มีการ push จากรายงานเหล่านี้
+
+### Security (DTH-Guard) — 2026-12-01
+- Audit รอบแรก: `docs/security/AUDIT-2026-12.md` (branch `cursor/pdf-untrusted-audit-b106`, report-only, ไม่มี PR)
+  - ไม่มี Critical; High 1 ข้อ: QR-001 ตัวสแกน QR เปิด URL โดยไม่ยืนยัน (มีเฉพาะใน fork, ยังไม่ยืนยันในแอปจริง)
+  - Medium 4: JS-002 (page /AA /O LaunchUrl), PATH-003 (GoToR/Launch เส้นทางสัมพัทธ์), UI-004 (viewer prefs ซ่อนเมนู), EMB-005 (portfolio เปิด PDF ฝังเอง)
+  - Low 4: CRYPT-006 (RC4), DOS-007 (decode budget 256 MiB), DEP-008 (`url` RUSTSEC-2026-0592), DEP-009 (`curve25519-dalek` RUSTSEC-2026-0620)
+  - เทียบต้นทาง `9a9534b27`: 7 ข้อในโค้ดยังอยู่ทั้งสองฝั่ง; DEP-008/009 ต้นทางแก้แล้ว
+- กำลังทำ:
+  - แก้ A: `url` 2.5.9 + `curve25519-dalek` 5.1.0 (+ `form_urlencoded` 1.2.3), PM อนุมัติแล้ว, PR กำลังเปิด
+  - ทดสอบในแอปจริงทุกข้อ + โหมดปลอดภัยสำหรับงานเอกสาร (บล็อก auto-run/outward actions, คงสคริปต์ฟอร์มคำนวณ)
+- รอตัดสิน: แก้ B (QR-001) เริ่มหลังยืนยันในแอปจริงเท่านั้น; โหมดปลอดภัยให้ DTH-Dev ทำหลังได้ผลทดสอบ
+- งานถัดไป: preview แก้ A ส่งผ่าน Chief of Staff → ผลทดสอบในแอปจริง → เสนอลำดับแก้ข้อที่ยืนยันแล้ว
+
+### บันทึกสถานะทีม (2026-12-01, Asia/Bangkok)
+
+บันทึกลง PR #59 ไม่ได้ merge และไม่ได้ push เข้า `main`
+
+- **#59:** Chief of Staff ส่งต่อว่าเจ้าของอนุมัติให้ merge DTH-Dev รอ CI (Web App WASM, Windows App) ผ่าน และรอเจ้าของยืนยันตรง ก่อนลงมือ merge
+- **Upstream sync:** เจ้าของยืนยันว่าเซสชัน Claude ในเครื่องชื่อ "Superpowers upstream sync (fork)" กำลัง merge PdfCraft จาก upstream เข้าฟอร์ก DTH-Sync หยุด sync ของตัวเอง งานถัดไปคือตรวจสาขาของ Claude เมื่อถูก push รายงานในห้องทีม และบอก Chief of Staff ก่อนเปิด cloud agent ห้ามนำแบรนด์ ArtCraft หรือ PdfCraft กลับมา และห้ามเขียนทับงานภาษาไทย craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ การเปลี่ยน toolchain ก็ยังไม่ได้รับอนุมัติ จนกว่าเจ้าของจะตัดสินผ่าน Chief of Staff ถ้า `Cargo.lock` ชนที่ DEP-008 หรือ DEP-009 ให้ใช้เวอร์ชันเดียวกับ fix A
+- **งานฟอนต์ของ Claude:** ใช้ผลแค่เลือกฟอนต์ UI การแก้โค้ดต้องผ่าน PR ของทีม หลัง sync ต้องทดสอบการจัดวางฟอนต์ใหม่ ฟอนต์เอกสารเริ่มต้นยังเป็น TH Sarabun (`THSarabun`) Claude ยังไม่เห็นกฎทีมจนกว่า #59 จะ merge
+- **เฟส 1** (menu bar กับ tab ไม่ตรงกัน, ขนาดตัวอักษรของ tab): ตอนนี้ทำเฉพาะหลักฐาน คือ repro, screenshot, สาเหตุ, และไฟล์กับบรรทัดในโครงสร้าง `mode_bar.rs` ใหม่ของ upstream `9a9534b27` ที่ต้องแก้ แก้โค้ดเมื่อสาขา upstream ของ Claude เข้ามาแล้ว และแก้ครั้งเดียวบนโครงสร้างใหม่
+- **DTH-Guard:** รายละเอียดอยู่ในหัวข้อ «Security (DTH-Guard) — 2026-12-01» ด้านล่าง
+- **Safe-by-default:** ข้อเสนอของ DTH-Dev ที่ PM รับแล้ว บล็อกเฉพาะสิ่งที่ทำงานเองหรือออกนอกเอกสาร (สคริปต์ตอนเปิดเอกสารหรือเปิดหน้า `/AA` `/O`, Launch, GoToR, การเปิดไฟล์ฝังอัตโนมัติ, การซ่อนเมนูที่ PDF สั่ง, การเปิด URL หรือเมล) สคริปต์จัดรูปแบบและคำนวณของฟอร์มยังทำงานได้ การลงมือรอผลตรวจในแอปของ DTH-Guard และอนุมัติจากเจ้าของ
+- **กระบวนการทีม:** อยู่ใน [`TEAM-RULES.md`](TEAM-RULES.md) Chief of Staff คือ PM และตัดสินลำดับงาน dr eggbot v2 ดูแลบทบาทกับบริบท ห้องทีมเป็นของทีมเท่านั้น คำถามถึงเจ้าของผ่าน PM แบบส่วนตัว ใช้ไม่เกิน 25% ของโคว่ารายสัปดาห์ต่อวัน ทำทีละเรื่อง และถาม PM ก่อนเปิด cloud agent ใหม่ ลำดับคือ merge #59 → fix A พร้อมตรวจในแอป → เฟส 1 เฉพาะหลักฐาน → DTH-Sync รอ
+- **งานถัดไป:** เจ้าของยังต้องตัดสิน craft-libs rev bump และสาขา sync ของ Claude เฟส 2 รอผลทดสอบฟอนต์ เฟส 3 ทำทีหลัง
 
 ### DTH-Sync — upstream sync report (2026-12-01)
 
@@ -56,10 +87,12 @@
 
 ### เฟส 1 — จัดแนวแถบเมนู (Menu bar alignment)
 
-สถานะ: กำลังทำ (in progress)
+สถานะ: evidence-only (2026-12-01) ยังไม่แก้โค้ด
 
-- ดูช่อง Next work งานนี้ยังไม่มี PR ในบันทึกนี้
-- หลังจากเฟส 1: safe-by-default mode รอการตรวจในแอปจาก DTH-Guard
+- เก็บ repro, screenshot, สาเหตุ, และจุดใน `mode_bar.rs` ของ upstream `9a9534b27`
+- ระหว่างเฟส 1 ห้ามแตะ `fonts.rs` หรือไฟล์ฟอนต์
+- แก้โค้ดครั้งเดียวหลังสาขา sync ของ Claude เข้ามาแล้ว
+- safe-by-default ยังไม่ลงมือ รอผลตรวจในแอปของ DTH-Guard และอนุมัติจากเจ้าของ
 
 ### เฟส 0 — กฎทีมและบันทึกส่งต่องาน (2026-11-30)
 
@@ -77,7 +110,7 @@
 ### เฟส 2 — ตัวเลือกฟอนต์ไทย (Thai font picker)
 
 รวมรายการที่ซ้ำและจัดกลุ่ม (dedupe / grouping) และเพิ่มฟอนต์ OFL ใหม่
-ยังไม่เริ่ม
+ยังไม่เริ่ม ห้ามเปลี่ยนฟอนต์จนกว่าผลทดสอบฟอนต์ UI จะมา ฟอนต์เอกสารยังเป็น TH Sarabun รายการทำความสะอาดฟอนต์ซ้ำที่ตกลงกันใช้กับตัวเลือกฟอนต์เอกสาร
 
 ### เฟส 3 — ชุดฟอนต์ในโค้ดและ CI (`thai_fonts.rs`)
 
