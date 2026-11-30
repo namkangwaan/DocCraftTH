@@ -33,13 +33,13 @@
 - รายงาน audit รอบแรก — DTH-Guard — `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106`
 - รายงานตรวจ sync อย่างเดียว — DTH-Sync — ไม่มี PR
 - เริ่มตรวจเฟส 1 กับ upstream `9a9534b27` — DTH-Dev
+- ตรวจในแอปจริงของ DTH-Guard เสร็จแล้ว — DTH-Guard — `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106` คอมมิต `67a047fb9` ไม่มี PR เทส `audit_runtime` ผ่าน 7/7
 - การตัดสินใจ 2026-12-01: ถ้าสาขา Claude ต้องแก้ DTH-Sync เปิด `sync/upstream-2026-12` จากสาขานั้น และไม่แก้สาขา Claude เพราะเจ้าของยังทำในเครื่อง — PM
 - การตัดสินใจ 2026-12-01: ลำดับแก้ B (QR-001) กับ Medium ที่ยืนยันแล้ว PM จัดเมื่อมีผลในแอป ข้อที่ยืนยันไม่ได้ไม่แก้ — PM
 
 ### กำลังทำ
 
 - fix A (`url` 2.5.9, `curve25519-dalek` 5.1.0, `form_urlencoded` 1.2.3) — DTH-Guard — PR กำลังเปิด
-- ตรวจในแอปจริงและทดสอบสคริปต์คำนวณของฟอร์มในโหมดปลอดภัย — DTH-Guard
 - เฟส 1 เฉพาะหลักฐาน — DTH-Dev
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
@@ -58,6 +58,8 @@
 - ลำดับงานหลัง fix A — PM
 - อนุมัติ cloud agent ใหม่ — PM
 - หยุดงานเมื่อโคว่ารายวันใกล้เต็ม — PM
+- รับลำดับแก้ที่ DTH-Guard เสนอหรือไม่: (1) JS-002 พร้อมโหมดปลอดภัย ระดับฟีเจอร์ โดย DTH-Dev (2) PATH-003 (3) UI-004 (4) EMB-005 — PM
+- ตัดแก้ B (QR-001) ออกจากคิวตามที่ DTH-Guard เสนอหรือไม่ — PM
 
 ### ยังไม่ดำเนินการ (ทำเมื่อร้องขอ)
 
@@ -67,7 +69,7 @@
 - upstream sync รอสาขา Claude และคำตัดสิน craft-libs — DTH-Sync
 - ตรวจสาขา Claude แล้วเปิด sync PR พร้อม CHANGELOG, README, HANDOFF และลิงก์พรีวิวเว็บแอป — DTH-Sync — `sync/upstream-2026-12`
 - ลงมือโหมด safe-by-default — DTH-Dev — หลังผล DTH-Guard และอนุมัติ
-- แก้ B (QR-001) — DTH-Guard — หลังผลในแอปและลำดับจาก PM
+- แก้ B (QR-001) — DTH-Guard — ทำซ้ำไม่ได้ ถูกปรับเป็น Low DTH-Guard เสนอให้ตัดออกจากคิว รอ PM
 - Medium JS-002, PATH-003, UI-004, EMB-005 — ยังไม่มอบหมาย
 - Low CRYPT-006 (RC4), DOS-007 (decode budget 256 MiB) — ยังไม่มอบหมาย
 - ตรวจความปลอดภัยสาขา Claude โดยเฉพาะ `xfa.rs` — DTH-Guard
@@ -91,16 +93,15 @@
 รายงานที่ไม่มี PR รายการใหม่อยู่บนสุด ไม่มีการ push จากรายงานเหล่านี้
 
 ### Security (DTH-Guard) — 2026-12-01
-- Audit รอบแรก: `docs/security/AUDIT-2026-12.md` (branch `cursor/pdf-untrusted-audit-b106`, report-only, ไม่มี PR)
-  - ไม่มี Critical; High 1 ข้อ: QR-001 ตัวสแกน QR เปิด URL โดยไม่ยืนยัน (มีเฉพาะใน fork, ยังไม่ยืนยันในแอปจริง)
-  - Medium 4: JS-002 (page /AA /O LaunchUrl), PATH-003 (GoToR/Launch เส้นทางสัมพัทธ์), UI-004 (viewer prefs ซ่อนเมนู), EMB-005 (portfolio เปิด PDF ฝังเอง)
-  - Low 4: CRYPT-006 (RC4), DOS-007 (decode budget 256 MiB), DEP-008 (`url` RUSTSEC-2026-0592), DEP-009 (`curve25519-dalek` RUSTSEC-2026-0620)
-  - เทียบต้นทาง `9a9534b27`: 7 ข้อในโค้ดยังอยู่ทั้งสองฝั่ง; DEP-008/009 ต้นทางแก้แล้ว
-- กำลังทำ:
-  - แก้ A: `url` 2.5.9 + `curve25519-dalek` 5.1.0 (+ `form_urlencoded` 1.2.3), PM อนุมัติแล้ว, PR กำลังเปิด
-  - ทดสอบในแอปจริงทุกข้อ + โหมดปลอดภัยสำหรับงานเอกสาร (บล็อก auto-run/outward actions, คงสคริปต์ฟอร์มคำนวณ)
-- รอตัดสิน: แก้ B (QR-001) เริ่มหลังยืนยันในแอปจริงเท่านั้น; โหมดปลอดภัยให้ DTH-Dev ทำหลังได้ผลทดสอบ
-- งานถัดไป: preview แก้ A ส่งผ่าน Chief of Staff → ผลทดสอบในแอปจริง → เสนอลำดับแก้ข้อที่ยืนยันแล้ว
+
+รายงานอย่างเดียว ไม่มี PR อยู่ที่ `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106` คอมมิต `67a047fb9` เทส `cargo test -p pdfcraft-ui-egui --lib audit_runtime` ผ่าน 7/7
+
+- Medium ที่ยืนยันแล้ว: JS-002 (สคริปต์หน้า `/AA` `/O` ส่ง `LaunchUrl` เป็นลิงก์ที่ค้างไว้), PATH-003 (ลิงก์เส้นทางสัมพัทธ์เปิดไฟล์โดยไม่ถาม และตาม symlink), UI-004 (ไฟล์ repro ซ่อนเมนูและแถบเครื่องมือทั้งหมดโดยไม่ถาม), EMB-005 (portfolio เปิด PDF ที่ฝังเป็นแท็บใหม่เอง)
+- Low ที่ยืนยันแล้ว: CRYPT-006 (ยังรับ RC4 40/128-bit), DOS-007 (decode budget 256 MiB)
+- ทำซ้ำไม่ได้: QR-001 ไฟล์สแกนเนอร์ไม่ได้ถูกคอมไพล์เข้ามา (ไม่มี `mod`) จึงปรับเป็น Low DTH-Guard เสนอให้ตัดแก้ B ออกจากคิว ถ้าจะเปิดสแกนเนอร์ในอนาคตต้องผ่าน `document_url` พร้อมการยืนยัน
+- โหมดปลอดภัย: สคริปต์ฟอร์มยังทำงาน (`/CO` ลำดับคำนวณ, รูปแบบตัวเลข, ตรวจวันที่) ปิด JavaScript ทั้งหมดทำให้คำนวณพัง จึงใช้ทางนั้นไม่ได้ บล็อกคำขอที่ออกนอกเอกสาร (`LaunchUrl`, Submit, เปิดไฟล์, พิมพ์) ที่ `Host::request` (`crates/js/src/host.rs:75`) UI-004, PATH-003, EMB-005 เลี่ยงจุดนี้ได้ ต้องมีตัวกันแยกที่ `open_bytes`, `open_remote_link`, `present_portfolios`
+- แก้ A ยังทำอยู่: `url` 2.5.9 + `curve25519-dalek` 5.1.0 (+ `form_urlencoded` 1.2.3) PM อนุมัติแล้ว PR กำลังเปิด การ merge โหมดปลอดภัยยังรอเจ้าของ
+- เสนอให้ PM ตัดสินลำดับแก้: (1) JS-002 พร้อมโหมดปลอดภัย ระดับฟีเจอร์ โดย DTH-Dev (2) PATH-003 (3) UI-004 (4) EMB-005 และตัดแก้ B
 
 ### บันทึกสถานะทีม (2026-12-01, Asia/Bangkok)
 
