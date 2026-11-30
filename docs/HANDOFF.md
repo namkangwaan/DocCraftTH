@@ -13,13 +13,13 @@
   - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge CI ยังไม่ผ่าน
 - **Decisions pending:**
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
-  - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude
+  - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude และส่วนต่างขนาดตัวอักษรแท็บ 0.5pt ที่เป็นข้อจำกัดของ craft-libs ยังไม่ทำ
   - เจ้าของตัดสินผ่าน Chief of Staff: รับสาขา sync ของ Claude เมื่อถูก push หรือไม่
   - เจ้าของอนุมัติให้ DTH-Dev เริ่ม PR โหมดปลอดภัยที่รวม JS-002, PATH-003, UI-004, EMB-005 PM ยืนยันคำอนุมัตินั้นก่อนเริ่ม การ merge หลัง DTH-Guard ตรวจแล้วยังรอเจ้าของ
 - **Next work:** ทำทีละเรื่อง ถาม PM ก่อนเปิด cloud agent ใหม่
   1. merge #59 หลัง CI ผ่านและเจ้าของยืนยันตรง
-  2. เฟส 1 เฉพาะหลักฐาน โค้ดรอสาขา upstream-merge ในเครื่องเจ้าของ ระหว่างนี้ห้ามแตะ `fonts.rs` หรือไฟล์ฟอนต์
-  3. PR โหมดปลอดภัยใบเดียว (JS-002, PATH-003, UI-004, EMB-005) โดย DTH-Dev เริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติแล้ว
+  2. PR โหมดปลอดภัยใบเดียว (JS-002, PATH-003, UI-004, EMB-005) โดย DTH-Dev เริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติแล้ว
+  3. เฟส 1 แก้ตำแหน่งอย่างเดียวหลังสาขา upstream ของ Claude เข้ามา ไม่แตะ `fonts.rs` และไม่เปลี่ยน craft-libs rev ถ้า sync มาก่อนที่เจ้าของจะตอบเรื่องโหมดปลอดภัย เฟส 1 ไปก่อนได้เพราะคนละไฟล์
   - DTH-Guard ทำ fix A ให้จบก่อน และตัด PATH-003 ออกจากคิวของตัวเอง
   - DTH-Sync รอ เมื่องานถึงคิวให้ตรวจสาขาของ Claude รายงานในห้องทีม และบอก Chief of Staff ก่อนเปิด cloud agent
   - เฟส 2 ถูกบล็อกจนกว่าผลทดสอบฟอนต์ UI จะมา เฟส 3 ทำทีหลัง
@@ -35,23 +35,25 @@
 - กฎทีม, HANDOFF, CHANGELOG — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) อนุมัติแล้ว merge หลัง CI
 - รายงาน audit รอบแรก — DTH-Guard — `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106`
 - รายงานตรวจ sync อย่างเดียว — DTH-Sync — ไม่มี PR
-- เริ่มตรวจเฟส 1 กับ upstream `9a9534b27` — DTH-Dev
+- หลักฐานเฟส 1 ไม่มีโค้ดและไม่มี PR เอเจนต์ `bc-c92898f8` — DTH-Dev — ป้ายเมนูสูงกว่าแท็บโหมด 6px ทั้ง `main` ของฟอร์กและ upstream `9a9534b27` สาเหตุ `crates/ui-egui/src/chrome/mode_bar.rs` `show` วาด `menu_bar_ui` ใน Row ตามขนาดเนื้อหา นอก `Bar(BarKind::Tool)` ที่ถือแท็บ (control padding แท็บข้อความปักป้ายไว้บนสุด craft-libs `tab.rs:295`) ตัวอักษรแท็บใหญ่กว่า 0.5pt (`TypeRole::Body` 13pt เทียบเมนู Label 12.5pt) ฮาร์ดโค้ดใน craft-libs (`tab.rs` 343-348, `menu/bar.rs` 108)
 - ตรวจในแอปจริงของ DTH-Guard เสร็จแล้ว — DTH-Guard — `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106` คอมมิต `67a047fb9` ไม่มี PR เทส `audit_runtime` ผ่าน 7/7
 - การตัดสินใจ 2026-12-01: ถ้าสาขา Claude ต้องแก้ DTH-Sync เปิด `sync/upstream-2026-12` จากสาขานั้น และไม่แก้สาขา Claude เพราะเจ้าของยังทำในเครื่อง — PM
 - การตัดสินใจ 2026-12-01: ลำดับแก้ B (QR-001) กับ Medium ที่ยืนยันแล้ว PM จัดเมื่อมีผลในแอป ข้อที่ยืนยันไม่ได้ไม่แก้ — PM
 - การตัดสินใจ: ตัดแก้ B (QR-001) ออกจากคิว ปรับเป็น Low ถ้าเปิดสแกนเนอร์ในอนาคตต้องเปิดลิงก์ผ่าน `document_url` พร้อมหน้าต่างยืนยัน — PM
-- การตัดสินใจ: JS-002, PATH-003, UI-004, EMB-005 แก้รวมใน PR โหมดปลอดภัยเดียวโดย DTH-Dev คอมมิตละหนึ่งข้อ แต่ละข้อมี regression test จากไฟล์ repro และเทส `audit_runtime` สาขา `cursor/pdf-untrusted-audit-b106` พร้อมเทสว่าสคริปต์คำนวณของฟอร์มยังทำงาน DTH-Guard ตรวจความปลอดภัยก่อน merge และตัด PATH-003 ออกจากคิวของตัวเอง CRYPT-006 กับ DOS-007 ทำทีหลัง ลำดับคือ merge #59 แล้วหลักฐานเฟส 1 แล้ว PR นี้ ซึ่งเริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ — PM
+- การตัดสินใจ: JS-002, PATH-003, UI-004, EMB-005 แก้รวมใน PR โหมดปลอดภัยเดียวโดย DTH-Dev คอมมิตละหนึ่งข้อ แต่ละข้อมี regression test จากไฟล์ repro และเทส `audit_runtime` สาขา `cursor/pdf-untrusted-audit-b106` พร้อมเทสว่าสคริปต์คำนวณของฟอร์มยังทำงาน DTH-Guard ตรวจความปลอดภัยก่อน merge และตัด PATH-003 ออกจากคิวของตัวเอง CRYPT-006 กับ DOS-007 ทำทีหลัง PR โหมดปลอดภัยเริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ อยู่หลัง merge #59 และก่อนเฟส 1 เว้นแต่ sync มาก่อนคำตอบเจ้าของ — PM
 - การตัดสินใจ: DTH-Guard ทำ fix A ให้จบก่อน — PM
+- การตัดสินใจ: เฟส 1 แก้ตำแหน่งอย่างเดียว โดยย้าย `menu_bar_ui` เข้า `Bar` เป็น PR เล็กหนึ่งใบ ไม่เปลี่ยน craft-libs rev และไม่แตะ `fonts.rs` ส่วนต่าง 0.5pt เป็นข้อจำกัดของ craft-libs ยังไม่ทำ จัดรวมกับรายการ craft-libs rev ที่รอเจ้าของ — PM
+- การตัดสินใจ: ลำดับคืองานโหมดปลอดภัยก่อน (หลัง merge #59 และเจ้าของอนุมัติผ่าน PM) เฟส 1 หลังสาขา upstream ของ Claude เข้ามา ถ้า sync มาก่อนที่เจ้าของจะตอบ เฟส 1 ไปก่อนได้เพราะคนละไฟล์ — PM
+- การตัดสินใจ: รายการ CHANGELOG ของ #60 บันทึกใน #60 ไม่ใส่ใน #59 — PM
 
 ### กำลังทำ
 
-- fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain `cargo audit` จาก 3 เหลือ 1 เทส `dependency_floor_tests` ผ่าน (engine 29, sign lib 134, sign it 157 รวมตรวจลายเซ็น OpenSSL) README ไม่เปลี่ยน — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c` CI ยังไม่ผ่าน
-- เฟส 1 เฉพาะหลักฐาน — DTH-Dev
+- fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain `cargo audit` จาก 3 เหลือ 1 เทส `dependency_floor_tests` ผ่าน (engine 29, sign lib 134, sign it 157 รวมตรวจลายเซ็น OpenSSL) README ไม่เปลี่ยน CHANGELOG ของ #60 อยู่ใน #60 — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c` CI ยังไม่ผ่าน
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
 ### รอเจ้าของโปรเจกต์ตัดสิน
 
-- craft-libs rev `6afe03f5b` (rebuild ครั้งใหญ่) — เจ้าของ
+- craft-libs rev `6afe03f5b` (rebuild ครั้งใหญ่) และส่วนต่างขนาดตัวอักษรแท็บ 0.5pt ที่เป็นข้อจำกัดของ craft-libs ยังไม่ทำ — เจ้าของ
 - merge ของ sync PR ในอนาคต — เจ้าของ
 - ไฟล์ไทยที่ชนในสาขา Claude ทีละไฟล์ — เจ้าของ
 - merge [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) หลังเจ้าของทดสอบผ่านพรีวิวแล้วอนุมัติ — เจ้าของ
@@ -68,12 +70,12 @@
 
 ### ยังไม่ดำเนินการ (ทำเมื่อร้องขอ)
 
-- แก้โค้ดเฟส 1 บนโครงสร้าง upstream ใหม่ — DTH-Dev — หลังสาขา Claude
+- เฟส 1 ย้าย `menu_bar_ui` เข้า `Bar` PR เล็ก ไม่เปลี่ยน craft-libs rev ไม่แตะ `fonts.rs` — DTH-Dev — หลังสาขา upstream ของ Claude ถ้า sync มาก่อนคำตอบเจ้าของเรื่องโหมดปลอดภัย ทำก่อนได้
 - ตัดฟอนต์ซ้ำในตัวเลือกฟอนต์เอกสาร (คง Sarabun กับ Noto Sans Thai, ตัด Prompt กับ Mitr) รอผลทดสอบฟอนต์ UI — ยังไม่มอบหมาย
 - เลือกฟอนต์ UI รอผลทดสอบเดียวกัน — ยังไม่มอบหมาย
 - upstream sync รอสาขา Claude และคำตัดสิน craft-libs — DTH-Sync
 - ตรวจสาขา Claude แล้วเปิด sync PR พร้อม CHANGELOG, README, HANDOFF และลิงก์พรีวิวเว็บแอป — DTH-Sync — `sync/upstream-2026-12`
-- PR โหมดปลอดภัยรวม JS-002, PATH-003, UI-004, EMB-005 คอมมิตละหนึ่งข้อ — DTH-Dev — หลัง merge #59 และหลักฐานเฟส 1 และเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ เทสจากสาขา `cursor/pdf-untrusted-audit-b106` DTH-Guard ตรวจก่อน merge
+- PR โหมดปลอดภัยรวม JS-002, PATH-003, UI-004, EMB-005 คอมมิตละหนึ่งข้อ — DTH-Dev — หลัง merge #59 และเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ อยู่ก่อนเฟส 1 เทสจากสาขา `cursor/pdf-untrusted-audit-b106` DTH-Guard ตรวจก่อน merge
 - CRYPT-006 (RC4) กับ DOS-007 (decode budget 256 MiB) ทำทีหลัง — ยังไม่มอบหมาย
 - ประเมิน RUSTSEC-2023-0071 (`rsa` มีอยู่เดิม ต้นทางยังไม่แก้) ที่เหลือหลัง `cargo audit` ของ #60 — DTH-Guard
 - ตรวจความปลอดภัยสาขา Claude โดยเฉพาะ `xfa.rs` — DTH-Guard
@@ -105,7 +107,7 @@
 - ทำซ้ำไม่ได้: QR-001 ไฟล์สแกนเนอร์ไม่ได้ถูกคอมไพล์เข้ามา (ไม่มี `mod`) จึงปรับเป็น Low PM ตัดแก้ B ออกจากคิวแล้ว ถ้าจะเปิดสแกนเนอร์ในอนาคตต้องเปิดลิงก์ผ่าน `document_url` พร้อมหน้าต่างยืนยัน
 - โหมดปลอดภัย: สคริปต์ฟอร์มยังทำงาน (`/CO` ลำดับคำนวณ, รูปแบบตัวเลข, ตรวจวันที่) ปิด JavaScript ทั้งหมดทำให้คำนวณพัง จึงใช้ทางนั้นไม่ได้ บล็อกคำขอที่ออกนอกเอกสาร (`LaunchUrl`, Submit, เปิดไฟล์, พิมพ์) ที่ `Host::request` (`crates/js/src/host.rs:75`) UI-004, PATH-003, EMB-005 เลี่ยงจุดนี้ได้ ต้องมีตัวกันแยกที่ `open_bytes`, `open_remote_link`, `present_portfolios`
 - แก้ A เปิดแล้วเป็น [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge CI ยังไม่ผ่าน แก้เฉพาะ `Cargo.lock` ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain README ไม่เปลี่ยน `cargo audit` เหลือ RUSTSEC-2023-0071 (`rsa`) ให้ DTH-Guard ประเมินแยก
-- PM ตัดสินแล้ว: JS-002, PATH-003, UI-004, EMB-005 อยู่ใน PR โหมดปลอดภัยใบเดียวของ DTH-Dev คอมมิตละหนึ่งข้อ พร้อม regression test จากสาขา `cursor/pdf-untrusted-audit-b106` และเทสสคริปต์คำนวณของฟอร์ม DTH-Guard ตรวจก่อน merge และตัด PATH-003 ออกจากคิวของตัวเอง ลำดับคือ merge #59 แล้วหลักฐานเฟส 1 แล้ว PR นี้ เริ่มเมื่อ PM ยืนยันว่าเจ้าของอนุมัติ CRYPT-006 กับ DOS-007 ทำทีหลัง
+- PM ตัดสินแล้ว: JS-002, PATH-003, UI-004, EMB-005 อยู่ใน PR โหมดปลอดภัยใบเดียวของ DTH-Dev คอมมิตละหนึ่งข้อ พร้อม regression test จากสาขา `cursor/pdf-untrusted-audit-b106` และเทสสคริปต์คำนวณของฟอร์ม DTH-Guard ตรวจก่อน merge และตัด PATH-003 ออกจากคิวของตัวเอง ลำดับคือ merge #59 แล้ว PR นี้เมื่อ PM ยืนยันว่าเจ้าของอนุมัติ แล้วเฟส 1 หลังสาขาของ Claude เว้นแต่ sync มาก่อนคำตอบเจ้าของ CRYPT-006 กับ DOS-007 ทำทีหลัง
 
 ### บันทึกสถานะทีม (2026-12-01, Asia/Bangkok)
 
@@ -145,12 +147,12 @@
 
 ### เฟส 1 — จัดแนวแถบเมนู (Menu bar alignment)
 
-สถานะ: evidence-only (2026-12-01) ยังไม่แก้โค้ด
+สถานะ: หลักฐานครบแล้ว (2026-12-01) ยังไม่แก้โค้ด ไม่มี PR เอเจนต์ `bc-c92898f8`
 
-- เก็บ repro, screenshot, สาเหตุ, และจุดใน `mode_bar.rs` ของ upstream `9a9534b27`
-- ระหว่างเฟส 1 ห้ามแตะ `fonts.rs` หรือไฟล์ฟอนต์
-- แก้โค้ดครั้งเดียวหลังสาขา sync ของ Claude เข้ามาแล้ว
-- safe-by-default ยังไม่ลงมือ รอผลตรวจในแอปของ DTH-Guard และอนุมัติจากเจ้าของ
+- ป้ายเมนูสูงกว่าแท็บโหมด 6px ทั้ง `main` ของฟอร์กและ upstream `9a9534b27`
+- สาเหตุอยู่ที่ `mode_bar.rs` `show` และขนาดตัวอักษรที่ฮาร์ดโค้ดใน craft-libs ดูรายการงาน
+- PM ให้แก้เฉพาะตำแหน่ง โดยย้าย `menu_bar_ui` เข้า `Bar` ไม่เปลี่ยน craft-libs rev และไม่แตะ `fonts.rs`
+- ทำหลังสาขา upstream ของ Claude เว้นแต่ sync มาก่อนคำตอบเจ้าของเรื่องโหมดปลอดภัย
 
 ### เฟส 0 — กฎทีมและบันทึกส่งต่องาน (2026-11-30)
 
