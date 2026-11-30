@@ -86,3 +86,5 @@ For the crates you changed: `cargo fmt --check`, `cargo clippy -p <crate> -- -D 
 - Page modules register `PagePart`s (`canvas/page_parts.rs`) and act through the tool host (`canvas/page_tools.rs`). Keys and clipboard events are commands and tool claims, and the framework blocks both while a modal is open.
 - Large binary test oracles live in storytold/photocraft-corpus, not here; `cargo xtask corpus` fetches the pdf.js corpus pinned by commit and SHA-256.
 - Screenshots: `cargo xtask screenshots`; contributor credits: `docs/contributors.md`.
+
+DTHFrame team rules for this fork are in `docs/TEAM-RULES.md`. Read them before starting work, together with this file. They cover branch scope, incremental builds, webapp checks, upstream sync, untrusted PDFs, content defaults, and owner approval.
