@@ -13,7 +13,7 @@
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
   - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude
   - เจ้าของตัดสินผ่าน Chief of Staff: รับสาขา sync ของ Claude เมื่อถูก push หรือไม่
-  - เจ้าของอนุมัติการลงมือ safe-by-default หลังผลตรวจในแอปของ DTH-Guard แก้ B (QR-001) เริ่มหลังยืนยันในแอปจริงเท่านั้น
+  - เจ้าของอนุมัติการลงมือ safe-by-default หลังผลตรวจในแอปของ DTH-Guard
 - **Next work:** ทำทีละเรื่อง ถาม PM ก่อนเปิด cloud agent ใหม่
   1. merge #59 หลัง CI ผ่านและเจ้าของยืนยันตรง
   2. DTH-Guard fix A พร้อมตรวจในแอป
@@ -21,10 +21,63 @@
   4. DTH-Sync รอ เมื่องานถึงคิวให้ตรวจสาขาของ Claude รายงานในห้องทีม และบอก Chief of Staff ก่อนเปิด cloud agent
   - เฟส 2 ถูกบล็อกจนกว่าผลทดสอบฟอนต์ UI จะมา เฟส 3 ทำทีหลัง
   - ถ้า sync แล้ว `Cargo.lock` ชนที่ DEP-008 หรือ DEP-009 ให้ใช้เวอร์ชันเดียวกับ fix A
+  - ถ้าสาขา Claude ต้องแก้ DTH-Sync เปิด `sync/upstream-2026-12` จากสาขานั้น และไม่แก้สาขา Claude
+
+## รายการงาน
+
+ทุก PR อัปเดตรายการนี้ เพื่อให้ทีมตอบคำถามสถานะจากรายการนี้ได้
+
+### เสร็จแล้ว
+
+- กฎทีม, HANDOFF, CHANGELOG — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) อนุมัติแล้ว merge หลัง CI
+- รายงาน audit รอบแรก — DTH-Guard — `docs/security/AUDIT-2026-12.md` สาขา `cursor/pdf-untrusted-audit-b106`
+- รายงานตรวจ sync อย่างเดียว — DTH-Sync — ไม่มี PR
+- เริ่มตรวจเฟส 1 กับ upstream `9a9534b27` — DTH-Dev
+- การตัดสินใจ 2026-12-01: ถ้าสาขา Claude ต้องแก้ DTH-Sync เปิด `sync/upstream-2026-12` จากสาขานั้น และไม่แก้สาขา Claude เพราะเจ้าของยังทำในเครื่อง — PM
+- การตัดสินใจ 2026-12-01: ลำดับแก้ B (QR-001) กับ Medium ที่ยืนยันแล้ว PM จัดเมื่อมีผลในแอป ข้อที่ยืนยันไม่ได้ไม่แก้ — PM
+
+### กำลังทำ
+
+- fix A (`url` 2.5.9, `curve25519-dalek` 5.1.0, `form_urlencoded` 1.2.3) — DTH-Guard — PR กำลังเปิด
+- ตรวจในแอปจริงและทดสอบสคริปต์คำนวณของฟอร์มในโหมดปลอดภัย — DTH-Guard
+- เฟส 1 เฉพาะหลักฐาน — DTH-Dev
+- บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
+
+### รอเจ้าของโปรเจกต์ตัดสิน
+
+- craft-libs rev `6afe03f5b` (rebuild ครั้งใหญ่) — เจ้าของ
+- merge ของ sync PR ในอนาคต — เจ้าของ
+- ไฟล์ไทยที่ชนในสาขา Claude ทีละไฟล์ — เจ้าของ
+- merge PR ของ fix A หลังทดสอบ preview — เจ้าของ
+- อนุมัติโหมด safe-by-default — เจ้าของ
+- ทุกการ merge รวม #59 หลัง CI — เจ้าของ
+- release, full rebuild, installer เฉพาะเมื่อเจ้าร้องขอ และหลังทดสอบเว็บแอป — เจ้าของ
+
+### รอ PM ตัดสิน
+
+- ลำดับงานหลัง fix A — PM
+- อนุมัติ cloud agent ใหม่ — PM
+- หยุดงานเมื่อโคว่ารายวันใกล้เต็ม — PM
+
+### ยังไม่ดำเนินการ (ทำเมื่อร้องขอ)
+
+- แก้โค้ดเฟส 1 บนโครงสร้าง upstream ใหม่ — DTH-Dev — หลังสาขา Claude
+- ตัดฟอนต์ซ้ำในตัวเลือกฟอนต์เอกสาร (คง Sarabun กับ Noto Sans Thai, ตัด Prompt กับ Mitr) รอผลทดสอบฟอนต์ UI — ยังไม่มอบหมาย
+- เลือกฟอนต์ UI รอผลทดสอบเดียวกัน — ยังไม่มอบหมาย
+- upstream sync รอสาขา Claude และคำตัดสิน craft-libs — DTH-Sync
+- ตรวจสาขา Claude แล้วเปิด sync PR พร้อม CHANGELOG, README, HANDOFF และลิงก์พรีวิวเว็บแอป — DTH-Sync — `sync/upstream-2026-12`
+- ลงมือโหมด safe-by-default — DTH-Dev — หลังผล DTH-Guard และอนุมัติ
+- แก้ B (QR-001) — DTH-Guard — หลังผลในแอปและลำดับจาก PM
+- Medium JS-002, PATH-003, UI-004, EMB-005 — ยังไม่มอบหมาย
+- Low CRYPT-006 (RC4), DOS-007 (decode budget 256 MiB) — ยังไม่มอบหมาย
+- ตรวจความปลอดภัยสาขา Claude โดยเฉพาะ `xfa.rs` — DTH-Guard
+- parser fuzzing — ยังไม่มอบหมาย
+- ทดสอบการจัดวางฟอนต์ใหม่หลัง sync — ยังไม่มอบหมาย
+- เฟส 3 ทำความสะอาด `thai_fonts.rs` และชุดฟอนต์ใน CI — ยังไม่มอบหมาย
 
 ## วิธีอัปเดต (How to update)
 
-- เมื่อจบแต่ละขั้น (phase, fix, sync, หรือ report) เอเจนต์ทุกตัวต้องอัปเดตหัวข้อ «Current status» ด้านบนก่อนอย่างอื่น ให้ทั้งสี่ช่องตรงกับความจริงล่าสุด: current phase, open PRs (พร้อมลิงก์), decisions pending (ระบุว่าใครเป็นคนตัดสิน), และ next work
+- เมื่อจบแต่ละขั้น (phase, fix, sync, หรือ report) เอเจนต์ทุกตัวต้องอัปเดตหัวข้อ «Current status» และ «รายการงาน» ก่อนอย่างอื่น ให้ current phase, open PRs (พร้อมลิงก์), decisions pending (ใครเป็นคนตัดสิน), และ next work ตรงกับความจริงล่าสุด
 - รายงานที่ไม่มี PR (เช่น DTH-Guard หรือ DTH-Sync) ส่งสรุปให้ DTH-Dev หรือคนที่เปิด PR ถัดไป คนนั้นบันทึกลง Current status และเพิ่มรายการใหม่ไว้บนสุดของ «Reports» อย่าเขียนทับรายงานเก่า
 - อ่านไฟล์นี้ก่อนเริ่มเฟส แล้วทำงานตามเฟสที่ถึงคิวใน «แผนที่ยังไม่เริ่ม»
 - เมื่อเฟสจบ ให้เพิ่มรายการใหม่ไว้บนสุดของ «สถานะ» อย่าเขียนทับหรือลบรายการเก่า
