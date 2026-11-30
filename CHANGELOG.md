@@ -5,13 +5,13 @@
 ก่อนหน้านี้คลังไม่มีไฟล์ `CHANGELOG.md` บันทึกอัปเดตสั้น ๆ อยู่ใน README หัวข้อ «บันทึกการอัปเดตล่าสุด»
 ไฟล์นี้เริ่มจากกฎทีมเฟส 0 เพื่อให้ pull request ถัดไปมีที่อัปเดตตาม [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md)
 
-คลังไม่มีบันทึกส่งต่องาน (handoff notes) เป็นไฟล์ของทีม
-เอกสารใน `docs/research/` ที่ใช้คำว่า handoff เป็นบันทึกงานวิจัย ไม่ใช่บันทึกส่งต่องาน จึงไม่ถูกแก้ด้านล่าง
+สถานะของแต่ละเฟสอยู่ที่ [`docs/HANDOFF.md`](docs/HANDOFF.md)
+เอกสารใน `docs/research/` ที่ใช้คำว่า handoff เป็นบันทึกงานวิจัย ไม่ใช่บันทึกส่งต่องานของทีม
 
 ## 2026-11-30
 
 ### เพิ่ม
 
 - กฎของทีมใน [`docs/TEAM-RULES.md`](docs/TEAM-RULES.md): สาขาละหนึ่งเฟส, build แบบเพิ่มส่วน, การทดสอบผ่านเว็บแอป, การ sync จาก upstream, PDF ที่ไม่น่าเชื่อถือ, ค่าเริ่มต้นของเนื้อหาและฟอนต์, และรายการที่ต้องถามเจ้าของก่อน
-- กฎ Cursor แบบ `alwaysApply` ที่ [`.cursor/rules/team-rules.mdc`](.cursor/rules/team-rules.mdc) สรุปกฎเดียวกันและชี้ไปที่เอกสารเต็ม
-- ย่อหน้าท้าย [`AGENTS.md`](AGENTS.md) และ [`CLAUDE.md`](CLAUDE.md) ที่ชี้ไปที่ `docs/TEAM-RULES.md` โดยไม่แก้ข้อความเดิม
+- บันทึกส่งต่องานใน [`docs/HANDOFF.md`](docs/HANDOFF.md) เป็นที่เดียวที่บอทและเอเจนต์อัปเดตสถานะเมื่อจบแต่ละเฟส มีวิธีอัปเดต, รายการเฟส 0, และแผนเฟส 1–3
+- ย่อหน้าท้าย [`AGENTS.md`](AGENTS.md) และ [`CLAUDE.md`](CLAUDE.md) ที่ชี้ไปที่ `docs/TEAM-RULES.md` และ `docs/HANDOFF.md` โดยไม่แก้ข้อความเดิม
