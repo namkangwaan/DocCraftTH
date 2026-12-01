@@ -9,6 +9,12 @@ use egui::epaint::text::{FallbackAlign, FontData, FontTweak, HintingTarget, Smoo
 
 use crate::i18n::{LANGUAGES, Lang};
 
+/// The families the page text editors preview Helvetica-like text in: Inter first, whose widths stay close to the
+/// page's own fonts, then Sarabun for Thai. The interface's Sarabun is narrower or wider and would wrap lines the
+/// page does not.
+pub const PAGE_SANS: &str = "page-sans";
+pub const PAGE_SANS_BOLD: &str = "page-sans-bold";
+
 /// The family of the medium-weight interface face.
 const MEDIUM: &str = "medium";
 
@@ -49,7 +55,8 @@ fn own_face(platform: FontPolicyPlatform, name: &str, bytes: &'static [u8]) -> F
     FontData::from_static(bytes).tweak(primary_tweak(platform, name))
 }
 
-/// The interface font stack for `lang`: Inter and JetBrains Mono first, then the craft-fonts faces
+/// The interface font stack for `lang`: Sarabun first (see [`lead_faces`]), then Inter and
+/// JetBrains Mono (which lead the monospace family), then the other craft-fonts faces
 /// (none without `CRAFT_FONTS_DIR`) and installed system fonts on demand, unless
 /// `PDFCRAFT_SYSTEM_FONTS=0`. Install it with [`UiFonts::install`] when the language changes.
 pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
@@ -58,15 +65,30 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
     let monospace = FontRef::monospace();
     let medium = FontRef::named(MEDIUM);
     let semibold = FontRef::named(SEMIBOLD);
+    let page_sans = FontRef::named(PAGE_SANS);
+    let page_sans_bold = FontRef::named(PAGE_SANS_BOLD);
     let codes: Vec<&str> = LANGUAGES.iter().map(|l| l.code).collect();
     let system_fonts_off = std::env::var_os("PDFCRAFT_SYSTEM_FONTS").is_some_and(|v| v == "0");
     let mut emoji = Emoji::default();
     emoji.monochrome = noto_emoji();
-    let fonts = UiFonts::new(&SCRIPTS)
-        .app_face("Inter", own_face(platform, "Inter", pdfcraft_fonts::INTER_REGULAR), &[proportional.clone(), monospace.clone()])
+    // The lead interface faces come first, so that Thai and Latin text are one design: see [`lead_faces`].
+    let mut base = UiFonts::new(&SCRIPTS);
+    for (family, name, data) in lead_faces(&proportional, &medium, &semibold) {
+        base = base.app_face(name, data, std::slice::from_ref(family));
+    }
+    let mut base = base
+        .app_face("Inter", own_face(platform, "Inter", pdfcraft_fonts::INTER_REGULAR), &[proportional.clone(), monospace.clone(), page_sans.clone()])
         .app_face("JetBrainsMono", own_face(platform, "JetBrainsMono", JETBRAINS_MONO), std::slice::from_ref(&monospace))
         .app_face("Inter-Medium", own_face(platform, "Inter-Medium", INTER_MEDIUM), std::slice::from_ref(&medium))
-        .app_face("Inter-SemiBold", own_face(platform, "Inter-SemiBold", INTER_SEMIBOLD), std::slice::from_ref(&semibold))
+        .app_face("Inter-SemiBold", own_face(platform, "Inter-SemiBold", INTER_SEMIBOLD), &[semibold.clone(), page_sans_bold.clone()])
+        ;
+    // After Inter, so Inter stays first in the page preview families.
+    for (family, name, data) in page_thai_faces(&proportional, &page_sans, &page_sans_bold) {
+        base = base.app_face(&name, data, std::slice::from_ref(family));
+    }
+    let fonts = base
+        .family(Family::named(PAGE_SANS))
+        .family(Family::named(PAGE_SANS_BOLD).weight(600))
         .family(Family::named(MEDIUM).weight(500))
         .family(Family::named(SEMIBOLD).weight(600))
         // As production's default fonts, with no system face: Hack draws the triangles and arrows (▸, ⇧) that
@@ -74,7 +96,7 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
         // and other text symbols.
         .egui_face("Hack", &[proportional, monospace, medium, semibold])
         .emoji(emoji)
-        .craft_faces(pdfcraft_fonts::CRAFT_FONTS)
+        .craft_faces(&screen_faces())
         .languages(&codes)
         .ui_language(lang.code())
         .cjk_rows(CjkRows::Grow);
@@ -83,6 +105,47 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
         None => fonts,
     };
     if system_fonts_off { fonts.on_demand(Arc::new(NoCandidates)) } else { fonts.on_demand(Arc::new(SystemCandidates)) }
+}
+
+/// The craft-fonts faces that lead the proportional, medium and semibold families: Sarabun (Thai and Latin in one
+/// design) at Regular, Medium and SemiBold, falling back to Regular when the build lacks a weight. Inter stays
+/// behind them for what Sarabun lacks (Cyrillic, Greek). A build without `CRAFT_FONTS_DIR` gets none and keeps
+/// Inter. Noto Sans Thai must not lead: with it first, buttons elide their labels ("Disco…").
+fn lead_faces<'a>(proportional: &'a FontRef, medium: &'a FontRef, semibold: &'a FontRef) -> Vec<(&'a FontRef, &'static str, FontData)> {
+    let sarabun = |style: &str| pdfcraft_fonts::CRAFT_FONTS.iter().find(|f| f.family == "Sarabun" && f.style == style && !f.bytes.is_empty());
+    [(proportional, "Regular", "Sarabun UI"), (medium, "Medium", "Sarabun UI Medium"), (semibold, "SemiBold", "Sarabun UI SemiBold")]
+        .into_iter()
+        .filter_map(|(family, style, name)| {
+            let face = sarabun(style).or_else(|| sarabun("Regular"))?;
+            Some((family, name, on_interface_baseline(FontData::from_static(face.bytes))))
+        })
+        .collect()
+}
+
+/// Thai faces behind the Latin ones: Sarabun for the page preview families, and the face typed Thai is written to
+/// pages with (kept in the interface stack under its own name, after the lead, so a preview can always draw it).
+fn page_thai_faces<'a>(proportional: &'a FontRef, page_sans: &'a FontRef, page_sans_bold: &'a FontRef) -> Vec<(&'a FontRef, String, FontData)> {
+    let sarabun = |style: &str| pdfcraft_fonts::CRAFT_FONTS.iter().find(|f| f.family == "Sarabun" && f.style == style && !f.bytes.is_empty());
+    let data = |bytes: &'static [u8]| on_interface_baseline(FontData::from_static(bytes));
+    let mut faces = Vec::new();
+    if let Some(face) = sarabun("Regular") {
+        faces.push((page_sans, "Sarabun page".to_owned(), data(face.bytes)));
+        faces.push((page_sans_bold, "Sarabun page bold".to_owned(), data(sarabun("SemiBold").unwrap_or(face).bytes)));
+        if let Some(document) = pdfcraft_fonts::document_thai_font().filter(|f| !f.bytes.is_empty()) {
+            faces.push((proportional, document.name(), data(document.bytes)));
+        }
+    }
+    faces
+}
+
+/// The craft-fonts faces the interface may draw with: when Sarabun leads, none of the Thai ones. In a Thai interface
+/// the framework puts a Thai face of this table ahead of the app's own: Noto Sans Thai there elides button labels,
+/// Sarabun Regular there keeps the medium family from drawing its Medium weight, and THSarabun (the government
+/// document face, loaded elsewhere for pages and form fields) is about a third narrower than the Latin beside it.
+/// Without Sarabun the table is untouched.
+fn screen_faces() -> Vec<pdfcraft_fonts::EmbeddedFace> {
+    let sarabun = pdfcraft_fonts::CRAFT_FONTS.iter().any(|f| f.family == "Sarabun" && !f.bytes.is_empty());
+    pdfcraft_fonts::CRAFT_FONTS.iter().filter(|f| !(sarabun && matches!(f.family, "Sarabun" | "THSarabun" | "Noto Sans Thai"))).cloned().collect()
 }
 
 const INTER_MEDIUM: &[u8] = include_bytes!("../../../assets/fonts/Inter-Medium.ttf");

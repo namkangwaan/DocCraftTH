@@ -33,8 +33,8 @@ pub(super) fn look_of(b: &pdfcraft_engine::TextBlock) -> pdfcraft_engine::AddedT
 pub(crate) fn editor_font(look: &pdfcraft_engine::AddedText, size: f32) -> FontId {
     let family = match (look.family, look.bold) {
         (pdfcraft_engine::FontFamily::Courier, _) => FontFamily::Monospace,
-        (_, true) => FontFamily::Name("semibold".into()),
-        (_, false) => FontFamily::Proportional,
+        (_, true) => FontFamily::Name(crate::fonts::PAGE_SANS_BOLD.into()),
+        (_, false) => FontFamily::Name(crate::fonts::PAGE_SANS.into()),
     };
     FontId::new(size, family)
 }

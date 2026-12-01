@@ -1829,12 +1829,13 @@ fn the_edit_panel_keeps_the_add_update_remove_menu() {
 }
 
 /// #3282: in a short window the rail's panel buttons scroll above the page navigation instead of
-/// being drawn under the page number field.
+/// being drawn under the page number field. The navigation is a bar along the bottom, at the right
+/// whichever side the rail is docked.
 #[test]
 fn short_window_rail_buttons_scroll_clear_of_page_navigation() {
     // The rail starts on the right; the dock button moves it to the left.
     for on_left in [false, true] {
-        let (width, height) = (1000.0, 560.0);
+        let (width, height) = (1000.0, 440.0);
         let mut h = Harness::builder().with_size(egui::vec2(width, height)).build_eframe(move |cc| {
             crate::support::install_runtime(&cc.egui_ctx);
             {
@@ -1856,10 +1857,11 @@ fn short_window_rail_buttons_scroll_clear_of_page_navigation() {
             h.query_all_by_label(label).map(|n| n.rect()).find(|r| in_rail(*r)).unwrap_or_else(|| panic!("{label} in the rail"))
         };
         let page = h.get(By::new().role(egui::accesskit::Role::TextInput).label("Current page")).rect();
-        assert!(in_rail(page) && page.bottom() <= height, "page field {page:?} in the rail");
+        assert!(page.top() > height - 60.0 && page.bottom() <= height, "page field {page:?} in the bottom bar");
+        assert!(page.left() > width / 2.0, "page field {page:?} at the right");
         let dock_label = if on_left { "Dock navigation rail on Right" } else { "Dock navigation rail on Left" };
-        let dock = rail(&h, dock_label);
-        assert!(dock.top() >= page.bottom() && dock.bottom() <= height, "dock button {dock:?} stays below navigation and inside the window");
+        let dock = h.get_by_label(dock_label).rect();
+        assert!(dock.left() > page.right() && dock.bottom() <= height, "dock button {dock:?} is in the bar, after the page field {page:?}");
         assert!(rail(&h, "Comments").bottom() <= page.top(), "the first button sits above the page field");
         assert!(rail(&h, "Tags").top() >= page.top(), "the window is short enough that the buttons must scroll");
         let first = rail(&h, "Comments");

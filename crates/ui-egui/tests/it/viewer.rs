@@ -102,7 +102,7 @@ fn harness() -> Harness<'static, PdfCraftApp> {
 /// The two documents of [`harness`] on an app whose pickers answer from `files`, and whose clipboard writes land in `written`.
 fn harness_on(files: Arc<ScriptedFiles>, written: &Written) -> Harness<'static, PdfCraftApp> {
     let written = written.clone();
-    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0)).build_eframe(move |cc| {
+    let mut h = Harness::builder().with_size(egui::vec2(1400.0, 900.0 + crate::support::VIEW_BAR)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         {
             let mut app = app_on(files, &written);

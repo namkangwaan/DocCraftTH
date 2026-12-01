@@ -260,3 +260,40 @@ fn primary_ui_fonts_cover_latin_and_cyrillic_catalogs() {
         }
     }
 }
+
+/// The face of `family` that draws `c`: the identity of its font bytes and its weight class.
+fn face_drawing(defs: &FontDefinitions, family: &FontFamily, c: char) -> (*const u8, f32) {
+    use skrifa::MetadataProvider as _;
+    for name in &defs.families[family] {
+        let data = &defs.font_data[name];
+        let bytes: &[u8] = data.font.as_ref().as_ref();
+        let Ok(font) = skrifa::FontRef::from_index(bytes, data.index) else { continue };
+        if font.charmap().map(c).is_some() {
+            return (bytes.as_ptr(), font.attributes().weight.value());
+        }
+    }
+    panic!("{family:?} cannot draw {c}");
+}
+
+/// Thai and Latin interface text are one design at one weight, in an English and a Thai interface:
+/// otherwise a file name such as "ร่าง TOR.pdf" reads as two fonts of different size and weight.
+#[test]
+fn thai_and_latin_interface_text_share_a_face_and_weight() {
+    let styles: Vec<&str> = pdfcraft_fonts::ui_thai_fonts().iter().filter(|f| f.family == "Sarabun").map(|f| f.style).collect();
+    if !["Regular", "Medium", "SemiBold"].iter().all(|s| styles.contains(s)) {
+        eprintln!("skipping thai_and_latin_interface_text_share_a_face_and_weight: needs Sarabun Regular, Medium and SemiBold (set CRAFT_FONTS_DIR)");
+        return;
+    }
+    for code in ["en", "th"] {
+        let defs = definitions(code);
+        let mut weights = Vec::new();
+        for family in [FontFamily::Proportional, FontFamily::Name("medium".into()), FontFamily::Name("semibold".into())] {
+            let thai = face_drawing(&defs, &family, 'ร');
+            for latin in ['T', 'a', '3'] {
+                assert_eq!(face_drawing(&defs, &family, latin), thai, "{code} {family:?}: '{latin}' and Thai differ");
+            }
+            weights.push(thai.1);
+        }
+        assert!(weights[0] < weights[1] && weights[1] < weights[2], "{code}: weights {weights:?}");
+    }
+}
