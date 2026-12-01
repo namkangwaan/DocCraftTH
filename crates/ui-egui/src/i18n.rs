@@ -38,6 +38,8 @@ use std::sync::{Arc, LazyLock, OnceLock};
 
 use craft_i18n::I18n;
 
+mod brand;
+
 include!(concat!(env!("OUT_DIR"), "/craft_i18n.rs"));
 
 /// Process the embedded Thai catalog to insert soft breaks (U+200B) at word boundaries
@@ -589,7 +591,7 @@ pub fn has(lang: Lang, s: &str) -> bool {
 
 /// Translate an English UI string into the current language ([`tr`] with [`current`]).
 pub fn t(s: &str) -> &str {
-    tr(current(), s)
+    brand::shown(tr(current(), s))
 }
 
 /// The name of a keyboard key, distinct from a command such as Delete. Missing key-name
