@@ -380,3 +380,7 @@ impl AppHarness for Harness<'_, PdfCraftApp> {
         self.state_mut().start_signing(&ctx, page, rect, field, certify);
     }
 }
+
+/// The room the view bar under the document takes from the page area: a test that clicks at fixed places makes its
+/// window this much taller.
+pub const VIEW_BAR: f32 = 28.0;

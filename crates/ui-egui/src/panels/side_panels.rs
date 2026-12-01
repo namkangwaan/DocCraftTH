@@ -452,10 +452,6 @@ impl DockPanels<PanelId> for Panels<'_> {
         }
     }
 
-    fn rail_footer(&mut self, _: &PanelId, ui: &mut Ui, _: &mut BodyCx<'_>) {
-        crate::chrome::view_rail::show(self.app, ui);
-    }
-
     fn body(&mut self, panel: &PanelId, ui: &mut Ui, cx: &mut BodyCx<'_>) {
         match panel {
             PanelId::Tools => crate::panels::left_panel(self.app, ui),
@@ -639,24 +635,6 @@ fn document_view(app: &mut PdfCraftApp, ui: &mut Ui, rect: egui::Rect) {
     }
 }
 
-/// A visible panel in the navigation rail anchors the fixed view controls. If all panels have
-/// moved away or are hidden, the shell keeps the controls available on its own rail.
-pub(crate) fn rail_anchor(app: &PdfCraftApp) -> Option<PanelId> {
-    if app.active.is_none() || app.full_screen_document() || app.hidden_interface().window_ui || (app.mode == Mode::AllTools && app.all_tools_full) {
-        return None;
-    }
-    let open = open_side(&app.dock);
-    let checked = app.active_ids().is_some_and(|(_, id)| app.a11y.report.as_ref().is_some_and(|(d, _)| *d == id));
-    dock_columns(&app.dock, rail_edge(app.rail_side)).iter().flat_map(|column| column.panels()).copied().find(|panel| {
-        SIDE.contains(panel)
-            && match panel {
-                PanelId::Accessibility => checked || open == Some(*panel),
-                PanelId::Search | PanelId::Compare => open == Some(*panel),
-                _ => true,
-            }
-    })
-}
-
 /// Draws the dock. Call after the top bars and before the central panel.
 ///
 /// The area gets the app's workspace `Arc` and reports every change of the pass; they are applied to `app.dock` here,
@@ -671,7 +649,6 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
     let bare = app.full_screen_document() || app.hidden_interface().window_ui;
     let organizing = app.active_ids().and_then(|(index, _)| app.views.get(index)).is_some_and(|view| view.organize);
     let toolbar = active && !app.hotbar_hidden() && !organizing && !expanded;
-    let anchor = rail_anchor(app);
     keep_toolbar_in_the_margin(app);
     fit_tools_to_window(app, ui.ctx().content_rect().width());
     refresh_specs(app);
@@ -716,10 +693,7 @@ pub fn dock(app: &mut PdfCraftApp, ui: &mut Ui) {
         .floating_grip(true)
         .floating_rounded_body(true);
     let area = DockArea::new("Dock", Bind::given(workspace), &specs, &mut panels, config).hide(HidePanels::Except(&shown)).top_inset(inset);
-    let output = match anchor {
-        Some(panel) => area.rail_footer(panel).show(ui),
-        None => area.show(ui),
-    };
+    let output = area.show(ui);
     app.dock_specs = specs;
     app.dock_shown = shown;
     let before = right_of(&app.dock);

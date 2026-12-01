@@ -43,7 +43,7 @@ fn visible_page_harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harne
 }
 
 fn harness_with_bytes(bytes: Vec<u8>, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
-    harness_with_size(bytes, egui::vec2(1400.0, 900.0), setup)
+    harness_with_size(bytes, egui::vec2(1400.0, 900.0 + crate::support::VIEW_BAR), setup)
 }
 
 fn harness_with_size(bytes: Vec<u8>, size: egui::Vec2, setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, PdfCraftApp> {
