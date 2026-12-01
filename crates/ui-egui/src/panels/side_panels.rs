@@ -597,17 +597,15 @@ fn tools_view(app: &mut PdfCraftApp, ui: &mut Ui) {
             });
         });
     let has_footer = !calc_order && super::tools::has_footer(app);
-    {
-        let app_cell = std::cell::RefCell::new(&mut *app);
-        let panel = craft::ui::sections::Panel::new(title).pad(craft::ui::contract::Pad::None);
+    // The body shows unscrolled, as the dock's group shows a panel: its lists own their scroll (the Organize pages grid,
+    // a tool's list), and a body that scrolls around them breaks the framework's one-scroll rule. The footer is pinned
+    // under it.
+    ui.with_layout(egui::Layout::bottom_up(egui::Align::Min), |ui| {
         if has_footer {
-            panel
-                .footer(|ui, _| super::tools::footer(&mut app_cell.borrow_mut(), ui))
-                .show(ui, |ui, _| crate::panels::left_panel(&mut app_cell.borrow_mut(), ui));
-        } else {
-            panel.show(ui, |ui, _| crate::panels::left_panel(&mut app_cell.borrow_mut(), ui));
+            craft::ui::sections::FooterBar::body().show(ui, |ui, _| super::tools::footer(app, ui));
         }
-    }
+        ui.with_layout(egui::Layout::top_down(egui::Align::Min), |ui| crate::panels::left_panel(app, ui));
+    });
     if close_tools {
         app.set_left_open(false);
     }
