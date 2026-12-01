@@ -26,7 +26,7 @@ fn home_screen_buttons_are_not_cut_in_a_wide_window() {
         h.run_steps(6);
         let mut painted = Vec::new();
         h.output().shapes.iter().for_each(|clipped| texts(&clipped.shape, &mut painted));
-        for want in ["Discord", "Open…", "Join our Discord"] {
+        for want in ["Discord", "Open…", "Join our Discord", "Find tools and commands"] {
             if !painted.iter().any(|t| t == want) {
                 let near: Vec<&String> = painted.iter().filter(|t| t.ends_with('…') || t.ends_with("...")).collect();
                 cut.push(format!("@{scale}: {want:?} not painted whole; shortened texts: {near:?}"));

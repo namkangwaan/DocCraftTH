@@ -9,6 +9,7 @@ use craft::ui::bars::{Bar, BarKind};
 use craft::ui::buttons::{CommandSearch, IconButton};
 use craft::ui::contract::{Bind, CollectionEvent, Props as _, Show as _, ShowCollection as _, ShowContainer as _};
 use craft::ui::layout_components::Row;
+use craft::ui::runtime::env::Env;
 use craft::ui::menu::HelpEntry;
 use craft::ui::patterns::panels::CommandPalette;
 use craft::ui::tabs::{Tab, TabKind, TabStrip};
@@ -19,6 +20,9 @@ use crate::{Mode, PdfCraftApp};
 
 /// The modes the strip offers. Read is a View command, not a tab.
 const MODES: [(Mode, &str); 4] = [(Mode::AllTools, "All tools"), (Mode::Edit, "Edit"), (Mode::Convert, "Convert"), (Mode::Sign, "E-Sign")];
+
+/// The width of the command search field: room for its placeholder and chord with space to spare.
+const SEARCH_WIDTH: f32 = 320.0;
 
 /// The mode labels, keyed by position.
 struct ModeTabs;
@@ -52,7 +56,7 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
             app.menu_bar_ui(ui);
         }
         // Production replaces the search field with its icon when the field cannot keep its minimum width.
-        let compact_search = ui.available_width() < 140.0 + 116.0;
+        let compact_search = ui.available_width() < SEARCH_WIDTH + 116.0;
         // Below room for the current mode, the search icon and the three document buttons, the buttons give way
         // (their commands stay in the menus and on their shortcuts) so the search never lands on the strip.
         let document_buttons = ui.available_width() >= 200.0;
@@ -66,7 +70,9 @@ pub(super) fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
                 if compact_search {
                     IconButton::command(IconId::new("search"), "view.palette").label(tl!("Find tools and commands")).show(ui);
                 } else {
-                    CommandSearch::new("view.palette", tl!("Find tools and commands")).show(ui);
+                    let height = Env::of(ui).tokens.size.control.md;
+                    let (rect, _) = ui.allocate_exact_size(egui::vec2(SEARCH_WIDTH, height), egui::Sense::hover());
+                    CommandSearch::new("view.palette", tl!("Find tools and commands")).show_at(ui, rect);
                 }
                 // Production puts the search first and the document buttons at the right edge.
                 if document_buttons {
