@@ -454,6 +454,18 @@ pub(crate) fn print(_: &JsValue, _: &[JsValue], ctx: &mut Context) -> JsResult<J
     Ok(JsValue::undefined())
 }
 
+/// `this.mailDoc(bUI, cTo, …)` or `this.mailDoc({cTo, …})`: records a request to send mail.
+/// The viewer does not open a mail program.
+pub(crate) fn mail_doc(_: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
+    let first = arg(args, 0);
+    let to = match first.as_object().filter(|o| !o.is_array() && !o.is_callable()) {
+        Some(o) => text_line(&o.get(js_string!("cTo"), ctx)?, ctx)?,
+        None => text_line(&arg(args, 1), ctx)?,
+    };
+    host(ctx)?.borrow_mut().request(Request::Mail(to));
+    Ok(JsValue::undefined())
+}
+
 pub(crate) fn submit_form(_: &JsValue, args: &[JsValue], ctx: &mut Context) -> JsResult<JsValue> {
     let a = arg(args, 0);
     let url = match a.as_object() {

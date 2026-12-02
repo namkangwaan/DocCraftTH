@@ -7601,7 +7601,13 @@ fn automatic_field_scripts_cannot_print() {
         assert!(result.rc, "{event:?}: {result:?}");
         assert_eq!(result.value, "4");
         assert_eq!(runner.output.requests, [js::Request::GoToPage(0)], "{event:?}: {:?}", runner.output);
-        assert_eq!(runner.output.alerts, [js::Message::plain("ok")]);
+        assert!(runner.output.alerts.iter().any(|message| message.text == "ok"), "{event:?}: {:?}", runner.output.alerts);
+        assert_eq!(
+            runner.output.alerts.iter().filter(|message| message.text.contains("Safe mode blocked printing")).count(),
+            2,
+            "{event:?}: {:?}",
+            runner.output.alerts
+        );
         assert!(runner.output.console.contains(&"before".to_string()));
         assert!(runner.output.console.iter().any(|line| line.contains("Print") && line.contains("ignored")), "{:?}", runner.output);
         assert_eq!(runner.output.console.iter().filter(|line| line.contains("only a button may")).count(), 2, "{:?}", runner.output);

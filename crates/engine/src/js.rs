@@ -587,6 +587,7 @@ impl JsRunner {
             icon_epoch: 0,
             icon_versions: Default::default(),
             layers: Vec::new(),
+            document_safe: true,
         };
         // Once XFA owns the form, the PDF container's scripts belong to its fallback view.
         // Keep them in the file and in Document JavaScripts, but do not initialize an

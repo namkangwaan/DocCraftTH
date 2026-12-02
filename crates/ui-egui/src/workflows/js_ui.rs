@@ -101,6 +101,7 @@ impl PdfCraftApp {
                     "The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.",
                     &[("u", &u)],
                 ),
+                Request::Mail(_) => self.notify_tr("This document asked to send email. DTHFrame does not open a mail program."),
                 Request::SaveAs => {
                     if let Some(i) = view {
                         self.save_view(ctx, i, crate::SaveTarget::As);

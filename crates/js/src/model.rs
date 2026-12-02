@@ -167,7 +167,7 @@ impl Event {
 }
 
 /// About the document, for `this.numPages`, `this.info` and the like.
-#[derive(Clone, Debug, Default, PartialEq)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct DocInfo {
     /// Changes when history can replace an icon object under the same PDF reference.
     pub icon_epoch: u64,
@@ -191,6 +191,31 @@ pub struct DocInfo {
     pub runtime_highlight: bool,
     /// The document's layers (optional content groups), for `getOCGs`, in the viewer's order.
     pub layers: Vec<crate::Layer>,
+    /// Safe mode. On by default: a script the user did not start cannot ask the viewer to leave
+    /// the document. A click (`Mouse Up`, `Mouse Down`) or the console still may, and the viewer
+    /// asks before it follows a link or opens a file.
+    pub document_safe: bool,
+}
+
+impl Default for DocInfo {
+    fn default() -> Self {
+        Self {
+            icon_epoch: 0,
+            icon_versions: Default::default(),
+            file_name: String::new(),
+            num_pages: 0,
+            page: 0,
+            info: Vec::new(),
+            page_boxes: Vec::new(),
+            page_rotations: Vec::new(),
+            xfa: false,
+            templates: Vec::new(),
+            zoom: 0.0,
+            runtime_highlight: false,
+            layers: Vec::new(),
+            document_safe: true,
+        }
+    }
 }
 
 /// The icon a script's message shows: `app.alert`'s `nIcon` and `xfa.host.messageBox`'s
@@ -309,6 +334,9 @@ pub enum Request {
     LaunchUrl(String),
     /// `this.submitForm(url)`: never sent on PdfCraft's own.
     Submit(String),
+    /// `this.mailDoc(...)`: the To address when the script gave one. Never handed to a mail
+    /// program; safe mode records a notice instead when the script ran unasked.
+    Mail(String),
     /// `field.setFocus()`.
     Focus(String),
     /// Focus a specific AcroForm field when several fields share its name.

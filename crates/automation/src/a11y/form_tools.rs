@@ -10,6 +10,7 @@ fn request_json(r: &pdfcraft_engine::js::Request) -> Value {
         R::GoToPage(p) => json!({ "page": p + 1 }),
         R::LaunchUrl(u) => json!({ "url": u }),
         R::Submit(u) => json!({ "submit": u }),
+        R::Mail(to) => json!({ "mail": to }),
         R::Focus(f) => json!({ "focus": f }),
         R::FocusField { name, object_id } => json!({ "focus": name, "field_id": object_id }),
         R::Zoom(z) => json!({"zoom":z}),

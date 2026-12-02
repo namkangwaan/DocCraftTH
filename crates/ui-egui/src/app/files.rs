@@ -573,13 +573,12 @@ impl PdfCraftApp {
         }
     }
 
-    /// A PDF portfolio (ISO 32000-2 §7.11.6) shows its documents, not the cover sheet that its
-    /// pages are. The document a portfolio that just opened presents first (`/D`) opens in a
-    /// tab of its own, and a portfolio's tab shows its file list, the Attachments panel, even
+    /// A PDF portfolio (ISO 32000-2 §7.11.6) shows its file list, the Attachments panel, even
     /// with the right panel closed, unless the portfolio keeps the list hidden (`/View /H`).
-    /// Leaving the tab gives back the panel the list replaced, unless the reader changed panels
-    /// meanwhile. Called every frame.
-    pub(crate) fn present_portfolios(&mut self, ctx: &egui::Context) {
+    /// Safe mode does not open the document named by `/D` on its own. The reader opens a file
+    /// from the list. Leaving the tab gives back the panel the list replaced, unless the reader
+    /// changed panels meanwhile. Called every frame.
+    pub(crate) fn present_portfolios(&mut self, _ctx: &egui::Context) {
         // A prompt or picker over the window belongs to the document it was raised for (the
         // password of a file opened together with the portfolio, say): the initial document
         // waits for its answer, and opening it then would close the prompt. A file still
@@ -591,14 +590,11 @@ impl PdfCraftApp {
         #[cfg(target_arch = "wasm32")]
         let busy = self.modal_open();
         if !busy
-            && let Some((doc, key)) = self.portfolio_initial.take()
+            && let Some((doc, _)) = self.portfolio_initial.take()
             && self.active_ids().is_some_and(|(_, id)| id == doc)
-            && let Some(index) = self.portfolio_attachment(doc, &key)
         {
-            self.open_portfolio_initial(ctx, doc, index);
-            // A portfolio inside the portfolio waits until the reader opens it, so a nested
-            // file can't open tab after tab on its own.
-            self.portfolio_initial = None;
+            // Do not open the embedded file. The list below is how the reader opens one.
+            self.notify_tr("Safe mode did not open an embedded file on its own. The attachments list shows the files in this document.");
         }
         let active = self.active_ids().map(|(_, id)| id);
         if active == self.portfolio_seen {
@@ -627,31 +623,6 @@ impl PdfCraftApp {
         self.portfolio_seen = Some(id);
         self.portfolio_panel = Some(before);
         self.set_right(Some(RightPanel::Attachments));
-    }
-
-    /// Where in `doc`'s attachments now the file its name tree keys `key` is: an attachment
-    /// deleted since the portfolio opened moves it, or it is gone.
-    fn portfolio_attachment(&self, doc: DocId, key: &str) -> Option<usize> {
-        self.session
-            .get(doc)?
-            .info
-            .attachments
-            .iter()
-            .position(|a| matches!(&a.source, pdfcraft_render::AttachmentSource::Document { key: k } if k == key))
-    }
-
-    /// Open portfolio `doc`'s attachment `index` in a tab of its own when its bytes are a PDF,
-    /// whatever its name. A file of another kind, or one that can't be read, stays in the list.
-    fn open_portfolio_initial(&mut self, ctx: &egui::Context, doc: DocId, index: usize) {
-        let Some(d) = self.session.get(doc) else { return };
-        let Some(att) = d.info.attachments.get(index).cloned() else { return };
-        let Ok(bytes) = pdfcraft_render::attachment_data(&d.bytes, d.password.as_deref(), &att) else { return };
-        if pdfcraft_engine::source_kind(&att.name, &bytes) != Some(pdfcraft_engine::SourceKind::Pdf) {
-            return;
-        }
-        if let Err(e) = self.open_bytes(ctx, &safe_file_name(&att.name, "attachment"), None, bytes) {
-            self.notify_fmt("Couldn't open {name}: {e}", &[("name", &att.name), ("e", &e.to_string())]);
-        }
     }
 
     /// Leave a portfolio's tab: the panel its file list replaced comes back, unless the reader
@@ -1086,6 +1057,59 @@ impl PdfCraftApp {
         if let Some(id) = active {
             self.active = self.views.iter().position(|v| v.id == id);
         }
+    }
+}
+
+#[cfg(test)]
+mod portfolio_tests {
+    use super::looks_like_pdf;
+
+    fn pdf_of(objects: &[String]) -> Vec<u8> {
+        let mut out = b"%PDF-1.7\n".to_vec();
+        let mut offsets = Vec::new();
+        for (i, object) in objects.iter().enumerate() {
+            offsets.push(out.len());
+            out.extend_from_slice(format!("{} 0 obj\n{object}\nendobj\n", i + 1).as_bytes());
+        }
+        let xref = out.len();
+        out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes());
+        for offset in offsets {
+            out.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
+        }
+        out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1).as_bytes());
+        out
+    }
+
+    fn portfolio() -> Vec<u8> {
+        let inner = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
+        let files: &[(&str, &[u8])] = &[("intro.txt", b"hello"), ("form.pdf", inner)];
+        let names: String = files.iter().enumerate().map(|(index, (name, _))| format!("({name}) {} 0 R ", 5 + 2 * index)).collect();
+        let mut objects = vec![
+            format!("<< /Type /Catalog /Pages 2 0 R /Collection << /D (form.pdf) /View /T >> /Names << /EmbeddedFiles << /Names [{names}] >> >> >>"),
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(),
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>".into(),
+        ];
+        for (index, (name, data)) in files.iter().enumerate() {
+            objects.push(format!("<< /Type /EmbeddedFile /Length {} >>\nstream\n{}\nendstream", data.len(), String::from_utf8_lossy(data)));
+            objects.push(format!("<< /Type /Filespec /F ({name}) /UF ({name}) /EF << /F {} 0 R >> >>", 4 + 2 * index));
+        }
+        let bytes = pdf_of(&objects);
+        assert!(looks_like_pdf(&bytes));
+        bytes
+    }
+
+    #[test]
+    fn a_portfolio_lists_attachments_instead_of_opening_one() {
+        let ctx = egui::Context::default();
+        let mut app = crate::PdfCraftApp::for_unit_tests();
+        app.open_bytes(&ctx, "portfolio.pdf", None, portfolio()).unwrap();
+        assert_eq!(app.views.len(), 1, "only the portfolio is open before the frame hook");
+        app.present_portfolios(&ctx);
+        let names: Vec<_> = app.views.iter().filter_map(|view| app.session.get(view.id).map(|doc| doc.name.clone())).collect();
+        assert_eq!(names.len(), 1, "an embedded PDF is not opened on its own: {names:?}");
+        assert_eq!(app.right(), Some(crate::RightPanel::Attachments), "the attachment list is shown instead");
+        let said = crate::notices::texts(&mut app, &ctx).join("\n");
+        assert!(said.contains("Safe mode") && said.contains("embedded"), "the skip is announced: {said}");
     }
 }
 
