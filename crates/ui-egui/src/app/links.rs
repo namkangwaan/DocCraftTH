@@ -17,11 +17,10 @@ impl PdfCraftApp {
                 return;
             }
         };
-        if pdfcraft_engine::remote_document_path_is_absolute(&file) {
-            self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
-            return;
-        }
-        self.open_resolved_remote_link(path, destination);
+        // Relative and absolute targets both wait. Canonicalize first so the confirm dialog
+        // names the real file, including when the link is a symlink.
+        let path = std::fs::canonicalize(&path).unwrap_or(path);
+        self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
     }
 
     /// Take a pending request exactly once. Closing its source invalidates the request.
@@ -190,6 +189,72 @@ impl PdfCraftApp {
 
 /// A named destination's lookup result as a destination to show: its page, or the name again when
 /// the document doesn't define it, which shows a warning.
+#[cfg(all(test, not(target_arch = "wasm32")))]
+mod remote_link_tests {
+    use std::path::{Path, PathBuf};
+
+    use super::PdfCraftApp;
+
+    fn repro() -> Vec<u8> {
+        let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/security/repro/gotor-parent.pdf");
+        std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    }
+
+    fn opened() -> (PdfCraftApp, egui::Context, crate::DocId, PathBuf) {
+        let root = std::env::temp_dir().join(format!("dth-safe-gotor-{}-{}", std::process::id(), unique()));
+        let inbox = root.join("inbox");
+        let other = root.join("other");
+        std::fs::create_dir_all(&inbox).unwrap();
+        std::fs::create_dir_all(&other).unwrap();
+        let secret = other.join("secret.pdf");
+        std::fs::write(&secret, b"%PDF-1.7\n% audit-secret-marker\n").unwrap();
+        let source = inbox.join("gotor-parent.pdf");
+        std::fs::write(&source, repro()).unwrap();
+        let ctx = egui::Context::default();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.open_bytes(&ctx, "gotor-parent.pdf", Some(source.display().to_string()), repro()).unwrap();
+        let id = app.views[0].id;
+        (app, ctx, id, root)
+    }
+
+    fn unique() -> u64 {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static N: AtomicU64 = AtomicU64::new(0);
+        N.fetch_add(1, Ordering::Relaxed)
+    }
+
+    #[test]
+    fn a_relative_path_waits_for_the_same_prompt_as_an_absolute_one() {
+        let (mut app, _ctx, id, root) = opened();
+        let before = app.pending_opens.len();
+        app.open_remote_link(id, "../other/secret.pdf".into(), pdfcraft_render::RemoteDestination::Default);
+        let secret = root.join("other/secret.pdf");
+        let real = std::fs::canonicalize(&secret).unwrap();
+        let shown = app.pending_remote_link.as_ref().map(|pending| pending.path.clone());
+        assert_eq!(shown.as_deref(), Some(real.as_path()), "a relative path waits and names the real file: {shown:?}");
+        assert_eq!(app.pending_opens.len(), before, "nothing is queued until the user allows it");
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn a_symlink_is_shown_as_its_real_path() {
+        let (mut app, _ctx, id, root) = opened();
+        let secret = root.join("other/secret.pdf");
+        let alias = root.join("inbox/alias.pdf");
+        std::os::unix::fs::symlink(&secret, &alias).unwrap();
+        let before = app.pending_opens.len();
+        app.open_remote_link(id, alias.display().to_string(), pdfcraft_render::RemoteDestination::Default);
+        let real = std::fs::canonicalize(&secret).unwrap();
+        let shown = app.pending_remote_link.as_ref().map(|pending| pending.path.clone());
+        assert_eq!(shown.as_deref(), Some(real.as_path()), "the confirm dialog names the real path, not the symlink: {shown:?}");
+        assert!(shown.as_ref().is_some_and(|path| path.file_name() != Some(std::ffi::OsStr::new("alias.pdf"))));
+        assert_eq!(app.pending_opens.len(), before, "the file is not read before the user allows it");
+        let _ = Path::new(&root);
+        let _ = std::fs::remove_dir_all(&root);
+    }
+}
+
 fn found_destination(found: Option<(usize, pdfcraft_render::DestView)>, name: String) -> pdfcraft_render::RemoteDestination {
     match found {
         Some((page, view)) => pdfcraft_render::RemoteDestination::Page { page, view },
