@@ -8,8 +8,9 @@ fn request_json(r: &pdfcraft_engine::js::Request) -> Value {
         R::Reset(n) => json!({ "reset": n }),
         R::Print => json!({ "print": true }),
         R::GoToPage(p) => json!({ "page": p + 1 }),
-        R::LaunchUrl(u) => json!({ "url": u }),
-        R::Submit(u) => json!({ "submit": u }),
+        // A request only (from a click): nothing was opened or sent; a viewer asks the user first.
+        R::LaunchUrl(u) => json!({ "url": u, "opened": false, "needs_confirmation": true }),
+        R::Submit(u) => json!({ "submit": u, "sent": false }),
         R::Focus(f) => json!({ "focus": f }),
         R::FocusField { name, object_id } => json!({ "focus": name, "field_id": object_id }),
         R::Zoom(z) => json!({"zoom":z}),
