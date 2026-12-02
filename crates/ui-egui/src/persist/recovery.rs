@@ -421,10 +421,7 @@ mod idle_tests {
         PdfCraftApp::install_runtime(&ctx);
         app.flush_pending_recovery_notice();
         let msg = crate::notices::texts(&mut app, &ctx).join(" ");
-        assert!(
-            msg.to_ascii_lowercase().contains("autosave is off"),
-            "expected autosave-off notice, got: {msg}"
-        );
+        assert!(msg.to_ascii_lowercase().contains("autosave is off"), "expected autosave-off notice, got: {msg}");
     }
 
     /// Check that an edit after autosave is not written before its deadline, is written at it

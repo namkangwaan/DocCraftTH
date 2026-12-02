@@ -21,10 +21,7 @@ fn main() {
     let required = std::env::var_os("CRAFT_FONTS_REQUIRED").is_some();
     let dir = std::env::var_os("CRAFT_FONTS_DIR").map(PathBuf::from).or_else(|| {
         let manifest_dir = PathBuf::from(std::env::var_os("CARGO_MANIFEST_DIR")?);
-        let candidates = [
-            manifest_dir.join("../../craft-fonts"),
-            manifest_dir.join("../../../craft-fonts"),
-        ];
+        let candidates = [manifest_dir.join("../../craft-fonts"), manifest_dir.join("../../../craft-fonts")];
         candidates.into_iter().find(|p| p.join("fonts/manifest.txt").is_file())
     });
     if let Some(dir) = dir {

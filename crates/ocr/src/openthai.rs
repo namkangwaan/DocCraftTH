@@ -937,7 +937,13 @@ mod tests {
 
     #[test]
     fn two_prose_columns_read_left_column_before_right_column() {
-        let mk = |text: &str, x0: f32, y: f32, x1: f32| Read { text: text.into(), conf: 0.99, bounds: [x0, y, x1, y + 20.0], centre_y: y + 10.0, left: x0 };
+        let mk = |text: &str, x0: f32, y: f32, x1: f32| Read {
+            text: text.into(),
+            conf: 0.99,
+            bounds: [x0, y, x1, y + 20.0],
+            centre_y: y + 10.0,
+            left: x0,
+        };
         let reads = vec![
             mk("R1", 400.0, 100.0, 600.0),
             mk("L1", 50.0, 100.0, 250.0),
@@ -954,7 +960,13 @@ mod tests {
 
     #[test]
     fn a_short_key_value_form_stays_row_by_row() {
-        let mk = |text: &str, x0: f32, y: f32, x1: f32| Read { text: text.into(), conf: 0.99, bounds: [x0, y, x1, y + 20.0], centre_y: y + 10.0, left: x0 };
+        let mk = |text: &str, x0: f32, y: f32, x1: f32| Read {
+            text: text.into(),
+            conf: 0.99,
+            bounds: [x0, y, x1, y + 20.0],
+            centre_y: y + 10.0,
+            left: x0,
+        };
         let reads = vec![
             mk("Name", 50.0, 100.0, 110.0),
             mk("Somchai", 250.0, 100.0, 350.0),

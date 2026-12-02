@@ -179,16 +179,17 @@ fn add_header_footer_in_place(doc: &mut Document, pages: &[usize], hf: &HeaderFo
     } else {
         hf.start_number
     };
-    let number_of = |k: usize| {
-        u32::try_from(u64::from(first_number) + k as u64).map_err(|_| EditError::Invalid("the header page numbers are too large".into()))
-    };
+    let number_of =
+        |k: usize| u32::try_from(u64::from(first_number) + k as u64).map_err(|_| EditError::Invalid("the header page numbers are too large".into()));
     let bates_of = |k: usize| bates0.checked_add(k as u64).ok_or_else(|| EditError::Invalid("the Bates numbers are too large".into()));
     // Every Thai line drawn on any page (a Bates prefix may join a template's Thai), for its fonts.
     let mut thai_lines = std::collections::BTreeSet::new();
     if hf.text.iter().any(|t| t.chars().any(is_thai)) {
         for k in 0..pages.len() {
             let (number, bates) = (number_of(k)?, bates_of(k)?);
-            thai_lines.extend(hf.text.iter().flat_map(|t| expand(t, number, count, bates, cx, hf.number_style).lines().map(str::to_owned).collect::<Vec<_>>()));
+            thai_lines.extend(
+                hf.text.iter().flat_map(|t| expand(t, number, count, bates, cx, hf.number_style).lines().map(str::to_owned).collect::<Vec<_>>()),
+            );
         }
     }
     let thai = MarkText::new(doc, &all, pages, thai_lines.iter().map(String::as_str))?;
