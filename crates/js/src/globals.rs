@@ -1,5 +1,5 @@
 use super::document::{
-    get_field, get_nth_field_name, get_template, noop, num_fields, page_num_get, page_num_set, print, reset_form, spawn_page_from_template,
+    get_field, get_nth_field_name, get_template, mail_doc, noop, num_fields, page_num_get, page_num_set, print, reset_form, spawn_page_from_template,
     submit_form, template_object,
 };
 use super::format::{printd, printf, printx, scand};
@@ -536,7 +536,7 @@ pub(crate) fn install(ctx: &mut Context) -> JsResult<()> {
         ("resetForm", 1, NativeFunction::from_fn_ptr(reset_form)),
         ("print", 1, NativeFunction::from_fn_ptr(print)),
         ("submitForm", 1, NativeFunction::from_fn_ptr(submit_form)),
-        ("mailDoc", 1, NativeFunction::from_fn_ptr(noop)),
+        ("mailDoc", 1, NativeFunction::from_fn_ptr(mail_doc)),
         ("calculateNow", 0, NativeFunction::from_fn_ptr(calculate_now)),
         ("getPageBox", 2, NativeFunction::from_fn_ptr(get_page_box)),
         ("AFSimple_Calculate", 2, NativeFunction::from_fn_ptr(af_simple_calculate)),

@@ -72,6 +72,11 @@ impl Host {
 
     /// Record `r`, its names and URLs cut to a message's length, up to [`xfa::MAX_EFFECTS`]
     /// requests and the run's byte budget.
+    ///
+    /// Safe mode (on unless a test turns it off) is the only gate for a script that would leave
+    /// the document: open a web page, submit the form, send mail, print, or open a file. A click
+    /// or the console still records the request, so the viewer can ask before it acts. Every
+    /// other event is the file acting on its own, and the request becomes a notice instead.
     pub(crate) fn request(&mut self, r: Request) -> bool {
         if self.requests.len() >= xfa::MAX_EFFECTS {
             self.dropped = self.dropped.saturating_add(1);
@@ -81,6 +86,7 @@ impl Host {
             Request::Reset(names) => Request::Reset(names.into_iter().map(xfa::clip).collect()),
             Request::LaunchUrl(u) => Request::LaunchUrl(xfa::clip(u)),
             Request::Submit(u) => Request::Submit(xfa::clip(u)),
+            Request::Mail(u) => Request::Mail(xfa::clip(u)),
             Request::Focus(n) => Request::Focus(xfa::clip(n)),
             Request::OpenDoc(p) => Request::OpenDoc(xfa::clip(p)),
             // Template names are looked up exactly, so they are never clipped: a cut name could
@@ -88,9 +94,17 @@ impl Host {
             Request::FocusField { name, object_id } => Request::FocusField { name: xfa::clip(name), object_id },
             other => other,
         };
+        if self.doc.document_safe
+            && !user_asked(&self.event_name)
+            && let Some((alert, console)) = blocked_outbound(&r)
+        {
+            self.alert(Message::plain(alert));
+            self.print(console);
+            return false;
+        }
         let bytes = match &r {
             Request::Reset(names) => names.iter().fold(0usize, |n, s| n.saturating_add(s.len()).saturating_add(std::mem::size_of::<String>())),
-            Request::LaunchUrl(u) | Request::Submit(u) | Request::Focus(u) | Request::OpenDoc(u) => u.len(),
+            Request::LaunchUrl(u) | Request::Submit(u) | Request::Mail(u) | Request::Focus(u) | Request::OpenDoc(u) => u.len(),
             Request::SpawnTemplate { name, .. } | Request::SetTemplateHidden { name, .. } | Request::OpenAttachment { name, .. } => name.len(),
             Request::FocusField { name, .. } => name.len(),
             _ => 0,
@@ -101,6 +115,37 @@ impl Host {
         }
         kept
     }
+}
+
+/// A click or the console is the user asking. Page open, calculate, format, validate, keystroke,
+/// focus and timers run because the file said so.
+fn user_asked(event: &str) -> bool {
+    matches!(event, "Mouse Up" | "Mouse Down" | "Console")
+}
+
+/// Safe mode's notice for a request that would leave the document, and a console line.
+/// The print and file lines keep the words the field-script checks already look for.
+fn blocked_outbound(request: &Request) -> Option<(&'static str, String)> {
+    let alert = match request {
+        Request::LaunchUrl(_) => "Safe mode blocked opening a web page from this document.",
+        Request::Submit(_) => "Safe mode blocked submitting this form.",
+        Request::Mail(_) => "Safe mode blocked sending email from this document.",
+        Request::Print => "Safe mode blocked printing from this document.",
+        Request::OpenDoc(_) => "Safe mode blocked opening a file from this document.",
+        Request::OpenAttachment { .. } => "Safe mode blocked opening an attached file from this document.",
+        _ => return None,
+    };
+    let console = match request {
+        Request::Print => "Print requested by an automatic script was ignored; use a button or the JavaScript console to print".to_string(),
+        Request::OpenDoc(path) => format!(
+            "Safe mode blocked opening a file. A field script asked to open the document {path}; only a button, a link or the console may open another document"
+        ),
+        Request::OpenAttachment { name, .. } => format!(
+            "Safe mode blocked opening an attached file. A field script asked to open the attached file {name}; only a button may open an attached file"
+        ),
+        _ => alert.to_string(),
+    };
+    Some((alert, console))
 }
 
 pub(crate) type Shared = RefCell<Host>;
