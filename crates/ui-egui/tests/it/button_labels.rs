@@ -21,6 +21,8 @@ fn home_screen_buttons_are_not_cut_in_a_wide_window() {
                 crate::support::install_runtime(&cc.egui_ctx);
                 let mut app = crate::control::new_app();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
+                // The community card is hidden by default in this fork; shown here, its long buttons are checked too.
+                app.community_card_closed = false;
                 app
             });
         h.run_steps(6);
@@ -37,13 +39,17 @@ fn home_screen_buttons_are_not_cut_in_a_wide_window() {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
         app.set_option(&cc.egui_ctx, "language", "th").unwrap();
+        // The community card is hidden by default in this fork; shown here, its long buttons are checked too.
+        app.community_card_closed = false;
         app
     });
     h.run_steps(6);
     let mut painted = Vec::new();
     h.output().shapes.iter().for_each(|clipped| texts(&clipped.shape, &mut painted));
     // The community and GitHub buttons carry the product or Discord name: cut, they end in the ellipsis.
-    cut.extend(painted.iter().filter(|t| t.ends_with('…') && (t.contains("Disco") || t.contains("DTH") || t.contains("Git"))).map(|t| format!("th: {t:?}")));
+    cut.extend(
+        painted.iter().filter(|t| t.ends_with('…') && (t.contains("Disco") || t.contains("DTH") || t.contains("Git"))).map(|t| format!("th: {t:?}")),
+    );
     eprintln!("th shortened or ellipsis texts: {:?}", painted.iter().filter(|t| t.ends_with('…')).collect::<Vec<_>>());
     assert!(cut.is_empty(), "cut labels: {cut:#?}");
 }

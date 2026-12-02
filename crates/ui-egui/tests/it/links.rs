@@ -21,15 +21,18 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
 
 #[test]
 fn home_community_card_closes_for_this_run() {
-    let mut h = harness(|_| {});
+    // DTHFrame fork: the card starts closed; opened here, it still closes.
+    let mut h = harness(|app| app.community_card_closed = false);
     h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community");
     h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community").get_by_label("Close").click();
     h.run_steps(2);
     assert!(h.state().community_card_closed);
     assert!(h.query_by_label("Join the ArtCraft community").is_none());
     assert!(h.query_by_label("Join our Discord").is_none());
-    // Not remembered: a fresh app shows the card again.
-    assert!(!crate::control::new_app().community_card_closed);
+    // DTHFrame fork: a fresh app doesn't show the card.
+    assert!(crate::control::new_app().community_card_closed);
+    let fresh = harness(|_| {});
+    assert!(fresh.query_by_label("Join the ArtCraft community").is_none());
 }
 
 /// Runs frames until the node labelled `label` exists and has stopped moving, then returns it. A table row is named by
