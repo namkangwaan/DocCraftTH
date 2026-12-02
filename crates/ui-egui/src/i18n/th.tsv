@@ -3406,3 +3406,301 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	{n} pages couldn't be drawn or read for text, page {page} first. Drawing, find and copy may be incomplete on those pages.	วาดหรืออ่านข้อความไม่ได้ {n} หน้า เริ่มที่หน้า {page} การวาด ค้นหา และคัดลอกอาจไม่ครบบนหน้าเหล่านั้น
 	First page	หน้าแรก
 	Last page	หน้าสุดท้าย
+
+# Strings the code uses that had no Thai yet (AI-assisted, 2026-12-02; not separately native-reviewed).
+	 ({n} left as they are)	 (เหลือไว้ตามเดิม {n} รายการ)
+	 ({s} warnings: {first})	 (คำเตือน {s} รายการ: {first})
+	(page {p})	(หน้า {p})
+	(searching… {s} of {p} pages)	(กำลังค้นหา… {s} จาก {p} หน้า)
+	({n} at {dpi} dpi, the largest size they can be drawn at)	({n} รายการที่ {dpi} dpi ซึ่งเป็นขนาดใหญ่ที่สุดที่วาดได้)
+	({s} not exported: {first})	(ส่งออกไม่ได้ {s} รายการ: {first})
+	, Expires:	, หมดอายุ:
+	3D model	โมเดล 3 มิติ
+	; {n} images downsampled	; ลดความละเอียดรูปภาพ {n} รูป
+	; {n} pages skipped	; ข้าม {n} หน้า
+	; {n} saved as PDF/A	; บันทึกเป็น PDF/A {n} ไฟล์
+	; {n} signed files kept their images	; ไฟล์ที่ลงนามแล้ว {n} ไฟล์คงรูปภาพไว้ตามเดิม
+	A graphics state uses the {} blend mode	สถานะกราฟิกใช้โหมดผสมสี {}
+	A line is {} pt wide	มีเส้นหนา {} pt
+	A {} annotation lies inside the trim	คำอธิบายประกอบ {} อยู่ภายในขอบตัด
+	A {} annotation lies within the BleedBox	คำอธิบายประกอบ {} อยู่ภายใน BleedBox
+	A {} colour space's parameters can't be read	อ่านพารามิเตอร์ของปริภูมิสี {} ไม่ได้
+	Added {n} to your trusted certificates.	เพิ่ม {n} รายการในใบรับรองที่เชื่อถือแล้ว
+	Align top	จัดชิดบน
+	Annotation	คำอธิบายประกอบ
+	Ask	ถาม
+	Asking {server}…	กำลังสอบถาม {server}…
+	Attach {name}	แนบ {name}
+	Attaching files is not available on the web yet	ยังแนบไฟล์บนเว็บไม่ได้
+	Attaching {name} to a new email message…	กำลังแนบ {name} ในอีเมลฉบับใหม่…
+	Bleed	ระยะตัดตก
+	Centimetres	เซนติเมตร
+	Certificate	ใบรับรอง
+	Checked {objects} objects against the Arlington PDF Model for PDF {version}.	ตรวจวัตถุ {objects} รายการเทียบกับ Arlington PDF Model สำหรับ PDF {version} แล้ว
+	Clause	ข้อกำหนด
+	Close comment pop-up	ปิดหน้าต่างความคิดเห็น
+	Compact	กะทัดรัด
+	Converted to {level} ({n} changes)	แปลงเป็น {level} แล้ว ({n} การเปลี่ยนแปลง)
+	Converted {c} colours and {i} pictures on {p} pages	แปลงสี {c} สีและรูปภาพ {i} รูปใน {p} หน้าแล้ว
+	Converting {name}…	กำลังแปลง {name}…
+	Couldn't rename {name}: {e}	เปลี่ยนชื่อ {name} ไม่ได้: {e}
+	Date: {date}	วันที่: {date}
+	Decimal	ทศนิยม
+	Degrees	องศา
+	Delete attachment {key}	ลบไฟล์แนบ {key}
+	Disk {size}	ดิสก์ {size}
+	Distribute horizontally	กระจายตามแนวนอน
+	Domain	โดเมน
+	Draft	ฉบับร่าง
+	Enhancing the scanned pages was cancelled	ยกเลิกการปรับปรุงหน้าที่สแกนแล้ว
+	Errors	ข้อผิดพลาด
+	Exported {name}	ส่งออก {name} แล้ว
+	Field "{}" on page {p} has no description (TU), and its tag no alternate text	ช่อง "{}" ในหน้า {p} ไม่มีคำอธิบาย (TU) และแท็กของช่องไม่มีข้อความแทน
+	Field "{}" on page {p}: its description has no language (Lang)	ช่อง "{}" ในหน้า {p}: คำอธิบายไม่ได้ระบุภาษา (Lang)
+	Field: {field}	ช่อง: {field}
+	Fixed {n} hairlines on {p} pages	แก้เส้นบางเกินไป {n} เส้นใน {p} หน้าแล้ว
+	Flags	แฟล็ก
+	Font (unnamed) on page {p} isn't embedded	ฟอนต์ (ไม่มีชื่อ) ในหน้า {p} ไม่ได้ฝังไว้
+	Font {} on page {p} draws a glyph its font program lacks (code {code})	ฟอนต์ {} ในหน้า {p} วาดอักขระที่โปรแกรมฟอนต์ไม่มี (รหัส {code})
+	Font {} on page {p} draws the .notdef glyph (code {code})	ฟอนต์ {} ในหน้า {p} วาดอักขระ .notdef (รหัส {code})
+	Font {} on page {p} has Differences, but its program has no Unicode (3,1) cmap	ฟอนต์ {} ในหน้า {p} มี Differences แต่โปรแกรมฟอนต์ไม่มี cmap แบบ Unicode (3,1)
+	Font {} on page {p} has no CIDToGIDMap	ฟอนต์ {} ในหน้า {p} ไม่มี CIDToGIDMap
+	Font {} on page {p} has no CMap (Encoding)	ฟอนต์ {} ในหน้า {p} ไม่มี CMap (Encoding)
+	Font {} on page {p} has no ToUnicode map, and no exception lets it go without one	ฟอนต์ {} ในหน้า {p} ไม่มีตาราง ToUnicode และไม่มีข้อยกเว้นที่อนุญาตให้ไม่มี
+	Font {} on page {p} is a non-symbolic TrueType font with no Encoding	ฟอนต์ {} ในหน้า {p} เป็นฟอนต์ TrueType ที่ไม่ใช่สัญลักษณ์แต่ไม่มี Encoding
+	Font {} on page {p} is a symbolic TrueType font with an Encoding entry	ฟอนต์ {} ในหน้า {p} เป็นฟอนต์ TrueType แบบสัญลักษณ์ที่มีรายการ Encoding
+	Font {} on page {p} isn't embedded	ฟอนต์ {} ในหน้า {p} ไม่ได้ฝังไว้
+	Font {} on page {p}: code {code} in a formula can't be mapped to Unicode	ฟอนต์ {} ในหน้า {p}: รหัส {code} ในสูตรแปลงเป็น Unicode ไม่ได้
+	Font {} on page {p}: code {code} is {w} wide in the font dictionary but {fw} in the font program	ฟอนต์ {} ในหน้า {p}: รหัส {code} กว้าง {w} ในพจนานุกรมฟอนต์ แต่กว้าง {fw} ในโปรแกรมฟอนต์
+	Font {} on page {p}: its CIDFont's Supplement is higher than its CMap's	ฟอนต์ {} ในหน้า {p}: Supplement ของ CIDFont สูงกว่าของ CMap
+	Font {} on page {p}: its CIDSet leaves out CID {cid}, which the font program has	ฟอนต์ {} ในหน้า {p}: CIDSet ขาด CID {cid} ซึ่งโปรแกรมฟอนต์มี
+	Font {} on page {p}: its CIDSet lists CID {cid}, which the font program lacks	ฟอนต์ {} ในหน้า {p}: CIDSet ระบุ CID {cid} ซึ่งโปรแกรมฟอนต์ไม่มี
+	Font {} on page {p}: its CIDToGIDMap is neither a stream nor Identity	ฟอนต์ {} ในหน้า {p}: CIDToGIDMap ไม่ใช่สตรีมและไม่ใช่ Identity
+	Font {} on page {p}: its CMap and CIDFont name different orderings (CIDSystemInfo Ordering)	ฟอนต์ {} ในหน้า {p}: CMap และ CIDFont ระบุลำดับต่างกัน (CIDSystemInfo Ordering)
+	Font {} on page {p}: its CMap and CIDFont name different registries (CIDSystemInfo Registry)	ฟอนต์ {} ในหน้า {p}: CMap และ CIDFont ระบุทะเบียนต่างกัน (CIDSystemInfo Registry)
+	Font {} on page {p}: its CMap uses CMap {cmap}, which isn't predefined	ฟอนต์ {} ในหน้า {p}: CMap ใช้ CMap {cmap} ซึ่งไม่ใช่แบบกำหนดไว้ล่วงหน้า
+	Font {} on page {p}: its CMap uses an embedded CMap, not a predefined one	ฟอนต์ {} ในหน้า {p}: CMap ใช้ CMap แบบฝัง ไม่ใช่แบบกำหนดไว้ล่วงหน้า
+	Font {} on page {p}: its CMap {cmap} is neither predefined nor embedded	ฟอนต์ {} ในหน้า {p}: CMap {cmap} ไม่ใช่แบบกำหนดไว้ล่วงหน้าและไม่ได้ฝังไว้
+	Font {} on page {p}: its CMap's WMode differs from the one in the CMap stream	ฟอนต์ {} ในหน้า {p}: WMode ของ CMap ต่างจากในสตรีม CMap
+	Font {} on page {p}: its CharSet leaves out glyph {glyph}, which the font program has	ฟอนต์ {} ในหน้า {p}: CharSet ขาดอักขระ {glyph} ซึ่งโปรแกรมฟอนต์มี
+	Font {} on page {p}: its CharSet lists glyph {glyph}, which the font program lacks	ฟอนต์ {} ในหน้า {p}: CharSet ระบุอักขระ {glyph} ซึ่งโปรแกรมฟอนต์ไม่มี
+	Font {} on page {p}: its Differences name glyph {glyph}, which isn't in the Adobe Glyph List	ฟอนต์ {} ในหน้า {p}: Differences ระบุอักขระ {glyph} ซึ่งไม่อยู่ใน Adobe Glyph List
+	Font {} on page {p}: its Encoding dictionary has no BaseEncoding	ฟอนต์ {} ในหน้า {p}: พจนานุกรม Encoding ไม่มี BaseEncoding
+	Font {} on page {p}: its ToUnicode map maps code {code} to U+0000	ฟอนต์ {} ในหน้า {p}: ตาราง ToUnicode แปลงรหัส {code} เป็น U+0000
+	Font {} on page {p}: its ToUnicode map maps code {code} to {u}	ฟอนต์ {} ในหน้า {p}: ตาราง ToUnicode แปลงรหัส {code} เป็น {u}
+	Font {} on page {p}: its TrueType program has no Unicode (3,1) or Mac Roman (1,0) cmap	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType ไม่มี cmap แบบ Unicode (3,1) หรือ Mac Roman (1,0)
+	Font {} on page {p}: its TrueType program has no cmap	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType ไม่มี cmap
+	Font {} on page {p}: its TrueType program has several cmaps but no Symbol (3,0) one	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType มีหลาย cmap แต่ไม่มีแบบ Symbol (3,0)
+	Font {} on page {p}: its encoding {enc} is neither MacRomanEncoding nor WinAnsiEncoding	ฟอนต์ {} ในหน้า {p}: การเข้ารหัส {enc} ไม่ใช่ MacRomanEncoding หรือ WinAnsiEncoding
+	Font {} on page {p}: no Unicode or Mac Roman cmap of its program finds glyph {glyph} (code {code})	ฟอนต์ {} ในหน้า {p}: ไม่มี cmap แบบ Unicode หรือ Mac Roman ในโปรแกรมฟอนต์ที่หาอักขระ {glyph} พบ (รหัส {code})
+	Fonts not embedded	ฟอนต์ที่ไม่ได้ฝัง
+	Fraction	เศษส่วน
+	Graphic:	กราฟิก:
+	Graphics	กราฟิก
+	Gray images	รูปภาพสีเทา
+	Grey	สีเทา
+	Hairlines	เส้นบางเกินไป
+	Hebrew	ฮีบรู
+	ICC profile: {name}	โปรไฟล์ ICC: {name}
+	Incompatible	เข้ากันไม่ได้
+	Inks	หมึก
+	Instruction	คำสั่ง
+	Issued by {issuer}	ออกโดย {issuer}
+	Issued by:	ออกโดย:
+	Keep	เก็บไว้
+	Larger text	ข้อความใหญ่ขึ้น
+	Latitude	ละติจูด
+	Left-to-right text	ข้อความซ้ายไปขวา
+	Limits	ขีดจำกัด
+	Line weights	น้ำหนักเส้น
+	Line width	ความหนาเส้น
+	Lines	เส้น
+	Longitude	ลองจิจูด
+	Millimetres	มิลลิเมตร
+	Model:	รุ่น:
+	Move comment pop-up	ย้ายหน้าต่างความคิดเห็น
+	Needs {disk} GB of disk	ต้องใช้ดิสก์ {disk} GB
+	Needs {ram} GB of RAM	ต้องใช้ RAM {ram} GB
+	Night	กลางคืน
+	No hairlines found on those pages	ไม่พบเส้นบางเกินไปในหน้าเหล่านั้น
+	Normal	ปกติ
+	Not checked	ยังไม่ได้ตรวจ
+	Not evaluated: {list}	ไม่ได้ประเมิน: {list}
+	Nothing on those pages needed converting	ไม่มีสิ่งใดในหน้าเหล่านั้นที่ต้องแปลง
+	Number format	รูปแบบตัวเลข
+	OCR results rejected.	ปฏิเสธผล OCR แล้ว
+	One sheet per page	หนึ่งแผ่นต่อหน้า
+	Only the first {n} of each kind are listed.	แสดงเฉพาะ {n} รายการแรกของแต่ละชนิด
+	Open comment pop-up	เปิดหน้าต่างความคิดเห็น
+	Origin:	จุดเริ่มต้น:
+	PDF attachments	ไฟล์แนบ PDF
+	Page order	ลำดับหน้า
+	Page templates	แม่แบบหน้า
+	Page {p}	หน้า {p}
+	Page {p} has a trap network annotation (TrapNet)	หน้า {p} มีคำอธิบายประกอบเครือข่ายการดักสี (TrapNet)
+	Page {p} has annotations and tabs in {} order, not structure order (S)	หน้า {p} มีคำอธิบายประกอบและลำดับแท็บแบบ {} ไม่ใช่ลำดับโครงสร้าง (S)
+	Page {p} has annotations but no tab order (Tabs)	หน้า {p} มีคำอธิบายประกอบแต่ไม่มีลำดับแท็บ (Tabs)
+	Page {p}: {n} artifact inside tagged content	หน้า {p}: มีส่วนตกแต่ง {n} รายการอยู่ในเนื้อหาที่ติดแท็ก
+	Page {p}: {n} artifacts inside tagged content	หน้า {p}: มีส่วนตกแต่ง {n} รายการอยู่ในเนื้อหาที่ติดแท็ก
+	Page {p}: {n} tagged content item inside an artifact	หน้า {p}: มีเนื้อหาที่ติดแท็ก {n} รายการอยู่ในส่วนตกแต่ง
+	Page {p}: {n} tagged content items inside an artifact	หน้า {p}: มีเนื้อหาที่ติดแท็ก {n} รายการอยู่ในส่วนตกแต่ง
+	Page {}'s TrimBox, BleedBox and CropBox don't overlap	TrimBox, BleedBox และ CropBox ของหน้า {} ไม่ซ้อนทับกัน
+	Paper size	ขนาดกระดาษ
+	Perpendicular	ตั้งฉาก
+	Pixels	พิกเซล
+	Precision	ความแม่นยำ
+	Print pages	พิมพ์หน้า
+	Printer marks added	เพิ่มเครื่องหมายสำหรับโรงพิมพ์แล้ว
+	Quality:	คุณภาพ:
+	Quantity	จำนวน
+	Quit	ออก
+	Rating	การให้คะแนน
+	Reduce	ลด
+	Reference:	อ้างอิง:
+	Remove {standard} identification	ลบการระบุมาตรฐาน {standard}
+	Renamed to {name}	เปลี่ยนชื่อเป็น {name} แล้ว
+	Repeat	ทำซ้ำ
+	Reshape comment	ปรับรูปร่างความคิดเห็น
+	Restore defaults	คืนค่าเริ่มต้น
+	Resume	ทำต่อ
+	Retry	ลองอีกครั้ง
+	Reverse landscape	แนวนอนกลับด้าน
+	Right-to-left text	ข้อความขวาไปซ้าย
+	Rounded	มน
+	Rule	เส้นแบ่ง
+	Runtime	ช่วงเวลาทำงาน
+	Saved {name} and verified it: it conforms to {level}.	บันทึก {name} และตรวจแล้ว: เป็นไปตาม {level}
+	Saved {name} without Fast Web View: {e}	บันทึก {name} โดยไม่มี Fast Web View: {e}
+	Saved {name}, but verifying it found {n} problems.	บันทึก {name} แล้ว แต่การตรวจพบปัญหา {n} รายการ
+	Saved {name}, optimized for Fast Web View	บันทึก {name} โดยปรับให้เหมาะกับ Fast Web View แล้ว
+	Saved {name}. Fast Web View is off: Save adds the changes to the end of the file.	บันทึก {name} แล้ว Fast Web View ปิดอยู่: การบันทึกจะเพิ่มการเปลี่ยนแปลงต่อท้ายไฟล์
+	Saving	กำลังบันทึก
+	Scanned pages are already being enhanced	กำลังปรับปรุงหน้าที่สแกนอยู่แล้ว
+	Searchable Image	ภาพที่ค้นหาข้อความได้
+	Searching…	กำลังค้นหา…
+	Selected area	พื้นที่ที่เลือก
+	Send	ส่ง
+	Service	บริการ
+	Set calculation order	ตั้งลำดับการคำนวณ
+	Sheets	แผ่น
+	Shortcut	ทางลัด
+	Show/Hide	แสดง/ซ่อน
+	Signed and saved to {path}, without some revocation information: {problems}	ลงนามและบันทึกไปที่ {path} แล้ว แต่ขาดข้อมูลการเพิกถอนบางส่วน: {problems}
+	Signed and saved to {path}. The document changed while the signature was being approved; those changes aren't in the signed file.	ลงนามและบันทึกไปที่ {path} แล้ว เอกสารเปลี่ยนไประหว่างรออนุมัติลายเซ็น การเปลี่ยนแปลงนั้นไม่อยู่ในไฟล์ที่ลงนาม
+	Signed by {signer} on {time}; the content does not match what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เมื่อ {time} เนื้อหาไม่ตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer} on {time}; the content matches what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เมื่อ {time} เนื้อหาตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer}; the content does not match what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เนื้อหาไม่ตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer}; the content matches what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เนื้อหาตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signers	ผู้ลงนาม
+	Signing	การลงนาม
+	Snap	ยึดจับ
+	Speed	ความเร็ว
+	Speed:	ความเร็ว:
+	Spot colours	สีพิเศษ
+	Straighten scanned page	ปรับหน้าที่สแกนให้ตรง
+	Surfaces	พื้นผิว
+	System default	ค่าเริ่มต้นของระบบ
+	Task	งาน
+	Text direction	ทิศทางข้อความ
+	That is the source file; choose another destination	นั่นคือไฟล์ต้นฉบับ เลือกปลายทางอื่น
+	The ICC profile {} isn't a CMYK profile, which PDF/X-1a needs	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์ CMYK ซึ่ง PDF/X-1a ต้องใช้
+	The ICC profile {} isn't a gray, RGB or CMYK profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์สีเทา RGB หรือ CMYK
+	The ICC profile {} isn't an output (printer) profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์เอาต์พุต (เครื่องพิมพ์)
+	The ICC profile {} isn't an output or display profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์เอาต์พุตหรือโปรไฟล์จอแสดงผล
+	The certificate of {} has critical extensions PdfCraft does not recognize, so it is not used to vouch for {}.	ใบรับรองของ {} มีส่วนขยายสำคัญที่ DTHFrame ไม่รู้จัก จึงไม่ใช้รับรอง {}
+	The font {} has characters with no Unicode value	ฟอนต์ {} มีอักขระที่ไม่มีค่า Unicode
+	The font {} maps characters to U+0000, U+FEFF or U+FFFE	ฟอนต์ {} แปลงอักขระเป็น U+0000, U+FEFF หรือ U+FFFE
+	The language {} isn't a valid language tag	ภาษา {} ไม่ใช่แท็กภาษาที่ถูกต้อง
+	The page's words were cleared (undo in the panel)	ล้างคำในหน้านี้แล้ว (เลิกทำได้ในแผง)
+	The role map maps {} in a circle	role map จับคู่ {} วนเป็นวงกลม
+	The selected area is no longer on a page of this document.	พื้นที่ที่เลือกไม่อยู่ในหน้าใดของเอกสารนี้แล้ว
+	The signature {names} locks this field.	ลายเซ็น {names} ล็อกช่องนี้ไว้
+	The signature's signed attributes have no content type, which CMS requires; it was read anyway.	signed attributes ของลายเซ็นไม่มี content type ซึ่ง CMS กำหนดให้ต้องมี แต่ยังอ่านได้
+	The signature's signed attributes have no message digest, so the signature does not cover the document.	signed attributes ของลายเซ็นไม่มี message digest ลายเซ็นจึงไม่ครอบคลุมเอกสาร
+	The signature's signed attributes name a content type other than data, so it is not a signature of the document.	signed attributes ของลายเซ็นระบุ content type ที่ไม่ใช่ data จึงไม่ใช่ลายเซ็นของเอกสาร
+	The spot colour {} has an alternate that can't be converted to CMYK yet	สีพิเศษ {} มีสีทดแทนที่ยังแปลงเป็น CMYK ไม่ได้
+	The standard structure type {} is mapped to a type that isn't standard	ชนิดโครงสร้างมาตรฐาน {} ถูกจับคู่กับชนิดที่ไม่ใช่มาตรฐาน
+	The structure type {} isn't standard and isn't mapped to a standard type	ชนิดโครงสร้าง {} ไม่ใช่มาตรฐานและไม่ได้จับคู่กับชนิดมาตรฐาน
+	The timestamp authority's certificate is not issued for time stamping.	ใบรับรองของผู้ให้บริการประทับเวลาไม่ได้ออกเพื่อการประทับเวลา
+	The value {value} of {key} in {type} is deprecated since PDF {since}	ค่า {value} ของ {key} ใน {type} เลิกใช้ตั้งแต่ PDF {since}
+	The value {value} of {key} in {type} is from PDF {since}, later than the file's PDF {version}	ค่า {value} ของ {key} ใน {type} มาจาก PDF {since} ซึ่งใหม่กว่า PDF {version} ของไฟล์
+	The {} colour space isn't allowed: PDF/X-1a allows only CMYK, gray and spot colour	ไม่อนุญาตปริภูมิสี {}: PDF/X-1a อนุญาตเฉพาะ CMYK สีเทา และสีพิเศษ
+	The {} extends beyond the BleedBox	{} ยื่นเกิน BleedBox
+	The {} extends beyond the CropBox	{} ยื่นเกิน CropBox
+	The {} extends beyond the MediaBox	{} ยื่นเกิน MediaBox
+	This form has too many fields, or a field name too long, for PdfCraft to read them all. Any signature among the rest is not listed, so the document is treated as signed.	ฟอร์มนี้มีช่องมากเกินไปหรือชื่อช่องยาวเกินไปจน DTHFrame อ่านได้ไม่ครบ ลายเซ็นในส่วนที่เหลือจะไม่แสดง จึงถือว่าเอกสารนี้ลงนามแล้ว
+	This signature uses an RSA key shorter than 2048 bits, which is no longer considered strong enough for signatures. It still validates, but it should not be relied on.	ลายเซ็นนี้ใช้กุญแจ RSA สั้นกว่า 2048 บิต ซึ่งไม่ถือว่าแข็งแรงพอสำหรับลายเซ็นแล้ว ยังตรวจผ่าน แต่ไม่ควรเชื่อถือ
+	Top-left	บนซ้าย
+	Transparency	ความโปร่งใส
+	Trapped is {}, but it must be /True or /False	Trapped เป็น {} แต่ต้องเป็น /True หรือ /False
+	Truncated	ถูกตัด
+	Unit:	หน่วย:
+	Valid from {from} to {to}	ใช้ได้ตั้งแต่ {from} ถึง {to}
+	Vertices	จุดยอด
+	Windows store  ·	ที่เก็บของ Windows  ·
+	a second {} in its table	{} ตัวที่สองในตาราง
+	guides	เส้นนำ
+	no ID	ไม่มี ID
+	not editable text	ไม่ใช่ข้อความที่แก้ไขได้
+	not in a Table	ไม่อยู่ใน Table
+	on page {p}	ในหน้า {p}
+	scanned text	ข้อความที่สแกน
+	spans two paragraphs	คร่อมสองย่อหน้า
+	still checking whether the tesseract program can run; try again in a moment	ยังตรวจอยู่ว่าโปรแกรม tesseract ทำงานได้หรือไม่ ลองใหม่อีกครู่
+	the font can't draw it	ฟอนต์วาดอักขระนี้ไม่ได้
+	the paragraph can't be rewritten	เขียนย่อหน้านี้ใหม่ไม่ได้
+	the tesseract engine is not available in the web build	ไม่มีเอนจิน tesseract ในรุ่นเว็บ
+	the tesseract program was not found (install it, or add it to the PATH)	ไม่พบโปรแกรม tesseract (ติดตั้ง หรือเพิ่มใน PATH)
+	thick	หนา
+	unknown signer	ผู้ลงนามที่ไม่รู้จัก
+	{file}: there is no such file.	{file}: ไม่มีไฟล์นี้
+	{first} … {last} shows and hides the set with that shortcut. Set files can be edited in any text editor and shared with others; click Reload after changing them.	{first} … {last} แสดงและซ่อนชุดที่ใช้ทางลัดนั้น ไฟล์ชุดแก้ไขได้ในโปรแกรมแก้ไขข้อความทั่วไปและแบ่งปันให้ผู้อื่นได้ คลิก Reload หลังแก้ไข
+	{key} in {type} breaks the rule {rule}	{key} ใน {type} ผิดกฎ {rule}
+	{key} in {type} is a {found}, which is from PDF {since}, later than the file's PDF {version}	{key} ใน {type} เป็น {found} ซึ่งมาจาก PDF {since} ใหม่กว่า PDF {version} ของไฟล์
+	{key} in {type} is deprecated since PDF {since}	{key} ใน {type} เลิกใช้ตั้งแต่ PDF {since}
+	{key} in {type} is from PDF {since}, later than the file's PDF {version}	{key} ใน {type} มาจาก PDF {since} ใหม่กว่า PDF {version} ของไฟล์
+	{key} in {type} is {found}, but must be {expected}	{key} ใน {type} เป็น {found} แต่ต้องเป็น {expected}
+	{key} in {type} is {value}, which breaks the rule {rule}	{key} ใน {type} เป็น {value} ซึ่งผิดกฎ {rule}
+	{key} in {type} is {value}, which is not one of {allowed}	{key} ใน {type} เป็น {value} ซึ่งไม่อยู่ใน {allowed}
+	{key} in {type} matches none of the types it may have ({candidates})	{key} ใน {type} ไม่ตรงกับชนิดที่อนุญาตเลย ({candidates})
+	{key} in {type} must be a direct object, not a reference	{key} ใน {type} ต้องเป็นวัตถุโดยตรง ไม่ใช่การอ้างอิง
+	{key} in {type} must be an indirect reference	{key} ใน {type} ต้องเป็นการอ้างอิงทางอ้อม
+	{key} in {type} must be {expected} when {rule}	{key} ใน {type} ต้องเป็น {expected} เมื่อ {rule}
+	{key} in {type} refers to object {object}, which doesn't exist	{key} ใน {type} อ้างถึงวัตถุ {object} ซึ่งไม่มีอยู่
+	{key} is not an entry of {type} in the model	{key} ไม่ใช่รายการของ {type} ในแบบจำลอง
+	{mib} MiB ({bytes} bytes)	{mib} MiB ({bytes} ไบต์)
+	{names} certifies this document without allowing comments, and will report this change.	{names} รับรองเอกสารนี้โดยไม่อนุญาตความคิดเห็น และจะรายงานการเปลี่ยนแปลงนี้
+	{names} certifies this document, and removing a signature is not a change its certification permits.	{names} รับรองเอกสารนี้ และการลบลายเซ็นไม่ใช่การเปลี่ยนแปลงที่การรับรองอนุญาต
+	{name} (you)	{name} (คุณ)
+	{n} pages could not be searched; results are incomplete.	ค้นหาไม่ได้ {n} หน้า ผลลัพธ์จึงไม่ครบ
+	{n} pages scanned	สแกนแล้ว {n} หน้า
+	{program} can't take a file from PdfCraft.	{program} รับไฟล์จาก DTHFrame ไม่ได้
+	{signers} signers; details of the first are shown	ผู้ลงนาม {signers} คน แสดงรายละเอียดของคนแรก
+	{s} actions run in the JavaScript engine (M6)	มีการทำงาน {s} รายการในเอนจิน JavaScript (M6)
+	{type} has {count} elements, but they come in sets of {n}	{type} มี {count} สมาชิก แต่ต้องเป็นชุดละ {n}
+	{type} has {count} elements, more than the {max} it allows	{type} มี {count} สมาชิก มากกว่า {max} ที่อนุญาต
+	{type} lacks the required entry {key}	{type} ขาดรายการที่จำเป็น {key}
+	{what}. Saved {file}, checked to reopen with every page. {history}	{what} บันทึก {file} และตรวจว่าเปิดได้ครบทุกหน้าแล้ว {history}
+	{} annotation on page {p} has no description (Contents), and its tag no alternate text	คำอธิบายประกอบ {} ในหน้า {p} ไม่มีคำอธิบาย (Contents) และแท็กไม่มีข้อความแทน
+	{} annotation on page {p} is in a {ty} tag, not {want}	คำอธิบายประกอบ {} ในหน้า {p} อยู่ในแท็ก {ty} ไม่ใช่ {want}
+	{} annotation on page {p}: its description has no language (Lang)	คำอธิบายประกอบ {} ในหน้า {p}: คำอธิบายไม่ได้ระบุภาษา (Lang)
+	{} colour can't be converted to CMYK yet	สี {} ยังแปลงเป็น CMYK ไม่ได้
+	{} colour doesn't match the output intent's colour space	สี {} ไม่ตรงกับปริภูมิสีของ output intent
+	{} compliance	การเป็นไปตาม {}
+	{} needs the printing condition's ICC profile embedded for RGB or device-independent colour: choose a profile file	{} ต้องฝังโปรไฟล์ ICC ของสภาพการพิมพ์สำหรับสี RGB หรือสีที่ไม่ขึ้นกับอุปกรณ์: เลือกไฟล์โปรไฟล์
+	· not fixable here	· แก้ที่นี่ไม่ได้
+	“{name}” is encrypted for specific people. Choose your digital ID and enter its password to open it.	“{name}” เข้ารหัสไว้สำหรับบุคคลที่ระบุ เลือกรหัสดิจิทัลของคุณและใส่รหัสผ่านเพื่อเปิด
+	… and {} more on this page	… และอีก {} รายการในหน้านี้
+@plural	Cleaned up the scan on {n} page.|Cleaned up the scans on {n} pages.	ล้างสแกนใน {n} หน้าแล้ว
+@plural	Delete {n} bookmark|Delete {n} bookmarks	ลบบุ๊กมาร์ก {n} รายการ
+@plural	{fields} builds some field names as it runs, so those reads aren't checked.|{fields} build some field names as they run, so those reads aren't checked.	{fields} สร้างชื่อช่องบางชื่อขณะทำงาน จึงไม่ได้ตรวจการอ่านเหล่านั้น
+@plural	{fields} is missing|{fields} are missing	ขาด {fields}
+@plural	{field} reads {fields}, which the form doesn't have.|{field} reads {fields}, which the form doesn't have.	{field} อ่าน {fields} ซึ่งไม่มีในฟอร์ม
+@plural	{n} formula reads a field the form doesn't have|{n} formulas read fields the form doesn't have	สูตร {n} รายการอ่านช่องที่ไม่มีในฟอร์ม
+@plural	{n} image was left as it was (page {p}: {why}).|{n} images were left as they were (page {p}: {why}, …).	รูปภาพ {n} รูปคงไว้ตามเดิม (หน้า {p}: {why})
+@plural	{n} more formula reads a missing field.|{n} more formulas read missing fields.	อีก {n} สูตรอ่านช่องที่ขาดหายไป
+@plural	{n} page is not a scan.|{n} pages are not scans.	{n} หน้าไม่ใช่ภาพสแกน
+document scrollbar width	Standard	มาตรฐาน
+document scrollbar width	Wide	กว้าง
+review-suggestion	Replace text	แทนที่ข้อความ
+review-suggestion	Replacement text	ข้อความแทนที่
