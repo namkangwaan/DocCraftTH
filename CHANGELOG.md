@@ -10,7 +10,7 @@
 
 ## 2026-12-02
 
-PR: โหมดปลอดภัย (ลิงก์จะใส่เมื่อเปิด pull request)
+PR: [#64](https://github.com/namkangwaan/DocCraftTH/pull/64)
 
 ### เปลี่ยน
 

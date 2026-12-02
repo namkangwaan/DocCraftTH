@@ -11,7 +11,7 @@
 - **Open PRs:**
   - [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
   - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge
-  - PR โหมดปลอดภัย — สาขา `cursor/safe-mode-default-4794` — ลิงก์จะใส่เมื่อเปิด pull request
+  - [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) — โหมดปลอดภัย — สาขา `cursor/safe-mode-default-4794` ยังไม่ merge
 - **Decisions pending:**
   - การ merge ทุก PR รวม PR โหมดปลอดภัย ต้องได้รับการอนุมัติจากเจ้าของ หลัง DTH-Guard ตรวจความปลอดภัย ไม่ merge เอง
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
@@ -53,7 +53,7 @@
 
 ### กำลังทำ
 
-- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น, PATH-003 ถามทั้งเส้นทางสัมพัทธ์และ symlink โดยโชว์ real path, UI-004 ไฟล์ซ่อนเมนูหรือแถบเครื่องมือเองไม่ได้และ F8 เรียกกลับได้, EMB-005 ไม่เปิดไฟล์ฝังเองแต่แสดงรายการแนบ สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — สาขา `cursor/safe-mode-default-4794`
+- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น, PATH-003 ถามทั้งเส้นทางสัมพัทธ์และ symlink โดยโชว์ real path, UI-004 ไฟล์ซ่อนเมนูหรือแถบเครื่องมือเองไม่ได้และ F8 เรียกกลับได้, EMB-005 ไม่เปิดไฟล์ฝังเองแต่แสดงรายการแนบ สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) สาขา `cursor/safe-mode-default-4794`
 - fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c`
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
