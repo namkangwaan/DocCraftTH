@@ -578,11 +578,7 @@ mod tests {
         );
         assert!(validate_document_input(&fcp).is_ok());
 
-        let nla = with_name_table(
-            inter,
-            "TH Charm of AU",
-            "Notification of License Agreement.\n2.2 The Software Industry Promotion Agency (SIPA).",
-        );
+        let nla = with_name_table(inter, "TH Charm of AU", "Notification of License Agreement.\n2.2 The Software Industry Promotion Agency (SIPA).");
         assert!(validate_document_input(&nla).is_ok());
     }
 
@@ -598,11 +594,7 @@ mod tests {
         if !crate::CRAFT_FONTS.iter().any(|f| f.family == "THSarabun") {
             return;
         }
-        let styles: Vec<&str> = crate::document_thai_fonts()
-            .into_iter()
-            .filter(|f| f.family == "THSarabun")
-            .map(|f| f.style)
-            .collect();
+        let styles: Vec<&str> = crate::document_thai_fonts().into_iter().filter(|f| f.family == "THSarabun").map(|f| f.style).collect();
         for expected in ["Regular", "Bold", "Italic", "BoldItalic"] {
             assert!(styles.contains(&expected), "missing THSarabun {expected} in {styles:?}");
         }

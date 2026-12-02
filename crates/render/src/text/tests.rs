@@ -3185,7 +3185,12 @@ fn truetype_without_an_encoding_reads_its_codes_as_win_ansi() {
 }
 
 fn parts(parts: &[&str]) -> PageText {
-    PageText { glyphs: parts.iter().map(|t| g(t, 0.0, 0.0, 1.0)).collect(), line_of: vec![0; parts.len()], space_before: vec![false; parts.len()], ..Default::default() }
+    PageText {
+        glyphs: parts.iter().map(|t| g(t, 0.0, 0.0, 1.0)).collect(),
+        line_of: vec![0; parts.len()],
+        space_before: vec![false; parts.len()],
+        ..Default::default()
+    }
 }
 
 #[test]

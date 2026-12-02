@@ -314,7 +314,9 @@ impl Ocr {
         };
         match &self.engine {
             Engine::Ocrs(_) => Ok(None),
-            Engine::Ctc { model, dict, fixed_width, .. } => Ok(recognize_ctc_crop(&rgb, width, height, rect, model, dict, *fixed_width)?.map(|(text, _)| text)),
+            Engine::Ctc { model, dict, fixed_width, .. } => {
+                Ok(recognize_ctc_crop(&rgb, width, height, rect, model, dict, *fixed_width)?.map(|(text, _)| text))
+            }
         }
     }
 
@@ -322,7 +324,14 @@ impl Ocr {
     /// twice the detector's input along an axis whose text is small once shrunk to that input
     /// ([`crate::pitch`]) is detected in overlapping tiles ([`crate::tiles`]), each word kept by the
     /// tile whose core holds its centre and moved back to page pixels.
-    fn detect_words(&self, engine: &ocrs::OcrEngine, rgb: &[u8], width: u32, height: u32, page: &ocrs::OcrInput) -> Result<Vec<RotatedRect>, OcrError> {
+    fn detect_words(
+        &self,
+        engine: &ocrs::OcrEngine,
+        rgb: &[u8],
+        width: u32,
+        height: u32,
+        page: &ocrs::OcrInput,
+    ) -> Result<Vec<RotatedRect>, OcrError> {
         let err = |e: &dyn std::fmt::Display| OcrError::Recognize(e.to_string());
         let tiles = self.detector_input.map(|input| crate::tiles::tiles(width, height, input)).unwrap_or_default();
         let area = (width as usize).checked_mul(height as usize).filter(|&a| a > 0);
@@ -520,7 +529,11 @@ mod tests {
         for file in ["text-detection.onnx", "text-recognition.onnx"] {
             std::fs::write(dir.path().join(file), b"model").unwrap();
         }
-        let expected = Some(Models { detection: dir.path().join("text-detection.onnx"), recognition: dir.path().join("text-recognition.onnx"), dictionary: None });
+        let expected = Some(Models {
+            detection: dir.path().join("text-detection.onnx"),
+            recognition: dir.path().join("text-recognition.onnx"),
+            dictionary: None,
+        });
         assert_eq!(Models::in_dir(dir.path()), expected, "a complete ONNX pair is sufficient");
         for file in ["text-detection.rten", "text-recognition.rten"] {
             std::fs::write(dir.path().join(file), b"model").unwrap();
@@ -538,7 +551,11 @@ mod tests {
             }
             assert_eq!(
                 Models::in_dir(dir.path()),
-                Some(Models { detection: dir.path().join("text-detection.rten"), recognition: dir.path().join("text-recognition.rten"), dictionary: None }),
+                Some(Models {
+                    detection: dir.path().join("text-detection.rten"),
+                    recognition: dir.path().join("text-recognition.rten"),
+                    dictionary: None
+                }),
                 "{current} alone must not hide a complete legacy pair"
             );
         }
@@ -566,10 +583,13 @@ mod tests {
         std::fs::write(dir.path().join("text-recognition.rten"), b"model").unwrap();
         assert_eq!(
             Models::in_dir(dir.path()),
-            Some(Models { detection: dir.path().join("text-detection.rten"), recognition: dir.path().join("text-recognition.rten"), dictionary: None })
+            Some(Models {
+                detection: dir.path().join("text-detection.rten"),
+                recognition: dir.path().join("text-recognition.rten"),
+                dictionary: None
+            })
         );
     }
-
 
     /// SRS AC-10: broken model files are load errors, never a panic.
     #[test]

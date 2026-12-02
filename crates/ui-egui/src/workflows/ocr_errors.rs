@@ -58,7 +58,7 @@ fn parse_missing_language_model(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::i18n::{fmt, tr, Lang};
+    use crate::i18n::{Lang, fmt, tr};
     use pdfcraft_engine::ocr::OcrError;
 
     /// FR-05: catalog key is the engine wording; `{language}` is filled for the notice.
@@ -96,9 +96,6 @@ mod tests {
         assert_eq!(ocr_notice_message("the page is gone"), crate::i18n::t(VERIFY_PAGE_GONE).to_string());
         assert_eq!(ocr_notice_message(VERIFY_REGION_OUTSIDE), crate::i18n::t(VERIFY_REGION_OUTSIDE).to_string());
         assert_eq!(ocr_notice_message(VERIFY_DOC_CLOSED), crate::i18n::t(VERIFY_DOC_CLOSED).to_string());
-        assert_eq!(
-            ocr_notice_message("the document is no longer open"),
-            crate::i18n::t(VERIFY_DOC_CLOSED).to_string()
-        );
+        assert_eq!(ocr_notice_message("the document is no longer open"), crate::i18n::t(VERIFY_DOC_CLOSED).to_string());
     }
 }

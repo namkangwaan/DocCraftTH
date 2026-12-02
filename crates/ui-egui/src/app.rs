@@ -657,10 +657,7 @@ impl PdfCraftApp {
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn flush_pending_recovery_notice(&mut self) {
         if let Some(e) = self.pending_recovery_notice.take() {
-            self.notify_fmt(
-                "Autosave is off: the recovery folder can't be used ({e}).",
-                &[("e", &e)],
-            );
+            self.notify_fmt("Autosave is off: the recovery folder can't be used ({e}).", &[("e", &e)]);
         }
     }
 
@@ -935,20 +932,13 @@ impl PdfCraftApp {
 }
 
 pub(crate) fn apply_clickable_hover_cursor(ctx: &egui::Context) {
-    let Some(pos) = craft::ui::runtime::pointer::with_pass_pointer(ctx, |p| {
-        if p.primary_down { None } else { p.hover }
-    }) else {
+    let Some(pos) = craft::ui::runtime::pointer::with_pass_pointer(ctx, |p| if p.primary_down { None } else { p.hover }) else {
         return;
     };
 
     let over_caption_button = craft::ui::runtime::windows::WindowHost::of(ctx)
         .caption_regions(ctx.viewport_id())
-        .is_some_and(|regions| {
-            matches!(
-                regions.hit(pos),
-                Some(craft::ui::runtime::windows::WindowHit::Caption(_))
-            )
-        });
+        .is_some_and(|regions| matches!(regions.hit(pos), Some(craft::ui::runtime::windows::WindowHit::Caption(_))));
 
     fn is_clickable_node(ctx: &egui::Context, id: egui::Id) -> bool {
         if !ctx.has_accesskit_node(id) {
@@ -984,25 +974,23 @@ pub(crate) fn apply_clickable_hover_cursor(ctx: &egui::Context) {
     let grip_key = craft::behavior::PartKey::new("grip");
     let move_band_key = craft::behavior::PartKey::new("move_band");
     let title_bar_key = craft::behavior::PartKey::new("title_bar");
-    let over_clickable_shape = craft::ui::runtime::pointer::shapes_at(ctx, pos)
-        .into_iter()
-        .any(|(owner, part)| {
-            if !craft::ui::runtime::pointer::hovers(ctx, owner) {
+    let over_clickable_shape = craft::ui::runtime::pointer::shapes_at(ctx, pos).into_iter().any(|(owner, part)| {
+        if !craft::ui::runtime::pointer::hovers(ctx, owner) {
+            return false;
+        }
+        if let Some(part_ref) = part {
+            if part_ref.key == grip_key || part_ref.key == move_band_key || part_ref.key == title_bar_key {
                 return false;
             }
-            if let Some(part_ref) = part {
-                if part_ref.key == grip_key || part_ref.key == move_band_key || part_ref.key == title_bar_key {
-                    return false;
-                }
-                if craft::ui::runtime::pointer::active_part(ctx, owner) == Some(part_ref) {
-                    let sub_id = craft::ui::runtime::access::sub_node_id(owner, part_ref);
-                    if is_clickable_node(ctx, sub_id) {
-                        return true;
-                    }
+            if craft::ui::runtime::pointer::active_part(ctx, owner) == Some(part_ref) {
+                let sub_id = craft::ui::runtime::access::sub_node_id(owner, part_ref);
+                if is_clickable_node(ctx, sub_id) {
+                    return true;
                 }
             }
-            is_clickable_node(ctx, owner)
-        });
+        }
+        is_clickable_node(ctx, owner)
+    });
 
     if over_caption_button || over_clickable_shape {
         craft::ui::runtime::cursor::request(

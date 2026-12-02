@@ -553,49 +553,44 @@ fn tools_view(app: &mut PdfCraftApp, ui: &mut Ui) {
         }
     };
     let mut close_tools = false;
-    egui::Frame::NONE
-        .fill(ui.style().visuals.window_fill())
-        .inner_margin(egui::Margin::symmetric(14, 6))
-        .show(ui, |ui| {
-            ui.set_min_width(ui.available_width());
-            ui.set_min_height(28.0);
-            ui.horizontal(|ui| {
-                craft::ui::display::Text::new(title.clone())
-                    .role(craft::ui::style::TypeRole::Title)
-                    .show(ui);
-                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                    if organizing {
-                        IconButton::command(IconSpec::svg(IconId::new("close")), CommandRef::new("page.organize"))
+    egui::Frame::NONE.fill(ui.style().visuals.window_fill()).inner_margin(egui::Margin::symmetric(14, 6)).show(ui, |ui| {
+        ui.set_min_width(ui.available_width());
+        ui.set_min_height(28.0);
+        ui.horizontal(|ui| {
+            craft::ui::display::Text::new(title.clone()).role(craft::ui::style::TypeRole::Title).show(ui);
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                if organizing {
+                    IconButton::command(IconSpec::svg(IconId::new("close")), CommandRef::new("page.organize"))
+                        .size(craft::theme::ControlSize::Sm)
+                        .label(tl!("Close panel"))
+                        .show(ui);
+                    IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all"))
+                        .size(craft::theme::ControlSize::Sm)
+                        .show(ui);
+                } else {
+                    if clicked(
+                        &IconButton::new(IconId::new("close"))
                             .size(craft::theme::ControlSize::Sm)
-                            .label(tl!("Close panel"))
-                            .show(ui);
+                            .label(format!("{} {title}", tl!("Close")))
+                            .show(ui),
+                    ) {
+                        close_tools = true;
+                    }
+                    if calc_order {
+                        crate::calc_order_ui::header(ui);
+                    } else if matches!(app.left, LeftPanel::Tool(_)) {
                         IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all"))
                             .size(craft::theme::ControlSize::Sm)
                             .show(ui);
-                    } else {
-                        if clicked(
-                            &IconButton::new(IconId::new("close"))
-                                .size(craft::theme::ControlSize::Sm)
-                                .label(format!("{} {title}", tl!("Close")))
-                                .show(ui),
-                        ) {
-                            close_tools = true;
-                        }
-                        if calc_order {
-                            crate::calc_order_ui::header(ui);
-                        } else if matches!(app.left, LeftPanel::Tool(_)) {
-                            IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all"))
-                                .size(craft::theme::ControlSize::Sm)
-                                .show(ui);
-                        } else if app.left == LeftPanel::AllTools {
-                            IconButton::command(IconSpec::svg(IconId::new("maximize-2")), CommandRef::new("tools.expand"))
-                                .size(craft::theme::ControlSize::Sm)
-                                .show(ui);
-                        }
+                    } else if app.left == LeftPanel::AllTools {
+                        IconButton::command(IconSpec::svg(IconId::new("maximize-2")), CommandRef::new("tools.expand"))
+                            .size(craft::theme::ControlSize::Sm)
+                            .show(ui);
                     }
-                });
+                }
             });
         });
+    });
     let has_footer = !calc_order && super::tools::has_footer(app);
     // The body shows unscrolled, as the dock's group shows a panel: its lists own their scroll (the Organize pages grid,
     // a tool's list), and a body that scrolls around them breaks the framework's one-scroll rule. The footer is pinned

@@ -549,7 +549,6 @@ mod tests {
     use super::*;
     use crate::{DETECTION_MODEL, Models};
 
-
     /// A crop shorter than the recognizer's 48 rows (a line on a ~96 dpi scan) is enlarged
     /// smoothly: a black-to-white edge gets grey rows between, not a staircase of copied rows.
     #[test]
@@ -978,109 +977,109 @@ mod tests {
     }
 
     mod test_image {
-    /// Blocky glyphs, 5 dots wide and 7 tall, plus marks above (rows -2..0) or below (7..9),
-    /// standing in for Thai consonants, vowels and tone marks.
-    const SHAPES: [[&str; 7]; 6] = [
-        ["XXXX.", "....X", ".XX.X", "X..XX", "X...X", "X...X", "X...X"],
-        ["X...X", "X...X", "XX..X", "X.X.X", "X..XX", "X...X", ".XXX."],
-        [".XXX.", "X...X", "....X", "..XX.", "....X", "X...X", ".XXX."],
-        ["X.X.X", "XXXXX", "X...X", "X...X", "X...X", "X...X", "X...X"],
-        ["XXXX.", "X...X", "X...X", "X...X", "X...X", "X...X", "X..XX"],
-        ["..X..", "..X..", ".XXX.", "X.X.X", "..X..", "..X..", ".XXX."],
-    ];
+        /// Blocky glyphs, 5 dots wide and 7 tall, plus marks above (rows -2..0) or below (7..9),
+        /// standing in for Thai consonants, vowels and tone marks.
+        const SHAPES: [[&str; 7]; 6] = [
+            ["XXXX.", "....X", ".XX.X", "X..XX", "X...X", "X...X", "X...X"],
+            ["X...X", "X...X", "XX..X", "X.X.X", "X..XX", "X...X", ".XXX."],
+            [".XXX.", "X...X", "....X", "..XX.", "....X", "X...X", ".XXX."],
+            ["X.X.X", "XXXXX", "X...X", "X...X", "X...X", "X...X", "X...X"],
+            ["XXXX.", "X...X", "X...X", "X...X", "X...X", "X...X", "X..XX"],
+            ["..X..", "..X..", ".XXX.", "X.X.X", "..X..", "..X..", ".XXX."],
+        ];
 
-    pub struct Canvas {
-        pub w: u32,
-        pub h: u32,
-        pub px: Vec<u8>,
-    }
-
-    impl Canvas {
-        pub fn new(w: u32, h: u32) -> Canvas {
-            Canvas { w, h, px: vec![255; (w * h) as usize] }
+        pub struct Canvas {
+            pub w: u32,
+            pub h: u32,
+            pub px: Vec<u8>,
         }
-        pub fn fill(&mut self, x: u32, y: u32, w: u32, h: u32) {
-            for yy in y..(y + h).min(self.h) {
-                for xx in x..(x + w).min(self.w) {
-                    self.px[(yy * self.w + xx) as usize] = 0;
+
+        impl Canvas {
+            pub fn new(w: u32, h: u32) -> Canvas {
+                Canvas { w, h, px: vec![255; (w * h) as usize] }
+            }
+            pub fn fill(&mut self, x: u32, y: u32, w: u32, h: u32) {
+                for yy in y..(y + h).min(self.h) {
+                    for xx in x..(x + w).min(self.w) {
+                        self.px[(yy * self.w + xx) as usize] = 0;
+                    }
                 }
             }
-        }
-        /// Text of `n` glyphs per word, `dot` pixels per glyph dot, glyph tops at `y`;
-        /// returns the right edge.
-        pub fn text(&mut self, x: u32, y: u32, dot: u32, words: &[usize]) -> u32 {
-            let mut cx = x;
-            let mut k = 0usize;
-            for &n in words {
-                for _ in 0..n {
-                    let shape = SHAPES[k % SHAPES.len()];
-                    for (ry, row) in shape.iter().enumerate() {
-                        for (rx, b) in row.bytes().enumerate() {
-                            if b == b'X' {
-                                self.fill(cx + rx as u32 * dot, y + ry as u32 * dot, dot, dot);
+            /// Text of `n` glyphs per word, `dot` pixels per glyph dot, glyph tops at `y`;
+            /// returns the right edge.
+            pub fn text(&mut self, x: u32, y: u32, dot: u32, words: &[usize]) -> u32 {
+                let mut cx = x;
+                let mut k = 0usize;
+                for &n in words {
+                    for _ in 0..n {
+                        let shape = SHAPES[k % SHAPES.len()];
+                        for (ry, row) in shape.iter().enumerate() {
+                            for (rx, b) in row.bytes().enumerate() {
+                                if b == b'X' {
+                                    self.fill(cx + rx as u32 * dot, y + ry as u32 * dot, dot, dot);
+                                }
                             }
                         }
+                        // A mark above every third glyph, below every fifth.
+                        if k % 3 == 1 {
+                            self.fill(cx + dot, y - 2 * dot, 3 * dot, dot);
+                        }
+                        if k % 5 == 3 {
+                            self.fill(cx + 2 * dot, y + 8 * dot, 2 * dot, dot);
+                        }
+                        cx += 6 * dot;
+                        k += 1;
                     }
-                    // A mark above every third glyph, below every fifth.
-                    if k % 3 == 1 {
-                        self.fill(cx + dot, y - 2 * dot, 3 * dot, dot);
-                    }
-                    if k % 5 == 3 {
-                        self.fill(cx + 2 * dot, y + 8 * dot, 2 * dot, dot);
-                    }
-                    cx += 6 * dot;
-                    k += 1;
+                    cx += 4 * dot;
                 }
-                cx += 4 * dot;
+                cx
             }
-            cx
-        }
-        /// A dot leader: `size`-pixel squares every `pitch` pixels from `x0` to `x1`, tops at `y`.
-        pub fn leader(&mut self, x0: u32, x1: u32, y: u32, size: u32, pitch: u32) {
-            let mut x = x0;
-            while x + size <= x1 {
-                self.fill(x, y, size, size);
-                x += pitch;
+            /// A dot leader: `size`-pixel squares every `pitch` pixels from `x0` to `x1`, tops at `y`.
+            pub fn leader(&mut self, x0: u32, x1: u32, y: u32, size: u32, pitch: u32) {
+                let mut x = x0;
+                while x + size <= x1 {
+                    self.fill(x, y, size, size);
+                    x += pitch;
+                }
+            }
+            pub fn rgb(self) -> (u32, u32, Vec<u8>) {
+                (self.w, self.h, self.px.iter().flat_map(|&g| [g, g, g]).collect())
             }
         }
-        pub fn rgb(self) -> (u32, u32, Vec<u8>) {
-            (self.w, self.h, self.px.iter().flat_map(|&g| [g, g, g]).collect())
-        }
-    }
 
-    /// A government-form-like page (A4 width at ~150 dpi): a sentence, label + empty dot
-    /// leader, label + leader with a value typed over it + second label + leader, a
-    /// leader-only continuation line, and a closing sentence. `dots: false` leaves the
-    /// leaders out, as the control.
-    pub fn form(dots: bool) -> (u32, u32, Vec<u8>) {
-        let (dot, pitch, line) = (3u32, 9u32, 66u32);
-        let mut c = Canvas::new(1240, 480);
-        let base = |row: u32| 60 + row * line;
-        // Glyph core is 7 dots tall; leader dots sit on the baseline.
-        let leader_y = |row: u32| base(row) + 7 * dot - 3;
-        c.text(80, base(0), dot, &[5, 3, 6, 4, 7, 5, 4, 6]);
-        let end = c.text(80, base(1), dot, &[4, 3]);
-        if dots {
-            c.leader(end + 6, 1160, leader_y(1), 3, pitch);
+        /// A government-form-like page (A4 width at ~150 dpi): a sentence, label + empty dot
+        /// leader, label + leader with a value typed over it + second label + leader, a
+        /// leader-only continuation line, and a closing sentence. `dots: false` leaves the
+        /// leaders out, as the control.
+        pub fn form(dots: bool) -> (u32, u32, Vec<u8>) {
+            let (dot, pitch, line) = (3u32, 9u32, 66u32);
+            let mut c = Canvas::new(1240, 480);
+            let base = |row: u32| 60 + row * line;
+            // Glyph core is 7 dots tall; leader dots sit on the baseline.
+            let leader_y = |row: u32| base(row) + 7 * dot - 3;
+            c.text(80, base(0), dot, &[5, 3, 6, 4, 7, 5, 4, 6]);
+            let end = c.text(80, base(1), dot, &[4, 3]);
+            if dots {
+                c.leader(end + 6, 1160, leader_y(1), 3, pitch);
+            }
+            let end = c.text(80, base(2), dot, &[3]);
+            if dots {
+                c.leader(end + 6, 600, leader_y(2), 3, pitch);
+            }
+            c.text(end + 60, base(2), dot, &[4, 5]);
+            let end2 = c.text(620, base(2), dot, &[5]);
+            if dots {
+                c.leader(end2 + 6, 1160, leader_y(2), 3, pitch);
+            }
+            if dots {
+                c.leader(80, 1160, leader_y(3), 3, pitch);
+            }
+            c.text(80, base(4), dot, &[6, 4, 5, 3, 6, 4]);
+            c.text(80, base(5), dot, &[2, 3]);
+            if dots {
+                c.leader(80 + 6 * dot * 5 + 8 * dot, 1160, leader_y(5), 3, pitch);
+            }
+            c.rgb()
         }
-        let end = c.text(80, base(2), dot, &[3]);
-        if dots {
-            c.leader(end + 6, 600, leader_y(2), 3, pitch);
-        }
-        c.text(end + 60, base(2), dot, &[4, 5]);
-        let end2 = c.text(620, base(2), dot, &[5]);
-        if dots {
-            c.leader(end2 + 6, 1160, leader_y(2), 3, pitch);
-        }
-        if dots {
-            c.leader(80, 1160, leader_y(3), 3, pitch);
-        }
-        c.text(80, base(4), dot, &[6, 4, 5, 3, 6, 4]);
-        c.text(80, base(5), dot, &[2, 3]);
-        if dots {
-            c.leader(80 + 6 * dot * 5 + 8 * dot, 1160, leader_y(5), 3, pitch);
-        }
-        c.rgb()
-    }
     }
 }

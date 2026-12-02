@@ -42,73 +42,74 @@ pub(super) fn edit_panel(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static T
         commands.push(HeaderCommand::new(IconId::new("chevron-left"), "tools.all"));
     }
     commands.push(HeaderCommand::new(IconId::new("settings"), "app.preferences"));
-    let shown = Panel::new(title).band(craft::ui::style::SurfaceKind::Background).commands(commands).actions([HeaderAction::Close]).show(ui, |ui, _| {
-        // Several objects selected: how many, and how to move them. Acrobat's panel has no idle hint.
-        let count =
-            app.active_ids().filter(|_| app.quick_tool == crate::QuickTool::EditText).map_or(0, |(i, _)| app.views[i].session.objects.count());
-        if count > 0 {
-            Text::new(crate::i18n::trn(crate::i18n::current(), count as u64, "{n} object selected", "{n} objects selected")).show(ui);
-            Text::new(tl!("Drag the selection to move it. Esc clears the selection.").to_string()).show(ui);
-        }
-        // Format text at the top while text is selected or being added.
-        format_section(app, ui);
+    let shown =
+        Panel::new(title).band(craft::ui::style::SurfaceKind::Background).commands(commands).actions([HeaderAction::Close]).show(ui, |ui, _| {
+            // Several objects selected: how many, and how to move them. Acrobat's panel has no idle hint.
+            let count =
+                app.active_ids().filter(|_| app.quick_tool == crate::QuickTool::EditText).map_or(0, |(i, _)| app.views[i].session.objects.count());
+            if count > 0 {
+                Text::new(crate::i18n::trn(crate::i18n::current(), count as u64, "{n} object selected", "{n} objects selected")).show(ui);
+                Text::new(tl!("Drag the selection to move it. Esc clears the selection.").to_string()).show(ui);
+            }
+            // Format text at the top while text is selected or being added.
+            format_section(app, ui);
 
-        Section::fixed(tl!("Modify page").to_string()).show(ui, |ui, _| {
-            Row::new().show(ui, |ui, _| {
-                for i in EDIT_PAGE_BUTTONS.iter().filter_map(|c| item(c)) {
-                    // Enabled as the command itself is: a document that forbids page assembly refuses these.
-                    IconButton::command(IconSpec::svg(IconId::new(i.icon)), i.command).show(ui);
+            Section::fixed(tl!("Modify page").to_string()).show(ui, |ui, _| {
+                Row::new().show(ui, |ui, _| {
+                    for i in EDIT_PAGE_BUTTONS.iter().filter_map(|c| item(c)) {
+                        // Enabled as the command itself is: a document that forbids page assembly refuses these.
+                        IconButton::command(IconSpec::svg(IconId::new(i.icon)), i.command).show(ui);
+                    }
+                });
+                // Organize pages is a workspace of its own: its panel replaces this one, with the grid.
+                if let Some(i) = item("page.organize")
+                    && clicked(&tool_row(ui, i.icon, tl!(i.label), i.availability, false))
+                {
+                    // With no document there is no grid to open: the command asks for a file first.
+                    if app.active.is_some() {
+                        tool = Some("organize");
+                    } else {
+                        run = Some("page.organize");
+                    }
                 }
             });
-            // Organize pages is a workspace of its own: its panel replaces this one, with the grid.
-            if let Some(i) = item("page.organize")
-                && clicked(&tool_row(ui, i.icon, tl!(i.label), i.availability, false))
-            {
-                // With no document there is no grid to open: the command asks for a file first.
-                if app.active.is_some() {
-                    tool = Some("organize");
-                } else {
-                    run = Some("page.organize");
-                }
-            }
-        });
 
-        Section::fixed(tl!("Add content").to_string()).show(ui, |ui, _| {
-            let content: Vec<_> = g
-                .sections
-                .iter()
-                .filter(|s| s.title == "Add content")
-                .flat_map(|s| s.items.iter())
-                .filter(|i| i.command != "edit.edit_text")
-                .collect();
-            let shown = if app.edit_more { content.len() } else { EDIT_CONTENT_SHOWN.min(content.len()) };
-            for i in content.iter().take(shown) {
-                let resp = tool_row(ui, i.icon, tl!(i.label), i.availability, !i.actions.is_empty());
-                // Header and footer, Watermark and Background open their Add / Update / Remove menu.
-                if i.actions.is_empty() {
-                    if clicked(&resp) {
-                        run = Some(i.command);
+            Section::fixed(tl!("Add content").to_string()).show(ui, |ui, _| {
+                let content: Vec<_> = g
+                    .sections
+                    .iter()
+                    .filter(|s| s.title == "Add content")
+                    .flat_map(|s| s.items.iter())
+                    .filter(|i| i.command != "edit.edit_text")
+                    .collect();
+                let shown = if app.edit_more { content.len() } else { EDIT_CONTENT_SHOWN.min(content.len()) };
+                for i in content.iter().take(shown) {
+                    let resp = tool_row(ui, i.icon, tl!(i.label), i.availability, !i.actions.is_empty());
+                    // Header and footer, Watermark and Background open their Add / Update / Remove menu.
+                    if i.actions.is_empty() {
+                        if clicked(&resp) {
+                            run = Some(i.command);
+                        }
+                    } else if let Some(cmd) = actions_menu(app, ui, &resp, i) {
+                        run = Some(cmd);
                     }
-                } else if let Some(cmd) = actions_menu(app, ui, &resp, i) {
-                    run = Some(cmd);
                 }
-            }
-            if content.len() > EDIT_CONTENT_SHOWN {
-                let label = if app.edit_more { tl!("Less") } else { tl!("More") };
-                if clicked(craft::ui::buttons::Link::new(label.to_string()).show(ui).response()) {
-                    app.edit_more = !app.edit_more;
+                if content.len() > EDIT_CONTENT_SHOWN {
+                    let label = if app.edit_more { tl!("Less") } else { tl!("More") };
+                    if clicked(craft::ui::buttons::Link::new(label.to_string()).show(ui).response()) {
+                        app.edit_more = !app.edit_more;
+                    }
                 }
-            }
-        });
+            });
 
-        Section::fixed(tl!("Other options").to_string()).show(ui, |ui, _| {
-            for other in EDIT_OTHER_TOOLS.iter().filter_map(|id| catalog::group(id)) {
-                if clicked(&tool_row(ui, other.icon, tl!(other.label), other.availability, false)) {
-                    tool = Some(other.id);
+            Section::fixed(tl!("Other options").to_string()).show(ui, |ui, _| {
+                for other in EDIT_OTHER_TOOLS.iter().filter_map(|id| catalog::group(id)) {
+                    if clicked(&tool_row(ui, other.icon, tl!(other.label), other.availability, false)) {
+                        tool = Some(other.id);
+                    }
                 }
-            }
+            });
         });
-    });
     if shown.output.closed.is_some() || shown.output.action == Some(HeaderAction::Close) {
         app.set_left_open(false);
     }

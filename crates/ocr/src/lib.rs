@@ -21,17 +21,17 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
 
 pub mod confidence;
-pub mod deskew;
 pub mod ctc;
+pub mod deskew;
 pub mod merge;
 pub mod metrics;
 mod ocrs;
 pub mod openthai;
 mod pitch;
 pub mod preprocess;
-mod thai;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod tesseract;
+mod thai;
 mod tiles;
 
 pub use confidence::{ConfidenceBand, band_for, is_suspect, low_confidence};

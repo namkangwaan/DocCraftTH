@@ -16,9 +16,9 @@ use pdfcraft_engine::ocr::{EngineChoice, LANGUAGES, MergeStrategy, OcrGuard, Ocr
 
 use super::job_count::JobCount;
 // PLAN: assumed `crate::notices::{set_progress, end_progress, ProgressKey, ProgressNotice}` from pdf-chrome-w19 (free functions taking the app).
+use super::ocr_errors::ocr_notice_message;
 use crate::PdfCraftApp;
 use crate::notices::{self, ProgressKey, ProgressNotice};
-use super::ocr_errors::ocr_notice_message;
 
 /// Web-only (and unit tests): sticky flag when English OCR loaded but Thai models failed.
 #[cfg(any(test, target_arch = "wasm32"))]
@@ -739,15 +739,13 @@ impl PdfCraftApp {
         self.ocr_runs.submit(id, craft::host::queue::Priority::default(), move |_| {
             crate::i18n::set_current(lang);
             recognize_guarded(|| {
-                pdfcraft_engine::ocr::recognizers(&settings)
-                    .map_err(|e| ocr_notice_message(&e))
-                    .map(|r| {
-                        job.run(&r, |done, total| {
-                            reading.set(done, total);
-                            wake.wake();
-                            !reading.cancelled()
-                        })
+                pdfcraft_engine::ocr::recognizers(&settings).map_err(|e| ocr_notice_message(&e)).map(|r| {
+                    job.run(&r, |done, total| {
+                        reading.set(done, total);
+                        wake.wake();
+                        !reading.cancelled()
                     })
+                })
             })
         });
         self.ocr_run = Some(OcrRun { doc: id, count, guard, automatic: auto, editable });

@@ -35,10 +35,7 @@ fn help_prints_usage_and_exits() {
             stdout.starts_with("Usage: pdfcraft [options] [files…]") || stdout.starts_with("Usage: dthframe [options] [files…]"),
             "{flag}: {stdout}"
         );
-        assert!(
-            stdout.contains("pdfcraft-cli") || stdout.contains("dthframe-cli"),
-            "{flag}: points scripts to the CLI: {stdout}"
-        );
+        assert!(stdout.contains("pdfcraft-cli") || stdout.contains("dthframe-cli"), "{flag}: points scripts to the CLI: {stdout}");
     }
     // Wherever it is on the command line, and with files named.
     let out = run(&["missing.pdf", "--help"], Stdio::piped());
