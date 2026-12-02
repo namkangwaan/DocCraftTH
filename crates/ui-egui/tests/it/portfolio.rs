@@ -1,6 +1,6 @@
-//! A PDF portfolio (`/Collection`, ISO 32000-2 §7.11.6) opens on its documents, not on the cover
-//! sheet its pages are (#1652): the document `/D` names opens in a tab of its own, and the
-//! portfolio's tab shows its file list even with the right panel closed.
+//! A PDF portfolio (`/Collection`, ISO 32000-2 §7.11.6) shows its file list. Safe mode does not
+//! open the document `/D` names. The portfolio's tab shows that list even with the right panel
+//! closed, and the reader opens a file from the list.
 
 use std::sync::{Arc, Mutex};
 
@@ -142,26 +142,23 @@ fn answer_password(h: &mut Harness<'static, PdfCraftApp>, password: Option<&str>
     h.run_steps(2);
 }
 
-/// The initial document opens in front, and the portfolio's tab lists its files whatever the
-/// reader's panel preference, giving the panel back when left.
+/// The embedded PDF stays in the list. The portfolio's tab shows that list whatever the reader's
+/// panel preference, and gives the panel back when the reader leaves the tab.
 #[test]
-fn a_portfolio_opens_its_initial_document_and_shows_its_files_with_the_panel_closed() {
+fn a_portfolio_lists_its_files_and_does_not_open_an_embedded_pdf() {
     let mut h = opened(portfolio("/Collection << /D (form.pdf) /View /T >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]), true);
-    // The document `/D` names is presented, in a tab of its own, with the reader's own panels.
-    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "form.pdf".into()], Some("form.pdf".into())));
-    assert!(!panel_shown(&h, RightPanel::Attachments));
-    // The portfolio's tab shows its files, without changing the reader's preference.
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    h.get_by_label_contains("Safe mode did not open an embedded file");
+    let ctx = h.ctx.clone();
+    h.state_mut().open_bytes(&ctx, "other.pdf", None, PAGE.to_vec()).unwrap();
+    h.run_steps(2);
+    assert_eq!(tabs(&h).0, ["portfolio.pdf", "other.pdf"]);
+    assert!(!panel_shown(&h, RightPanel::Attachments), "leaving the portfolio gives back the closed panel");
     select(&mut h, 0);
     assert!(panel_shown(&h, RightPanel::Attachments));
-    // Leaving it gives back the closed panel; coming back shows the files again.
-    select(&mut h, 1);
-    assert!(!panel_shown(&h, RightPanel::Attachments));
-    select(&mut h, 0);
-    assert!(panel_shown(&h, RightPanel::Attachments));
-    // The reader can still close the list on the portfolio's tab.
     choose_panel(&mut h, None);
-    assert!(!panel_shown(&h, RightPanel::Attachments));
-    // A panel the reader had open comes back once they leave the portfolio's tab.
+    assert!(!panel_shown(&h, RightPanel::Attachments), "the reader can close the list");
     select(&mut h, 1);
     choose_panel(&mut h, Some(RightPanel::Bookmarks));
     select(&mut h, 0);
@@ -170,17 +167,13 @@ fn a_portfolio_opens_its_initial_document_and_shows_its_files_with_the_panel_clo
     assert!(panel_shown(&h, RightPanel::Bookmarks));
 }
 
-/// The initial document opens on its own panels, not on the portfolio's file list.
+/// The embedded file's own panels are not opened for the reader. The portfolio shows its list.
 #[test]
-fn the_initial_document_opens_without_the_portfolios_file_list() {
-    // The portfolio asks for the Attachments panel too (`/PageMode /UseAttachments`), and the
-    // reader keeps the right panel open: the document it presents opens with the panels any other
-    // would, here on its comments, not with the portfolio's file list.
-    let mut h = opened(portfolio("/PageMode /UseAttachments /Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", NOTED)]), false);
-    assert_eq!(tabs(&h).1.as_deref(), Some("form.pdf"));
-    assert!(panel_shown(&h, RightPanel::Comments));
-    select(&mut h, 0);
+fn an_embedded_files_panels_stay_unopened() {
+    let h = opened(portfolio("/PageMode /UseAttachments /Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", NOTED)]), false);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
     assert!(panel_shown(&h, RightPanel::Attachments));
+    assert!(!panel_shown(&h, RightPanel::Comments));
 }
 
 /// A file opened together with a portfolio, after it, stays in front.
@@ -213,20 +206,24 @@ fn a_password_asked_for_a_file_opened_with_the_portfolio_stays_asked() {
         });
         assert!(h.query_all_by_label("Password").next().is_some(), "the prompt for locked.pdf is still up");
         assert_eq!(tabs(&h).0, ["portfolio.pdf"]);
-        let opened = if answer.is_some() { "locked.pdf" } else { "form.pdf" };
         answer_password(&mut h, answer);
-        // The answered file opens through the queue.
-        jobs.run_all();
-        crate::support::wait_until(&mut h, "a second tab", |app| app.views.len() == 2);
-        h.run_steps(4);
-        assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), opened.into()], Some(opened.into())));
+        if answer.is_some() {
+            jobs.run_all();
+            crate::support::wait_until(&mut h, "a second tab", |app| app.views.len() == 2);
+            h.run_steps(4);
+            assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "locked.pdf".into()], Some("locked.pdf".into())));
+        } else {
+            h.run_steps(4);
+            assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+        }
+        assert!(tabs(&h).0.iter().all(|name| name != "form.pdf"), "the embedded PDF stays in the list");
     }
 }
 
-/// An attachment deleted while the initial document waits (here for a password asked for a file
-/// opened with the portfolio) doesn't change which document opens.
+/// Cancelling a password asked for another file does not open the portfolio's embedded PDF,
+/// whether or not an attachment was deleted while the prompt was up.
 #[test]
-fn a_deleted_attachment_doesnt_change_which_document_opens() {
+fn cancelling_another_files_password_does_not_open_the_embedded_pdf() {
     let pdf = portfolio("/Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]);
     let (mut h, _jobs) = harness_with(move |app| {
         app.open_bytes(&egui::Context::default(), "portfolio.pdf", None, pdf).unwrap();
@@ -236,7 +233,7 @@ fn a_deleted_attachment_doesnt_change_which_document_opens() {
     assert!(h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::DeleteAttachment { key: "intro.pdf".into() }));
     answer_password(&mut h, None);
     h.run_steps(4);
-    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "form.pdf".into()], Some("form.pdf".into())));
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
 }
 
 /// Leaving the portfolio's tab in Read mode: Read mode gives back the panel the file list
@@ -273,12 +270,11 @@ fn a_panel_picked_in_read_mode_stays_when_the_tab_changes() {
     assert!(panel_shown(&h, RightPanel::Attachments));
 }
 
-/// `/View /H` presents the initial document but leaves the file list to the reader.
+/// `/View /H` keeps the file list for the reader to open, and still does not open `/D`.
 #[test]
-fn a_portfolio_that_keeps_its_list_hidden_still_presents_its_initial_document() {
-    let mut h = opened(portfolio("/Collection << /D (form.pdf) /View /H >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]), true);
-    assert_eq!(tabs(&h).1.as_deref(), Some("form.pdf"));
-    select(&mut h, 0);
+fn a_portfolio_that_keeps_its_list_hidden_does_not_open_the_embedded_pdf() {
+    let h = opened(portfolio("/Collection << /D (form.pdf) /View /H >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]), true);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
     assert!(!panel_shown(&h, RightPanel::Attachments), "/View /H: the list shows when the reader asks for it");
 }
 
@@ -294,15 +290,11 @@ fn a_portfolio_without_an_initial_document_shows_its_files_over_the_cover() {
     }
 }
 
-/// A portfolio nested in the initial document doesn't open a chain of tabs.
+/// A portfolio nested in an embedded file does not open a chain of tabs.
 #[test]
-fn a_portfolio_inside_the_initial_document_waits_for_the_reader() {
-    // The initial document is itself a portfolio presenting a third file: opening the outer
-    // one opens one tab, not a chain of them.
+fn a_portfolio_inside_an_embedded_file_waits_for_the_reader() {
     let inner = portfolio("/Collection << /D (deep.pdf) >>", &[("deep.pdf", PAGE)]);
-    let mut h = opened(portfolio("/Collection << /D (inner.pdf) >>", &[("inner.pdf", &inner)]), true);
-    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "inner.pdf".into()], Some("inner.pdf".into())));
-    // Its own tab still shows its files.
-    select(&mut h, 0);
+    let h = opened(portfolio("/Collection << /D (inner.pdf) >>", &[("inner.pdf", &inner)]), true);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
     assert!(panel_shown(&h, RightPanel::Attachments));
 }
