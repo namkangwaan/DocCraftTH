@@ -163,8 +163,8 @@ impl JsOutput {
     }
 
     /// Adds what a field's own script produced: its alerts, console lines, errors and requests,
-    /// except a request to print, show a side panel, open Save As, or open or save an attached
-    /// file, which is noted on the console and dropped.
+    /// except a request to print, show a side panel, open Save As, open or save an attached
+    /// file, open an address or submit the form, which is noted on the console and dropped.
     pub(crate) fn absorb(&mut self, o: &Outcome) {
         self.alert(o.alerts.iter().cloned());
         self.say(o.console.iter().cloned());
@@ -189,7 +189,22 @@ impl JsOutput {
                 Request::OpenDoc(path) => notes.push(format!(
                     "A field script asked to open the document {path}; only a button, a link or the console may open another document"
                 )),
-                r => self.requests.push(r.clone()),
+                // DTH-JS-002: a page's open or close action, a timer, hovering or a field taking
+                // the focus is not the user's click; only a click may ask to open an address.
+                Request::LaunchUrl(url) => {
+                    notes.push(format!("A script that ran without a click asked to open {url}; blocked, only a click may open a link"))
+                }
+                Request::Submit(url) => notes
+                    .push(format!("A script that ran without a click asked to submit the form to {url}; blocked, only a click may submit a form")),
+                // Listed one by one (no catch-all): a new kind of request must be allowed here
+                // on purpose before a script may make it unasked.
+                Request::Reset(_)
+                | Request::GoToPage(_)
+                | Request::Focus(_)
+                | Request::FocusField { .. }
+                | Request::Beep
+                | Request::Zoom(_)
+                | Request::Highlight(_) => self.requests.push(r.clone()),
             }
         }
         self.say(notes);
