@@ -186,85 +186,81 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
         stamp_palette(app, ui);
         return;
     }
-    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-        // Prepare a form: Preview fills the form as a reader would; Edit goes back.
-        if g.id == "form" {
-            if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
-                Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
-                ui.add_space(6.0);
-            }
-            let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
-            let landed = Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
-                .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
-                .show(ui)
-                .events
-                .landed()
-                .cloned();
-            if let Some(preview) = landed {
-                app.form_preview = preview;
-                if preview {
-                    app.quick_tool = crate::QuickTool::Select;
-                }
-            }
-            ui.add_space(6.0);
+    // Prepare a form: Preview fills the form as a reader would; Edit goes back.
+    if g.id == "form" {
+        if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
+            Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
         }
-        let mut run = None;
-        let mut lines = Vec::new();
-        for s in g.sections {
-            lines.push(Line::Heading(s.title));
-            for item in s.items {
-                if g.id == "fill_sign" && (item.command.starts_with("sign.fill.signature") || item.command.starts_with("sign.fill.initials")) {
-                    continue;
-                }
-                lines.push(Line::Item(item));
+        let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
+        let landed = Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
+            .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
+            .show(ui)
+            .events
+            .landed()
+            .cloned();
+        if let Some(preview) = landed {
+            app.form_preview = preview;
+            if preview {
+                app.quick_tool = crate::QuickTool::Select;
             }
         }
-        let mut list = List::<usize>::new(tl!(g.label).to_owned());
-        if g.id == "fill_sign" {
-            list = list.sizing(Sizing::Content).natural_height(true);
-        }
-        let out = list.select(SelectMode::Single).activate(ActivateOn::Click).selection(Bind::given(Selection::default())).show_items(
-            ui,
-            &Rows(lines.len()),
-            &mut |at, _| match lines.get(*at) {
-                Some(Line::Heading(title)) => ListRow::new(tl!(title).to_owned()).heading().ink(RowInk::Dimmed),
-                Some(Line::Item(item)) => item_row(g, item),
-                None => ListRow::spacer(),
-            },
-        );
-        let opener = out.response.clone();
-        let mut menu = None;
-        for event in out.events {
-            if let CollectionEvent::Activate(at) = event
-                && let Some(Line::Item(item)) = lines.get(at)
-            {
-                if item.actions.is_empty() {
-                    run = Some(item.command);
-                } else {
-                    menu = Some(*item);
-                }
+    }
+    let mut run = None;
+    let mut lines = Vec::new();
+    for s in g.sections {
+        lines.push(Line::Heading(s.title));
+        for item in s.items {
+            if g.id == "fill_sign" && (item.command.starts_with("sign.fill.signature") || item.command.starts_with("sign.fill.initials")) {
+                continue;
             }
+            lines.push(Line::Item(item));
         }
-        // An entry with further commands opens a menu from its row.
-        // PLAN: assumed actions_menu(app, ui, opener: &Response, item: &'static ToolItem) -> Option<&'static str> (pdf-edit-w6); it keeps its own open state.
-        if let Some(item) = menu
-            && let Some(cmd) = actions_menu(app, ui, &opener, item)
+    }
+    let mut list = List::<usize>::new(tl!(g.label).to_owned());
+    if g.id == "fill_sign" {
+        list = list.sizing(Sizing::Content).natural_height(true);
+    }
+    let out = list.select(SelectMode::Single).activate(ActivateOn::Click).selection(Bind::given(Selection::default())).show_items(
+        ui,
+        &Rows(lines.len()),
+        &mut |at, _| match lines.get(*at) {
+            Some(Line::Heading(title)) => ListRow::new(tl!(title).to_owned()).heading().ink(RowInk::Dimmed),
+            Some(Line::Item(item)) => item_row(g, item),
+            None => ListRow::spacer(),
+        },
+    );
+    let opener = out.response.clone();
+    let mut menu = None;
+    for event in out.events {
+        if let CollectionEvent::Activate(at) = event
+            && let Some(Line::Item(item)) = lines.get(at)
         {
+            if item.actions.is_empty() {
+                run = Some(item.command);
+            } else {
+                menu = Some(*item);
+            }
+        }
+    }
+    // An entry with further commands opens a menu from its row.
+    // PLAN: assumed actions_menu(app, ui, opener: &Response, item: &'static ToolItem) -> Option<&'static str> (pdf-edit-w6); it keeps its own open state.
+    if let Some(item) = menu
+        && let Some(cmd) = actions_menu(app, ui, &opener, item)
+    {
+        run = Some(cmd);
+    }
+    if g.id == "fill_sign" {
+        caption_row(ui, tl!("Sign yourself"), true);
+        if let Some(cmd) = crate::fill_sign::signature_entries(ui, app) {
             run = Some(cmd);
         }
-        if g.id == "fill_sign" {
-            caption_row(ui, tl!("Sign yourself"), true);
-            if let Some(cmd) = crate::fill_sign::signature_entries(ui, app) {
-                run = Some(cmd);
-            }
-            // Where the signing happens, not only in Preferences, and once: not also in the Sign
-            // menu over the page, where it was easy to miss (#2149).
-            Checkbox::new(Bind::bound(&mut app.flatten_fill_sign_on_save)).label(tl!("Lock into the page when saving").to_owned()).show(ui);
-        }
-        if let Some(cmd) = run {
-            app.run_command(ui.ctx(), cmd);
-        }
-    });
+        // Where the signing happens, not only in Preferences, and once: not also in the Sign
+        // menu over the page, where it was easy to miss (#2149).
+        Checkbox::new(Bind::bound(&mut app.flatten_fill_sign_on_save)).label(tl!("Lock into the page when saving").to_owned()).show(ui);
+    }
+    if let Some(cmd) = run {
+        app.run_command(ui.ctx(), cmd);
+    }
 }
 
 /// Whether the Tools panel shows a tool whose actions sit in a footer pinned under the body: Redact a PDF's.
