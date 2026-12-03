@@ -946,7 +946,8 @@ impl PdfCraftApp {
         // Dialogs and notices show in full screen too: a refused field value or a failed save must be seen.
         dialogs::show(self, ui);
         crate::notices::show(self, ui);
-        apply_clickable_hover_cursor(&ctx);
+        let pages = self.active.and_then(|at| self.views.get(at)).map(|view| view.visible_page_rects()).unwrap_or_default();
+        apply_clickable_hover_cursor(&ctx, &pages);
         // A notice or progress change made after the notices' turn (a finished job's result) is posted next pass: ask for it.
         if !self.posted_notices.is_empty() || !self.progress_requests.is_empty() {
             ctx.request_repaint();
@@ -988,7 +989,9 @@ impl PdfCraftApp {
     }
 }
 
-pub(crate) fn apply_clickable_hover_cursor(ctx: &egui::Context) {
+/// Shows the hand over clickable controls. Over a page of the active document the page's tools
+/// own the cursor (resize, grab, move or the plain arrow), so the hand is not asked for there.
+pub(crate) fn apply_clickable_hover_cursor(ctx: &egui::Context, pages: &[(usize, egui::Rect)]) {
     let Some(pos) = craft::ui::runtime::pointer::with_pass_pointer(ctx, |p| if p.primary_down { None } else { p.hover }) else {
         return;
     };
@@ -1049,7 +1052,8 @@ pub(crate) fn apply_clickable_hover_cursor(ctx: &egui::Context) {
         is_clickable_node(ctx, owner)
     });
 
-    if over_caption_button || over_clickable_shape {
+    let over_page = pages.iter().any(|(_, rect)| rect.contains(pos));
+    if over_caption_button || (over_clickable_shape && !over_page) {
         craft::ui::runtime::cursor::request(
             ctx,
             craft::behavior::Cursor::System(craft::behavior::CursorIcon::PointingHand),
