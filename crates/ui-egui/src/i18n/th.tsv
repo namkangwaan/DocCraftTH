@@ -3704,3 +3704,37 @@ document scrollbar width	Standard	มาตรฐาน
 document scrollbar width	Wide	กว้าง
 review-suggestion	Replace text	แทนที่ข้อความ
 review-suggestion	Replacement text	ข้อความแทนที่
+	A document script couldn't run: {detail}	สคริปต์ในเอกสารทำงานไม่สำเร็จ: {detail}
+	Add tab to group	เพิ่มแท็บเข้ากลุ่ม
+	Add tab to new group	เพิ่มแท็บเข้ากลุ่มใหม่
+	Are you Sure you want to delete these {n} pages?	ต้องการลบ {n} หน้านี้ใช่หรือไม่
+	Are you Sure you want to delete this page?	ต้องการลบหน้านี้ใช่หรือไม่
+	Bold is determined by the selected document font	ตัวหนาขึ้นกับฟอนต์เอกสารที่เลือก
+	Close group	ปิดกลุ่ม
+	Close other tabs	ปิดแท็บอื่น
+	Close tabs to the right	ปิดแท็บทางขวา
+	Delete page?	ลบหน้าหรือไม่
+	Duplicate tab	ทำสำเนาแท็บ
+	Group name	ชื่อกลุ่ม
+	Italic is determined by the selected document font	ตัวเอียงขึ้นกับฟอนต์เอกสารที่เลือก
+	Move to another group	ย้ายไปกลุ่มอื่น
+	New group	กลุ่มใหม่
+	New tab in group	แท็บใหม่ในกลุ่ม
+	Page {pages}	หน้า {pages}
+	Page {page}: {what}.	หน้า {page}: {what}
+	Pages {pages}	หน้า {pages}
+	Pin tab	ปักหมุดแท็บ
+	Remove from group	นำออกจากกลุ่ม
+	Replaces this header and footer, and no other.	แทนที่หัวกระดาษและท้ายกระดาษชุดนี้เท่านั้น
+	Tab group	กลุ่มแท็บ
+	Unpin tab	เลิกปักหมุดแท็บ
+	Which header and footer:	หัวกระดาษและท้ายกระดาษชุดใด:
+	a Type 3 font has no widths, so its glyphs are spaced by their procedures	ฟอนต์ Type 3 ไม่มีค่าความกว้าง จึงเว้นระยะตัวอักษรตามคำสั่งวาดของแต่ละตัว
+	a colour couldn't be computed, so part of the page is painted in a fallback colour	คำนวณสีไม่ได้ บางส่วนของหน้าจึงใช้สีสำรอง
+	an image's colour table is malformed, so it may be drawn wrongly or not at all	ตารางสีของภาพผิดรูปแบบ ภาพอาจแสดงผิดหรือไม่แสดงเลย
+	an older header and footer (replaced with all others on those pages)	หัวกระดาษและท้ายกระดาษชุดเก่า (แทนที่พร้อมชุดอื่นทั้งหมดในหน้าเหล่านั้น)
+	part of the content isn't drawn	เนื้อหาบางส่วนไม่ถูกวาด
+	{name} (pinned)	{name} (ปักหมุด)
+	{name}: Click to collapse, right-click to edit	{name}: คลิกเพื่อยุบ คลิกขวาเพื่อแก้ไข
+	{name}: Click to expand	{name}: คลิกเพื่อขยาย
+	{n} pages have render warnings, page {page} first: {what}.	มี {n} หน้าที่แสดงผลมีคำเตือน เริ่มที่หน้า {page}: {what}

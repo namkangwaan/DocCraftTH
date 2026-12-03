@@ -237,6 +237,9 @@ pub fn first_undrawable(t: &AddedText) -> Option<char> {
         }
         return None;
     }
+    if t.font_resource.is_some() {
+        return None;
+    }
     if t.text.chars().any(is_thai) {
         if let Some(c) = t.text.chars().find(|c| is_thai(*c) && !pdfcraft_fonts::thai_has(*c)) {
             return Some(c);

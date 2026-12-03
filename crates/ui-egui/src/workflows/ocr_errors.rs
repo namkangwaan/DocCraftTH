@@ -12,7 +12,7 @@ pub const VERIFY_DOC_CLOSED: &str = "The document is no longer open";
 /// [`crate::i18n::th_tests::thai_names_the_missing_language_model`] (FR-05).
 pub fn missing_language_model(language: &str) -> String {
     let key = OcrError::NoLanguageModel("{language}".into()).to_string();
-    crate::i18n::fmt(&crate::i18n::t(&key), &[("language", language)])
+    crate::i18n::fmt(crate::i18n::t(&key), &[("language", language)])
 }
 
 /// [`OcrError`] variants the catalog knows become translated notices; others keep [`Display`].

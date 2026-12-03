@@ -492,12 +492,12 @@ impl DockPanels<PanelId> for Panels<'_> {
                 if self.app.left == LeftPanel::CalculationOrder {
                     crate::calc_order_ui::header(ui);
                 } else if crate::organize_panel::showing(self.app) {
-                    IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all")).show(ui);
+                    IconButton::command(IconSpec::svg(IconId::new("chevron_left")), CommandRef::new("tools.all")).show(ui);
                     IconButton::command(IconSpec::svg(IconId::new("close")), CommandRef::new("page.organize")).label(tl!("Close panel")).show(ui);
                 } else if matches!(self.app.left, LeftPanel::Tool(_)) {
-                    IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all")).show(ui);
+                    IconButton::command(IconSpec::svg(IconId::new("chevron_left")), CommandRef::new("tools.all")).show(ui);
                 } else if self.app.left == LeftPanel::AllTools {
-                    IconButton::command(IconSpec::svg(IconId::new("maximize-2")), CommandRef::new("tools.expand")).show(ui);
+                    IconButton::command(IconSpec::svg(IconId::new("maximize_2")), CommandRef::new("tools.expand")).show(ui);
                 }
             }
             PanelId::Bookmarks => super::bookmarks::header(self.app, ui),
@@ -564,7 +564,7 @@ fn tools_view(app: &mut PdfCraftApp, ui: &mut Ui) {
                         .size(craft::theme::ControlSize::Sm)
                         .label(tl!("Close panel"))
                         .show(ui);
-                    IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all"))
+                    IconButton::command(IconSpec::svg(IconId::new("chevron_left")), CommandRef::new("tools.all"))
                         .size(craft::theme::ControlSize::Sm)
                         .show(ui);
                 } else {
@@ -579,11 +579,11 @@ fn tools_view(app: &mut PdfCraftApp, ui: &mut Ui) {
                     if calc_order {
                         crate::calc_order_ui::header(ui);
                     } else if matches!(app.left, LeftPanel::Tool(_)) {
-                        IconButton::command(IconSpec::svg(IconId::new("chevron-left")), CommandRef::new("tools.all"))
+                        IconButton::command(IconSpec::svg(IconId::new("chevron_left")), CommandRef::new("tools.all"))
                             .size(craft::theme::ControlSize::Sm)
                             .show(ui);
                     } else if app.left == LeftPanel::AllTools {
-                        IconButton::command(IconSpec::svg(IconId::new("maximize-2")), CommandRef::new("tools.expand"))
+                        IconButton::command(IconSpec::svg(IconId::new("maximize_2")), CommandRef::new("tools.expand"))
                             .size(craft::theme::ControlSize::Sm)
                             .show(ui);
                     }

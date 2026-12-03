@@ -793,7 +793,7 @@ impl OcrVerify {
                 skipped: p.skipped.clone(),
                 notes: p.notes.clone(),
                 unusable_text: p.unusable_text,
-                deskew: p.deskew.clone(),
+                deskew: p.deskew,
                 words: p
                     .words
                     .iter()
