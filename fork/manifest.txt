@@ -28,6 +28,8 @@ crates/fonts/src/craft.rs::fn document_thai_font
 crates/fonts/src/craft.rs::fn ui_thai_fonts
 crates/ui-egui/src/theme.rs::SYSTEM_THAI_FALLBACK
 crates/ui-egui/src/theme.rs::SYSTEM_CJK_FALLBACK
+crates/ui-egui/src/lib.rs::repo: "namkangwaan/DocCraftTH"
+crates/ui-egui/src/platform/updates.rs::https://github.com/namkangwaan/DocCraftTH/releases
 crates/ui-egui/src/theme.rs::enum CjkPreference
 crates/ui-egui/src/platform/system_fonts.rs::pub fn thai_fallback
 crates/ui-egui/src/platform/system_fonts.rs::pub fn cjk_fallback
