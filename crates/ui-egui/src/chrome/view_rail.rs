@@ -22,6 +22,10 @@ const ZOOM_BOX: f32 = 76.0;
 
 /// Shows the view bar's controls; nothing without an active document or a current page to view.
 pub(crate) fn show(app: &mut PdfCraftApp, ui: &mut Ui) {
+    ui.with_layout(egui::Layout::top_down(egui::Align::Center), |ui| controls(app, ui));
+}
+
+fn controls(app: &mut PdfCraftApp, ui: &mut Ui) {
     let Some((index, id)) = app.active_ids() else { return };
     let Some(doc) = app.session.get(id) else { return };
     let page_count = doc.info.pages.len();
