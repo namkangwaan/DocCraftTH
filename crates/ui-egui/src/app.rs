@@ -147,7 +147,7 @@ impl PdfCraftApp {
         let mark = if dirty { " •" } else { "" };
         let titled = |name: Option<String>| {
             name.or_else(|| self.combine_showing().then(|| tl!("Combine files").to_owned()))
-                .map_or_else(|| "DTHFrame".to_owned(), |name| format!("{name}{mark} — DTHFrame"))
+                .map_or_else(|| "oPDF".to_owned(), |name| format!("{name}{mark} — oPDF"))
         };
         let title = titled(front.and_then(|i| crate::canvas::tab_label(self, i)));
         // The web page's title is what an embedding host reads to tell which file opened, so it
@@ -543,7 +543,7 @@ impl PdfCraftApp {
             pending_urls: Vec::new(),
             startup_superseded: false,
             startup_files: Vec::new(),
-            // DTHFrame fork: no ArtCraft community card on the home page.
+            // oPDF fork: no ArtCraft community card on the home page.
             community_card_closed: true,
             embedded: false,
             pending_link: None,
@@ -600,7 +600,7 @@ impl PdfCraftApp {
             ] {
                 sizes.comfortable.insert(path.into(), craft::theme::SizeValue::Number(value));
             }
-            // DTHFrame fork: roomier rows and gaps at every density.
+            // oPDF fork: roomier rows and gaps at every density.
             sizes.all.insert("size.control.md".into(), craft::theme::SizeValue::Number(35.0));
             sizes.all.insert("size.row.text".into(), craft::theme::SizeValue::Number(25.0));
             sizes.all.insert("typography.body.line_height".into(), craft::theme::SizeValue::Number(20.0));

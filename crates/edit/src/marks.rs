@@ -288,7 +288,7 @@ impl HeaderFooter {
         d.set(b"Margins".to_vec(), reals(&self.margins));
         d.set(b"Start".to_vec(), Object::Int(i64::from(self.start_number)));
         d.set(b"Shrink".to_vec(), Object::Bool(self.shrink));
-        // DTHFrame fork: the page-number style and continued numbering. Absent in a file written
+        // oPDF fork: the page-number style and continued numbering. Absent in a file written
         // before them, which reads back as decimal and not continued.
         d.set(b"NumberStyle".to_vec(), Object::name(self.number_style.key()));
         d.set(b"Continue".to_vec(), Object::Bool(self.continue_numbering));

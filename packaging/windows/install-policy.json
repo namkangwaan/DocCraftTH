@@ -1,6 +1,7 @@
 {
-  "id": "dthframe",
-  "name": "DTHFrame",
+  "id": "opdf",
+  "name": "oPDF",
+  "registryKey": "DTHFrame",
   "upgradeCode": "EA00C367-7270-4C50-9D8B-A7A5C88AD27F",
   "sources": [
     "pdfcraft.wxs",
@@ -14,13 +15,13 @@
     "LICENSE-MIT",
     "LICENSE-document.txt",
     "NOTICE",
-    "dthframe-cli.exe",
-    "dthframe.exe"
+    "opdf-cli.exe",
+    "opdf.exe"
   ],
   "registry": [
     [
       "-1",
-      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\dthframe.exe",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\opdf.exe",
       "",
       "[#PdfcraftExe]"
     ],
@@ -56,25 +57,25 @@
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\dthframe.exe",
+      "Software\\Classes\\Applications\\opdf.exe",
       "FriendlyAppName",
-      "DTHFrame"
+      "oPDF"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\dthframe.exe\\DefaultIcon",
+      "Software\\Classes\\Applications\\opdf.exe\\DefaultIcon",
       "",
       "\"[#PdfcraftExe]\",-2"
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\dthframe.exe\\SupportedTypes",
+      "Software\\Classes\\Applications\\opdf.exe\\SupportedTypes",
       ".pdf",
       ""
     ],
     [
       "-1",
-      "Software\\Classes\\Applications\\dthframe.exe\\shell\\open\\command",
+      "Software\\Classes\\Applications\\opdf.exe\\shell\\open\\command",
       "",
       "\"[#PdfcraftExe]\" \"%1\""
     ],
@@ -82,13 +83,13 @@
       "-1",
       "Software\\DTHFrame\\Capabilities",
       "ApplicationName",
-      "DTHFrame"
+      "oPDF"
     ],
     [
       "-1",
       "Software\\DTHFrame\\Capabilities",
       "ApplicationDescription",
-      "DTHFrame (TH Document Craft) PDF workbench"
+      "oPDF (TH Document Craft) PDF workbench"
     ],
     [
       "-1",
@@ -124,7 +125,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.pdf\\shell\\DTHFrame.Edit",
       "",
-      "Edit with DTHFrame"
+      "Edit with oPDF"
     ],
     [
       "-1",
@@ -148,7 +149,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.png\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -166,7 +167,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.jpg\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -184,7 +185,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.jpeg\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -202,7 +203,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.tif\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -220,7 +221,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.tiff\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -238,7 +239,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.gif\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -256,7 +257,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.bmp\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -274,7 +275,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.jp2\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -292,7 +293,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.j2k\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",
@@ -310,7 +311,7 @@
       "-1",
       "Software\\Classes\\SystemFileAssociations\\.jpx\\shell\\DTHFrame.CreatePdf",
       "",
-      "Create PDF with DTHFrame\u2026"
+      "Create PDF with oPDF\u2026"
     ],
     [
       "-1",

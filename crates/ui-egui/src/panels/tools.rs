@@ -123,7 +123,7 @@ pub(super) fn all_tools_width(ui: &egui::Ui, expanded: bool) -> f32 {
 /// Close belong to the dock's group header.
 fn all_tools(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
     // The natural-height list reveals its focused row through the scroll owner around it.
-    // DTHFrame fork: the list sits inside a 10 × 8 point margin.
+    // oPDF fork: the list sits inside a 10 × 8 point margin.
     Stack::new()
         .fill()
         .scroll(Scroll::vertical())

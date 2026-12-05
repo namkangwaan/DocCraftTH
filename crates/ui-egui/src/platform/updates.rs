@@ -12,7 +12,7 @@ use craft::update::updater::{Action, Status};
 
 use crate::PdfCraftApp;
 
-/// Where every DTHFrame release is listed (the DocCraftTH fork's releases, as `UPDATE_APP.repo`).
+/// Where every oPDF release is listed (the DocCraftTH fork's releases, as `UPDATE_APP.repo`).
 pub const RELEASES_PAGE: &str = "https://github.com/namkangwaan/DocCraftTH/releases";
 
 impl PdfCraftApp {
