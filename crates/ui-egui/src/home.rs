@@ -218,9 +218,8 @@ pub fn show(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
         })
         .section(StartPlace::AfterSections, |ui, _| {
             let _ = Text::new(tl!("Privacy").to_uppercase()).role(TypeRole::Label).show(ui);
-            let _ =
-                Text::new(tl!("oPDF works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
-                    .show(ui);
+            let _ = Text::new(tl!("oPDF works offline. No telemetry, no account, and no cloud processing unless you add a provider.").to_string())
+                .show(ui);
         });
     #[cfg(not(target_arch = "wasm32"))]
     {

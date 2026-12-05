@@ -35,8 +35,7 @@ fn no_command_fails_with_usage_on_stderr() {
     assert!(!out.status.success());
     assert!(out.stdout.is_empty());
     assert!(
-        text(&out.stderr).contains("pdfcraft-cli render <file.pdf> --page N")
-            || text(&out.stderr).contains("opdf-cli render <file.pdf> --page N")
+        text(&out.stderr).contains("pdfcraft-cli render <file.pdf> --page N") || text(&out.stderr).contains("opdf-cli render <file.pdf> --page N")
     );
 }
 
