@@ -1343,7 +1343,9 @@ mod tests {
         let h = harness(|_| {});
         let close = h.get_by_label("Close All tools").rect();
         let expand = h.get_by_label("Expand all tools").rect();
-        assert!(close.right() >= TOOLS_WIDTH - 24.0, "Close button should sit near the right edge of the Tools panel: {close:?}");
+        // Since 0.23.2 the Tools pane fits its list (no document open here), so its width is `default_tools_width`.
+        let width = h.state().default_tools_width;
+        assert!(close.right() >= width - 24.0, "Close button should sit near the right edge of the Tools panel ({width}): {close:?}");
         assert!(expand.right() <= close.left(), "Expand button should sit to the left of Close: expand={expand:?}, close={close:?}");
     }
 
