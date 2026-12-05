@@ -1,3 +1,6 @@
+/// DocCraftTH fork: Download gets the new release's Windows MSI (see the module).
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod fork_update;
 #[cfg(target_os = "macos")]
 pub(super) mod macos_association;
 #[cfg(not(target_arch = "wasm32"))]

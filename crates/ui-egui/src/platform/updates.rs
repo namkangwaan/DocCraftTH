@@ -49,7 +49,12 @@ impl PdfCraftApp {
         // The restart helper is scheduled before the app closes, so no update starts over unsaved work.
         let can_save = dirty.iter().all(|&i| self.saves_in_place(i));
         match self.updater.run_with_save(&mut self.dialogs, dirty.is_empty(), can_save) {
-            Action::OpenUrl(url) => self.open_url(&url),
+            // DocCraftTH fork: Download in the prompt opens the release page; on Windows it gets the MSI.
+            Action::OpenUrl(url) => {
+                let release = self.updater.available().filter(|r| r.html_url == url);
+                let url = super::fork_update::download_url(release, &url);
+                self.open_url(&url);
+            }
             Action::Close => {
                 self.request_quit(ctx);
             }
@@ -118,10 +123,19 @@ impl PdfCraftApp {
         match choice {
             CheckChoice::Close => self.updater.dismiss_status(),
             CheckChoice::CheckNow | CheckChoice::CheckAgain => self.updater.check_now(),
+            // DocCraftTH fork: an unsigned Windows copy can't install an update itself (craft-update
+            // requires a signature); Update then downloads the installer like Download.
+            CheckChoice::Update if cfg!(windows) && !craft::update::self_update::is_self_updating(&crate::UPDATE_APP) => {
+                let url = super::fork_update::download_url(self.updater.available(), RELEASES_PAGE);
+                self.open_url(&url);
+            }
             CheckChoice::Update => {
                 self.updater.request_install(clean);
             }
-            CheckChoice::Download => self.open_url(RELEASES_PAGE),
+            CheckChoice::Download => {
+                let url = super::fork_update::download_url(self.updater.available(), RELEASES_PAGE);
+                self.open_url(&url);
+            }
             CheckChoice::RestartToUpdate if clean => self.updater.restart_to_update(),
             CheckChoice::RestartToUpdate => {
                 self.updater.dismiss_status();
