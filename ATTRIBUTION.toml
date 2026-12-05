@@ -1157,7 +1157,7 @@ licence = "MIT OR Apache-2.0"
 licence_file = "LICENSE-MIT"
 kind = "translation"
 usage = "Thai UI strings, compiled in by crates/ui-egui/src/i18n.rs"
-sha256 = "a1732f9bc2ffb5993779a8e882b9325bc89db26f7f9eb4632a95bc9b68cd2d8d"
+sha256 = "3924abb2a5611cbf292ac31c37dc9f525aa6f5d28fb59b076a782574f7993c2c"
 
 [[bundled]]
 crate = "epaint_default_fonts"

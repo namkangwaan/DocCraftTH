@@ -84,7 +84,8 @@ dthframe-cli check  <files or dirs…> [--timeout 20] [--dpi 36] [--json out.jso
 dthframe-cli audit  <file.pdf> [--password PW]            find faux redactions (fails when found)
 dthframe-cli batch <files or dirs...> --steps convert,ocr,optimize --out-dir DIR
                       [--recursive] [--root DIR] [--stop-on-error]
-                      [--ppi 150] [--quality 60] [--dpi 300] [--language en] [--ocr-all-pages] [--digits as_read|thai|arabic]
+                      [--ppi 150] [--quality 60] [--dpi 300] [--language en] [--ocr-all-pages] [--log FILE] [--dry-run]
+                      [--digits as_read|thai|arabic]
                       [--ocr-unusable-text]   also read pages whose own text is unusable (unusable_text_pages)
 dthframe-cli tools                                       automation tools and their JSON Schemas
 dthframe-cli run    <tool> [key=value …] [--root DIR] [--out image.png]

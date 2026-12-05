@@ -3738,3 +3738,57 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	{name}: Click to collapse, right-click to edit	{name}: คลิกเพื่อยุบ คลิกขวาเพื่อแก้ไข
 	{name}: Click to expand	{name}: คลิกเพื่อขยาย
 	{n} pages have render warnings, page {page} first: {what}.	มี {n} หน้าที่แสดงผลมีคำเตือน เริ่มที่หน้า {page}: {what}
+	Add Bates numbering to files…	เพิ่มเลข Bates ให้ไฟล์…
+	Full screen mode with menu bar	โหมดเต็มหน้าจอพร้อมแถบเมนู
+	A run numbers at most {n} files.	ใส่เลขได้ครั้งละไม่เกิน {n} ไฟล์
+	Add Bates Numbering to Files	เพิ่มเลข Bates ให้ไฟล์
+	Add the files to number.	เพิ่มไฟล์ที่จะใส่เลข
+	Beside each original	ข้างไฟล์ต้นฉบับแต่ละไฟล์
+	Box edge marks: bleed has one tick, trim has two, and art has three.	เครื่องหมายขอบกรอบ: กรอบตัดตก (bleed) มีขีดเดียว กรอบตัดเจียน (trim) มีสองขีด และกรอบเนื้อหา (art) มีสามขีด
+	Choose a folder for the numbered copies	เลือกโฟลเดอร์สำหรับสำเนาที่ใส่เลขแล้ว
+	Choose where the number goes.	เลือกตำแหน่งของเลข
+	Copies beside the originals need a name ending, so they don't replace them.	สำเนาที่วางข้างไฟล์ต้นฉบับต้องมีคำต่อท้ายชื่อ เพื่อไม่ให้ทับไฟล์ต้นฉบับ
+	Copy into Grid	คัดลอกเป็นตาราง
+	Copy into Grid…	คัดลอกเป็นตาราง…
+	Copy name ending	คำต่อท้ายชื่อสำเนา
+	Files, numbered in this order	ไฟล์ ใส่เลขตามลำดับนี้
+	In a folder I choose	ในโฟลเดอร์ที่ฉันเลือก
+	Mark the selected text instead	ทำเครื่องหมายข้อความที่เลือกแทน
+	Measuring…	กำลังวัด…
+	Nothing was numbered: {reason}	ไม่ได้ใส่เลขให้ไฟล์ใดเลย: {reason}
+	Numbered copies are written; the original files are not changed.	บันทึกสำเนาที่ใส่เลขแล้ว ไฟล์ต้นฉบับไม่ถูกเปลี่ยนแปลง
+	Only text fields and check boxes with one export value can be copied into a grid	คัดลอกเป็นตารางได้เฉพาะช่องข้อความและช่องทำเครื่องหมายที่มีค่าส่งออกค่าเดียว
+	Save copies	บันทึกสำเนา
+	Select one field to copy it into a grid	เลือกช่องหนึ่งช่องเพื่อคัดลอกเป็นตาราง
+	Select the text it should mark first	เลือกข้อความที่จะทำเครื่องหมายก่อน
+	Show art, trim and bleed boxes	แสดงกรอบเนื้อหา กรอบตัดเจียน และกรอบตัดตก
+	Start number	เลขเริ่มต้น
+	Suffix	คำต่อท้าย
+	The first page is numbered {label}.	หน้าแรกได้เลข {label}
+	The name ending can't contain / \\ : * ? " < > |	คำต่อท้ายชื่อมีอักขระ / \\ : * ? " < > | ไม่ได้
+	The number of digits must be from 1 to 12.	จำนวนหลักต้องอยู่ระหว่าง 1 ถึง 12
+	The prefix and suffix can have at most 128 characters, and no # or >>.	คำนำหน้าและคำต่อท้ายยาวได้ไม่เกิน 128 อักขระ และใช้ # หรือ >> ไม่ได้
+	The start number must be at least 1.	เลขเริ่มต้นต้องเป็น 1 ขึ้นไป
+	couldn't number {name}: {e}	ใส่เลขให้ {name} ไม่ได้: {e}
+	the copy {name} would replace an original	สำเนา {name} จะทับไฟล์ต้นฉบับ
+	the file says {size}	ไฟล์ระบุขนาด {size}
+	the files come to more than {n} MB at {name}	ไฟล์รวมกันเกิน {n} MB ที่ {name}
+	the numbers run out at {name}	เลขหมดที่ {name}
+	two copies would be named {name}	สำเนาสองไฟล์จะได้ชื่อ {name} ซ้ำกัน
+	{name} already exists	มี {name} อยู่แล้ว
+	{name} has no pages	{name} ไม่มีหน้า
+	{name} is password-protected	{name} ป้องกันด้วยรหัสผ่าน
+	{name} is signed, and numbering it would break the signature	{name} มีลายเซ็น ถ้าใส่เลขจะทำให้ลายเซ็นใช้ไม่ได้
+# Strings upstream 0.23.2 added that had no Thai yet (AI-assisted, 2026-12-05; not separately native-reviewed).
+	Rulers	ไม้บรรทัด
+	Documents	เอกสาร
+	Files	ไฟล์
+	Keep editable	คงให้แก้ไขได้
+	Lock and save	ล็อกและบันทึก
+	Lock your signature into the page?	ล็อกลายเซ็นของคุณลงในหน้าหรือไม่
+	Opening {name}…	กำลังเปิด {name}…
+	Output folder	โฟลเดอร์ผลลัพธ์
+	Show form field reminder	แสดงการเตือนช่องแบบฟอร์ม
+	Ungroup	เลิกจัดกลุ่ม
+	couldn't open {name}: {e}	เปิด {name} ไม่ได้: {e}
+	couldn't read {name}: {e}	อ่าน {name} ไม่ได้: {e}
