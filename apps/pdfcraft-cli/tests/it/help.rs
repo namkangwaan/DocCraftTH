@@ -47,8 +47,9 @@ fn usage_lists_mcp_only_when_built_with_it() {
     assert_eq!(stdout.contains("pdfcraft-cli mcp") || stdout.contains("opdf-cli mcp"), cfg!(feature = "mcp"), "{stdout}");
     assert_eq!(stdout.contains("--compact"), cfg!(feature = "mcp"), "{stdout}");
     // The lines around it are still there.
-    assert!(stdout.contains("pdfcraft-cli run    --script steps.json"), "{stdout}");
-    assert!(stdout.contains("pdfcraft-cli ui     --control PORT"), "{stdout}");
+    for line in ["run    --script steps.json", "ui     --control PORT"] {
+        assert!(stdout.contains(&format!("pdfcraft-cli {line}")) || stdout.contains(&format!("opdf-cli {line}")), "{stdout}");
+    }
 }
 
 #[cfg(not(feature = "mcp"))]
