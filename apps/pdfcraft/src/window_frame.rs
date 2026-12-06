@@ -35,6 +35,7 @@ pub(super) fn guard(window: &std::sync::Arc<winit::window::Window>) -> Option<Bo
         let _ = winsafe::EnumThreadWindows(winsafe::GetCurrentThreadId(), |hwnd| {
             if hwnd.ptr() as isize == target {
                 strip(&hwnd);
+                fit_maximized(&hwnd);
             }
             true
         });
@@ -57,6 +58,27 @@ fn strip(hwnd: &HWND) {
         POINT::new(),
         SIZE::new(),
         co::SWP::FRAMECHANGED | co::SWP::NOMOVE | co::SWP::NOSIZE | co::SWP::NOZORDER | co::SWP::NOACTIVATE,
+    );
+}
+
+/// Keeps a maximized window inside its monitor's work area. Without `WS_CAPTION`, Windows
+/// maximizes the window over the whole monitor and the taskbar, taking it for a full-screen app,
+/// stays behind it; winit fits only the client area to the work area.
+fn fit_maximized(hwnd: &HWND) {
+    if !hwnd.IsZoomed() {
+        return;
+    }
+    let Ok(window) = hwnd.GetWindowRect() else { return };
+    let Ok(monitor) = hwnd.MonitorFromWindow(co::MONITOR::DEFAULTTONEAREST).GetMonitorInfo() else { return };
+    let work = monitor.rcWork;
+    if window == work {
+        return;
+    }
+    let _ = hwnd.SetWindowPos(
+        HwndPlace::None,
+        POINT { x: work.left, y: work.top },
+        SIZE { cx: work.right - work.left, cy: work.bottom - work.top },
+        co::SWP::NOZORDER | co::SWP::NOACTIVATE,
     );
 }
 
