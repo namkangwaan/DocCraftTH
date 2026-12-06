@@ -69,6 +69,7 @@ fn results(app: &mut PdfCraftApp, ctx: &egui::Context) {
     app.protect_pass(ctx);
     app.pdfa_pass(ctx);
     app.word_count_pass(ctx);
+    app.qr_scanner_pass(ctx);
     app.prompts_pass(ctx);
     app.attachment_description_pass(ctx);
     // Comments.

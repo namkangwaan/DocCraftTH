@@ -12,7 +12,7 @@ use craft::ui::display::Text;
 use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
 use craft::ui::runtime::env::Label;
 use pdfcraft_engine::DocId;
-use pdfcraft_engine::ocr::{EngineChoice, LANGUAGES, MergeStrategy, OcrGuard, OcrPage, OcrSettings, OutputMode};
+use pdfcraft_engine::ocr::{DeskewMode, Digits, EngineChoice, LANGUAGES, MergeStrategy, OcrError, OcrGuard, OcrPage, OcrSettings, OutputMode};
 
 use super::job_count::JobCount;
 // PLAN: assumed `crate::notices::{set_progress, end_progress, ProgressKey, ProgressNotice}` from pdf-chrome-w19 (free functions taking the app).
@@ -77,11 +77,17 @@ pub struct OcrDraft {
     pub pages: OcrPages,
     pub from: usize,
     pub to: usize,
-    pub language: String,
+    /// The language the user picked; `None` follows the interface language ([`Self::language`]).
+    pub language: Option<String>,
     /// "Downsample to" resolution.
     pub dpi: u32,
     /// Also recognize pages that already have text (pictures on them; their text isn't added again).
     pub text_pages: bool,
+    /// Whether recognized digits are kept as read or converted to Thai or Arabic numerals.
+    pub digits: Digits,
+    /// Also read pages whose own text is unusable (SRS FR-17): the user's tick, or the browsing
+    /// notice's for such a page. Used for one run only, so it never carries over to the next.
+    pub read_unusable_text: bool,
     /// Which engine reads the pages.
     pub engine: EngineChoice,
     /// How two engines' readings combine.
@@ -89,6 +95,9 @@ pub struct OcrDraft {
     /// Preprocessing flags, all off by default.
     pub auto_rotate: bool,
     pub deskew: bool,
+    /// Also turn the scan on the page in the document (one undo step) before reading, instead of
+    /// straightening only the image that is read.
+    pub deskew_in_document: bool,
     pub denoise: bool,
     pub binarize: bool,
     /// What Accept produces.
@@ -110,13 +119,16 @@ impl Default for OcrDraft {
             pages: OcrPages::All,
             from: 1,
             to: 1,
-            language: "en".into(),
+            language: None,
             dpi: 300,
             text_pages: false,
+            digits: Digits::AsRead,
+            read_unusable_text: false,
             engine: EngineChoice::default(),
             strategy: MergeStrategy::default(),
-            auto_rotate: false,
-            deskew: false,
+            auto_rotate: true,
+            deskew: true,
+            deskew_in_document: false,
             denoise: false,
             binarize: false,
             output_mode: OutputMode::default(),
@@ -129,15 +141,27 @@ impl Default for OcrDraft {
 }
 
 impl OcrDraft {
+    /// The document language: the user's pick, else the interface language when text recognition
+    /// reads it (Thai in a Thai interface), else English.
+    pub fn language(&self) -> &str {
+        self.language.as_deref().unwrap_or_else(|| {
+            let ui = crate::i18n::current().code();
+            LANGUAGES.iter().find(|l| l.0 == ui).map_or("en", |l| l.0)
+        })
+    }
+
     /// The recognition settings these choices make.
     pub fn settings(&self) -> OcrSettings {
         OcrSettings {
             dpi: self.dpi as f32,
-            language: self.language.clone(),
+            language: self.language().to_string(),
+            digits: self.digits,
+            read_unusable_text: self.read_unusable_text,
             engine: self.engine,
             strategy: self.strategy,
             auto_rotate: self.auto_rotate,
             deskew: self.deskew,
+            deskew_mode: if self.deskew_in_document { DeskewMode::Persistent } else { DeskewMode::Transient },
             denoise: self.denoise,
             binarize: self.binarize,
             output_mode: self.output_mode,
@@ -152,7 +176,7 @@ impl OcrDraft {
     /// defaults, like every other restored setting.
     pub fn apply_pref(&mut self, v: &serde_json::Value) {
         if let Some(l) = v["language"].as_str().filter(|l| LANGUAGES.iter().any(|x| x.0 == *l)) {
-            self.language = l.to_string();
+            self.language = Some(l.to_string());
         }
         if let Some(e) = v["engine"].as_str() {
             self.engine = EngineChoice::parse(e);
@@ -167,9 +191,13 @@ impl OcrDraft {
         if let Some(m) = v["output_mode"].as_str() {
             self.output_mode = OutputMode::parse(m);
         }
-        for (key, flag) in
-            [("auto_rotate", &mut self.auto_rotate), ("deskew", &mut self.deskew), ("denoise", &mut self.denoise), ("binarize", &mut self.binarize)]
-        {
+        for (key, flag) in [
+            ("auto_rotate", &mut self.auto_rotate),
+            ("deskew", &mut self.deskew),
+            ("deskew_in_document", &mut self.deskew_in_document),
+            ("denoise", &mut self.denoise),
+            ("binarize", &mut self.binarize),
+        ] {
             if let Some(on) = v[key].as_bool() {
                 *flag = on;
             }
@@ -189,12 +217,13 @@ impl OcrDraft {
     /// The preferences JSON for `persist`.
     pub fn to_pref(&self) -> serde_json::Value {
         serde_json::json!({
-            "language": self.language,
+            "language": self.language(),
             "engine": self.engine.name(),
             "strategy": strategy_id(self.strategy),
             "output_mode": self.output_mode.name(),
             "auto_rotate": self.auto_rotate,
             "deskew": self.deskew,
+            "deskew_in_document": self.deskew_in_document,
             "denoise": self.denoise,
             "binarize": self.binarize,
             "skip_text_files": self.skip_text_files,
@@ -206,6 +235,22 @@ impl OcrDraft {
 }
 
 /// The id a strategy is saved and chosen under.
+fn digits_id(digits: Digits) -> &'static str {
+    match digits {
+        Digits::AsRead => "as_read",
+        Digits::Thai => "thai",
+        Digits::Arabic => "arabic",
+    }
+}
+
+fn parse_digits(id: &str) -> Digits {
+    match id {
+        "thai" => Digits::Thai,
+        "arabic" => Digits::Arabic,
+        _ => Digits::AsRead,
+    }
+}
+
 fn strategy_id(strategy: MergeStrategy) -> &'static str {
     match strategy {
         MergeStrategy::PrimaryOnly => "primary",
@@ -236,10 +281,94 @@ struct ScanToRead {
 #[cfg(target_arch = "wasm32")]
 pub type WaitingFiles = (Vec<(String, Vec<u8>)>, OcrSettings);
 
+/// What to tell the user when `language` has no models installed, in the interface language
+/// (`None` when it has). The sentence for a named language is [`OcrError::NoLanguageModel`]'s own
+/// wording with `{language}` where it names the language: that is the catalogs' key.
+fn missing_models(language: &str) -> Option<String> {
+    // The web build downloads the models on first use (the dialog says so): English always, and
+    // Thai when `models/` holds its files. They are fetched together, so until the English models
+    // are loaded Thai is still on its way.
+    #[cfg(target_arch = "wasm32")]
+    let installed = language == "en"
+        || pdfcraft_engine::ocr::available_for(language)
+        || (language == "th" && pdfcraft_engine::ocr::engine_unavailable_reason(EngineChoice::Ocrs).is_some());
+    #[cfg(not(target_arch = "wasm32"))]
+    let installed = pdfcraft_engine::ocr::available_for(language);
+    if installed {
+        return None;
+    }
+    if language == "en" {
+        return Some(
+            tl!(
+                "Text recognition isn't installed: its model files are missing. Reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them."
+            )
+            .to_string(),
+        );
+    }
+    let name = LANGUAGES.iter().find(|l| l.0 == language).map_or(language, |l| l.1);
+    let key = OcrError::NoLanguageModel("{language}".into()).to_string();
+    Some(crate::i18n::fmt(crate::i18n::t(&key), &[("language", name)]))
+}
+
+/// The summary's note when pages were skipped because their own text can't be read (SRS FR-17):
+/// it names the dialog option that reads them, which is the user's confirmation.
+fn unreadable_note() -> String {
+    crate::i18n::fmt(
+        tl!("; some pages have unreadable text (turn on “{option}” to read them)"),
+        &[("option", tl!("Also recognize pages that already have text"))],
+    )
+}
+
+/// Pages skipped because their own text is unusable.
+fn unreadable_pages(pages: &[OcrPage]) -> usize {
+    pages.iter().filter(|p| p.unusable_text && p.skipped.is_some()).count()
+}
+
+/// Pages of `doc` that a run skipped because their own text is unusable, offered for
+/// recognition (SRS FR-17, N9, S-09): nothing reads them until the user confirms, and the run
+/// the confirmation starts reads only pages whose text is still unusable.
+#[derive(Clone, Debug, PartialEq)]
+pub struct UnreadableOffer {
+    pub doc: DocId,
+    /// Page indices (0-based), never empty.
+    pub pages: Vec<usize>,
+    /// The settings of the run that found them.
+    pub settings: OcrSettings,
+    /// The notice card that shows the offer, once it is posted.
+    pub card: Option<craft::ui::runtime::toast::ToastId>,
+}
+
+impl UnreadableOffer {
+    /// The offer for a finished run, if it skipped pages for unusable text.
+    fn from_run(doc: DocId, found: &[OcrPage], settings: &OcrSettings) -> Option<UnreadableOffer> {
+        let pages: Vec<usize> = found.iter().filter(|p| p.unusable_text && p.skipped.is_some()).map(|p| p.page).collect();
+        (!pages.is_empty()).then(|| UnreadableOffer { doc, pages, settings: settings.clone(), card: None })
+    }
+
+    /// The run the user confirms: these pages, reading over unusable text but still skipping a
+    /// page whose text is fine (should the pages have moved since), as one undoable step.
+    fn confirmed(&self) -> OcrSettings {
+        OcrSettings { skip_text_pages: true, read_unusable_text: true, ..self.settings.clone() }
+    }
+
+    fn message(&self) -> String {
+        if self.pages.len() == 1 {
+            tl!("1 page has unreadable text. Recognize text on it? Its text stays, and you can undo this in one step.").to_string()
+        } else {
+            crate::i18n::fmt(
+                tl!("{n} pages have unreadable text. Recognize text on just those pages? Their text stays, and you can undo this in one step."),
+                &[("n", &self.pages.len().to_string())],
+            )
+        }
+    }
+}
+
 pub struct OcrRun {
     pub doc: DocId,
     /// Pages done and total, and the cancel request the job reads between pages.
     pub count: Arc<JobCount>,
+    /// The run's settings, for the offer to read pages it skipped for unusable text.
+    pub settings: OcrSettings,
     /// What the document looked like when the job started: a result is applied only while it
     /// still does (the dialog closes on Go, so the user can edit, or redact, while this runs).
     pub guard: pdfcraft_engine::ocr::OcrGuard,
@@ -320,12 +449,15 @@ fn engine_unavailable_text(engine: EngineChoice) -> Option<String> {
 fn fields_from(d: &OcrDraft, count: usize) -> DialogFields {
     let mut f = DialogFields::new();
     f.set("pages", PageRangeOptions::field_value(&page_range_of(d, count)));
-    f.set("language", d.language.clone());
+    f.set("language", d.language().to_string());
     f.set("engine", d.engine.name().to_string());
     f.set("strategy", strategy_id(d.strategy).to_string());
     f.set("output_mode", d.output_mode.name().to_string());
     f.set("dpi", d.dpi.to_string());
     f.set("text_pages", d.text_pages);
+    f.set("digits", digits_id(d.digits).to_string());
+    f.set("read_unusable_text", d.read_unusable_text);
+    f.set("deskew_in_document", d.deskew_in_document);
     f.set("auto_rotate", d.auto_rotate);
     f.set("deskew", d.deskew);
     f.set("denoise", d.denoise);
@@ -354,7 +486,10 @@ fn draft_from(d: &mut OcrDraft, fields: &DialogFields, count: usize) {
         }
     }
     if let Some(l) = fields.text("language").filter(|l| LANGUAGES.iter().any(|x| x.0 == *l)) {
-        d.language = l.to_string();
+        d.language = Some(l.to_string());
+    }
+    if let Some(digits) = fields.text("digits") {
+        d.digits = parse_digits(digits);
     }
     if let Some(e) = fields.text("engine") {
         d.engine = EngineChoice::parse(e);
@@ -370,6 +505,8 @@ fn draft_from(d: &mut OcrDraft, fields: &DialogFields, count: usize) {
     }
     for (key, flag) in [
         ("text_pages", &mut d.text_pages),
+        ("read_unusable_text", &mut d.read_unusable_text),
+        ("deskew_in_document", &mut d.deskew_in_document),
         ("auto_rotate", &mut d.auto_rotate),
         ("deskew", &mut d.deskew),
         ("denoise", &mut d.denoise),
@@ -392,7 +529,8 @@ fn draft_from(d: &mut OcrDraft, fields: &DialogFields, count: usize) {
 /// engine notice under them and OK off while the chosen engine cannot run.
 fn recognize_dialog(fields: &mut DialogFields, count: usize, current: usize) -> ParamDialog<'_> {
     let engine = EngineChoice::parse(fields.text("engine").unwrap_or_default());
-    let reason = engine_unavailable_text(engine);
+    let language = fields.text("language").unwrap_or("en").to_string();
+    let reason = engine_unavailable_text(engine).or_else(|| missing_models(&language));
 
     let languages = LANGUAGES.iter().map(|(code, name)| ((*code).to_string(), tl!(*name).into())).collect();
     let engine_names = |choice: EngineChoice| match choice {
@@ -440,6 +578,17 @@ fn recognize_dialog(fields: &mut DialogFields, count: usize, current: usize) -> 
         PageRangeOptions::param("pages", tl!("Pages"), count, current, PageRangeChoices::CurrentFromTo),
         Param::section(tl!("Settings")),
         Param::new("language", tl!("Document language"), ParamKind::choice(languages, None)),
+        Param::new(
+            "digits",
+            tl!("Digits"),
+            ParamKind::choice(
+                [(Digits::AsRead, tl!("As recognized")), (Digits::Thai, tl!("Thai digits")), (Digits::Arabic, tl!("Arabic digits"))]
+                    .iter()
+                    .map(|(d, name)| (digits_id(*d).to_string(), (*name).into()))
+                    .collect(),
+                None,
+            ),
+        ),
         engine_row,
         Param::new(
             "strategy",
@@ -457,8 +606,14 @@ fn recognize_dialog(fields: &mut DialogFields, count: usize, current: usize) -> 
             tl!("Also recognize pages that already have text"),
             Some(tl!("Pictures on those pages are recognized too; words already in the page's text are not added again")),
         ),
+        flag("read_unusable_text", tl!("Also recognize pages whose text is unusable"), None),
         flag("auto_rotate", tl!("Straighten pages scanned sideways or upside down"), None),
         flag("deskew", tl!("Straighten skewed text lines"), None),
+        flag(
+            "deskew_in_document",
+            tl!("Also straighten the page in the document"),
+            Some(tl!("Turns the scan on the page in one undo step before it is read, instead of straightening only the image that is read")),
+        ),
         flag("denoise", tl!("Remove scan speckle"), None),
         flag("binarize", tl!("Black and white (binarize)"), None),
         Param::section(tl!("Skip")),
@@ -596,6 +751,11 @@ impl PdfCraftApp {
             OcrPages::Range => (d.from.saturating_sub(1)..d.to).collect(),
         };
         let settings = d.settings();
+        if let Some(why) = missing_models(&settings.language) {
+            return Err(why);
+        }
+        // Reading over unusable text is confirmed for one run only (SRS N9).
+        self.ocr_draft.read_unusable_text = false;
         self.start_ocr_pages(ctx, id, &pages, settings, false);
         Ok(())
     }
@@ -702,6 +862,20 @@ impl PdfCraftApp {
         } else {
             None
         };
+        // A new run replaces an offer still showing.
+        self.drop_unreadable_offer(ctx);
+        // Persistent deskew turns the scans in the document first (one undo step); the job, and the
+        // guard that says the document has not changed since it started, come after.
+        if settings.deskew
+            && settings.deskew_mode == DeskewMode::Persistent
+            && settings.output_mode == OutputMode::Searchable
+            && let Err(e) = self.session.straighten_scans(id, pages, &settings)
+        {
+            if !automatic {
+                self.notify(e.to_string());
+            }
+            return;
+        }
         let Some(job) = self.session.ocr_job(id, pages, settings.clone()) else { return };
         let guard = job.guard.clone();
         let editable = settings.output_mode == OutputMode::EditableText;
@@ -710,7 +884,7 @@ impl PdfCraftApp {
         #[cfg(target_arch = "wasm32")]
         {
             let web = Some(crate::ocr_web::Pages::new(job.steps()));
-            self.ocr_run = Some(OcrRun { doc: id, count, guard, automatic: auto, editable, web, web_result: None });
+            self.ocr_run = Some(OcrRun { doc: id, count, settings, guard, automatic: auto, editable, web, web_result: None });
             self.poll_ocr(ctx);
         }
         #[cfg(not(target_arch = "wasm32"))]
@@ -732,6 +906,7 @@ impl PdfCraftApp {
         auto: Option<AutoOcr>,
         editable: bool,
     ) {
+        let run_settings = settings.clone();
         let reading = count.clone();
         let wake = self.wake.clone();
         // A failure is written on the worker thread: in the UI's language.
@@ -748,7 +923,7 @@ impl PdfCraftApp {
                 })
             })
         });
-        self.ocr_run = Some(OcrRun { doc: id, count, guard, automatic: auto, editable });
+        self.ocr_run = Some(OcrRun { doc: id, count, settings: run_settings, guard, automatic: auto, editable });
         self.poll_ocr(ctx);
     }
 
@@ -922,6 +1097,43 @@ impl PdfCraftApp {
     }
 
     /// Stop a running recognition (the pages read so far are kept).
+    /// Shows `offer` (when there is one) as a notice whose action reads the pages (SRS FR-17).
+    fn offer_unreadable_pages(&mut self, ctx: &egui::Context, offer: Option<UnreadableOffer>) {
+        let Some(mut offer) = offer else { return };
+        let posted = craft::ui::notices::PostedNotice::new(tl!("Unreadable text").to_owned())
+            .message(offer.message())
+            .action(tl!("Recognize these pages").to_owned());
+        offer.card = self.notices.post(ctx, &posted, &[]);
+        self.ocr_offer = Some(offer);
+    }
+
+    /// Forgets the offer, taking its card down.
+    pub(crate) fn drop_unreadable_offer(&mut self, ctx: &egui::Context) {
+        if let Some(card) = self.ocr_offer.take().and_then(|o| o.card) {
+            self.notices.remove(ctx, card);
+        }
+    }
+
+    /// The offer's card ended: its action reads the pages (see [`UnreadableOffer::confirmed`]), any other end
+    /// is "Not now".
+    pub(crate) fn unreadable_offer_ended(&mut self, ctx: &egui::Context, card: craft::ui::runtime::toast::ToastId, accepted: bool) {
+        if self.ocr_offer.as_ref().and_then(|o| o.card) != Some(card) {
+            return;
+        }
+        let Some(offer) = self.ocr_offer.take() else { return };
+        if !accepted || offer.pages.is_empty() {
+            return;
+        }
+        if let Some(why) = self.session.get(offer.doc).and_then(|d| d.read_only_reason.clone()) {
+            self.notify(why);
+            return;
+        }
+        if self.session.get(offer.doc).is_some() && self.ocr_run.is_none() {
+            let settings = offer.confirmed();
+            self.start_ocr_pages(ctx, offer.doc, &offer.pages, settings, false);
+        }
+    }
+
     pub(crate) fn cancel_ocr(&mut self) {
         if let Some(run) = &self.ocr_run {
             run.count.cancel();
@@ -1022,7 +1234,7 @@ impl PdfCraftApp {
     /// has delivered it.
     fn poll_ocr_run(&mut self, ctx: &egui::Context) {
         let Some(run) = self.ocr_run.as_ref() else { return };
-        let (doc, count, auto, guard, editable) = (run.doc, run.count.clone(), run.automatic, run.guard.clone(), run.editable);
+        let (doc, count, settings, auto, guard) = (run.doc, run.count.clone(), run.settings.clone(), run.automatic, run.guard.clone());
         let automatic = auto.is_some();
         // The result of a run Edit started waits while Read mode or a dialog is up: nothing may change
         // the document beneath them, and the run may have been started before they appeared. It stays
@@ -1048,7 +1260,7 @@ impl PdfCraftApp {
             notices::end_progress(self, ProgressKey::Ocr);
         }
         self.ocr_run = None;
-        self.land_ocr(ctx, doc, guard, auto, editable, result);
+        self.land_ocr(ctx, doc, &settings, guard, auto, result);
     }
 
     /// Applies a finished run's `result` to document `doc`: dropped for an automatic run whose
@@ -1058,12 +1270,13 @@ impl PdfCraftApp {
         &mut self,
         ctx: &egui::Context,
         doc: DocId,
+        settings: &OcrSettings,
         guard: OcrGuard,
         auto: Option<AutoOcr>,
-        editable: bool,
         result: Result<Vec<OcrPage>, String>,
     ) {
         let automatic = auto.is_some();
+        let editable = settings.output_mode == OutputMode::EditableText;
         // The result is for the bytes the run started from. If the document has changed since (a
         // page deleted or moved, say) its page index may now name another page: drop it, and let
         // the page in view be judged again.
@@ -1092,7 +1305,8 @@ impl PdfCraftApp {
             return;
         }
         let read = found.iter().filter(|p| p.skipped.is_none()).count();
-        let skipped = found.len() - read;
+        let unreadable = unreadable_pages(&found);
+        let skipped = found.len().saturating_sub(read).saturating_sub(unreadable);
         // The guard refuses a result that no longer fits its document (the user edited, or
         // redacted, while the worker was out); its reason says so.
         match self.session.apply_ocr_checked(doc, &found, &guard) {
@@ -1120,6 +1334,9 @@ impl PdfCraftApp {
                         crate::i18n::fmt(tl!("; {n} pages already had text"), &[("n", &skipped.to_string())])
                     });
                 }
+                if unreadable > 0 {
+                    msg.push_str(&unreadable_note());
+                }
                 // The pages' own notes (the editable output's unrenderable-character warning,
                 // for one) are part of the result: said here, not dropped.
                 for note in found.iter().flat_map(|p| p.notes.iter()) {
@@ -1127,6 +1344,9 @@ impl PdfCraftApp {
                     msg.push_str(note);
                 }
                 self.notify(msg);
+                // SRS FR-17: suggest reading the pages with unreadable text; only the user's
+                // confirmation starts it.
+                self.offer_unreadable_pages(ctx, UnreadableOffer::from_run(doc, &found, settings));
             }
             Err(e) => self.notify_error(ocr_notice_message(&e)),
         }
@@ -1307,6 +1527,7 @@ mod tests {
         OcrRun {
             doc,
             count: Arc::default(),
+            settings: OcrSettings::default(),
             guard: app.session.ocr_guard(doc).unwrap(),
             automatic: automatic.then_some(AutoOcr { page: 0, generation }),
             editable,
@@ -1636,7 +1857,7 @@ mod tests {
         app.session.apply(id, pdfcraft_engine::Edit::RotatePages { pages: vec![0], degrees: 90 }).expect("an edit while the worker runs");
         let after_edit = app.session.get(id).and_then(|d| d.can_undo().map(str::to_owned));
         let page = one_word_page(Some(95.0), Vec::new());
-        app.land_ocr(&egui::Context::default(), id, guard, None, false, Ok(vec![page]));
+        app.land_ocr(&egui::Context::default(), id, &OcrSettings::default(), guard, None, Ok(vec![page]));
         let toast = posted(&mut app);
         assert!(toast.contains("changed since recognition started"), "{toast}");
         assert_eq!(
@@ -1656,7 +1877,7 @@ mod tests {
         let note = "3 characters had no font that could show them and appear as ? in the output";
         let page = one_word_page(Some(95.0), vec![note.into()]);
         let guard = app.session.ocr_guard(id).unwrap();
-        app.land_ocr(&egui::Context::default(), id, guard, None, false, Ok(vec![page]));
+        app.land_ocr(&egui::Context::default(), id, &OcrSettings::default(), guard, None, Ok(vec![page]));
         let toast = posted(&mut app);
         assert!(toast.contains(note), "{toast}");
     }
@@ -1672,7 +1893,14 @@ mod tests {
         let page = one_word_page(Some(95.0), Vec::new());
         let guard = app.session.ocr_guard(id).unwrap();
         app.ocr_draft.output_mode = pdfcraft_engine::ocr::OutputMode::EditableText;
-        app.land_ocr(&egui::Context::default(), id, guard, None, true, Ok(vec![page]));
+        app.land_ocr(
+            &egui::Context::default(),
+            id,
+            &OcrSettings { output_mode: OutputMode::EditableText, ..Default::default() },
+            guard,
+            None,
+            Ok(vec![page]),
+        );
         assert_eq!(app.session.get(id).unwrap().can_undo(), None, "no invisible layer was written");
         assert!(app.ocr_verify.open, "the review opens, to accept as an editable document");
         assert_eq!(app.ocr_verify.phase, crate::workflows::ocr_verify::Phase::ReviewReady);
