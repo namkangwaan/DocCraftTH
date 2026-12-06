@@ -1,6 +1,6 @@
-//! dthframe-cli — headless DTHFrame (TH Document Craft).
+//! opdf-cli — headless oPDF (TH Document Craft).
 //!
-//! Usage: `dthframe-cli --help`, which prints `USAGE` below.
+//! Usage: `opdf-cli --help`, which prints `USAGE` below.
 //!
 //! `run` and `mcp` drive the same tool table (`pdfcraft-automation`). In `run`, values parse as
 //! JSON when they can (`pages=[1,3]`, `degrees=90`) and are strings otherwise. A script runs its
@@ -35,7 +35,7 @@ use pdfcraft_render::{PageRenderer, RenderConfig, RenderRequest, RequestKind, in
 macro_rules! mcp_usage {
     () => {
         "\
-dthframe-cli mcp    [--root DIR] [--compact] [--automation-read-root DIR] [--automation-write-root DIR]
+opdf-cli mcp    [--root DIR] [--compact] [--automation-read-root DIR] [--automation-write-root DIR]
                                                            MCP server on stdin/stdout (opt-in)
                                                            --compact lists a core set of tools plus tool_search and tool_call
                                                            --automation-read-root / --automation-write-root confine the files the
@@ -70,31 +70,31 @@ use ui::ui;
 /// The full usage, printed by `--help` (also after a command, e.g. `render --help`).
 const USAGE: &str = concat!(
     "\
-dthframe-cli info   <file.pdf> [--password PW]            document summary as JSON
+opdf-cli info   <file.pdf> [--password PW]            document summary as JSON
                                                           (includes any declared PDF/A or PDF/UA level)
-dthframe-cli render <file.pdf> --page N [--dpi 96] --out x.png   (.png, .jpg, .tif or .pam)
-dthframe-cli text   <file.pdf> [--page N]                  extracted text (pages separated by form feeds)
-dthframe-cli edit   <in.pdf> --out out.pdf [--rotate 1,3:90] [--delete 2,4] [--move 5:1]
+opdf-cli render <file.pdf> --page N [--dpi 96] --out x.png   (.png, .jpg, .tif or .pam)
+opdf-cli text   <file.pdf> [--page N]                  extracted text (pages separated by form feeds)
+opdf-cli edit   <in.pdf> --out out.pdf [--rotate 1,3:90] [--delete 2,4] [--move 5:1]
                       [--insert-blank 1] [--title T] [--author A] [--full]
                       (options run in order; page numbers refer to the document after the earlier options)
-dthframe-cli combine <a.pdf> <b.pdf> … --out combined.pdf
-dthframe-cli extract <in.pdf> --pages 1,3,5-8 --out out.pdf    (pages and ranges, in the order given)
-dthframe-cli split   <in.pdf> (--every N | --before 3,7) [--out-dir DIR]
-dthframe-cli check  <files or dirs…> [--timeout 20] [--dpi 36] [--json out.json]
-dthframe-cli audit  <file.pdf> [--password PW]            find faux redactions (fails when found)
-dthframe-cli batch <files or dirs...> --steps convert,ocr,optimize --out-dir DIR
+opdf-cli combine <a.pdf> <b.pdf> … --out combined.pdf
+opdf-cli extract <in.pdf> --pages 1,3,5-8 --out out.pdf    (pages and ranges, in the order given)
+opdf-cli split   <in.pdf> (--every N | --before 3,7) [--out-dir DIR]
+opdf-cli check  <files or dirs…> [--timeout 20] [--dpi 36] [--json out.json]
+opdf-cli audit  <file.pdf> [--password PW]            find faux redactions (fails when found)
+opdf-cli batch <files or dirs...> --steps convert,ocr,optimize --out-dir DIR
                       [--recursive] [--root DIR] [--stop-on-error]
                       [--ppi 150] [--quality 60] [--dpi 300] [--language en] [--ocr-all-pages] [--log FILE] [--dry-run]
                       [--digits as_read|thai|arabic]
                       [--ocr-unusable-text]   also read pages whose own text is unusable (unusable_text_pages)
-dthframe-cli tools                                       automation tools and their JSON Schemas
-dthframe-cli run    <tool> [key=value …] [--root DIR] [--out image.png]
-dthframe-cli run    --script steps.json [--root DIR] [--report]
+opdf-cli tools                                       automation tools and their JSON Schemas
+opdf-cli run    <tool> [key=value …] [--root DIR] [--out image.png]
+opdf-cli run    --script steps.json [--root DIR] [--report]
                       [{\"tool\": \"doc_open\", \"args\": {…}}, …]; --report prints one JSON document for the run
 ",
     mcp_usage!(),
     "\
-dthframe-cli ui     --control PORT (--control-token-file FILE | --control-token TOKEN) <method> [key=value …] [--out shot.png]
+opdf-cli ui     --control PORT (--control-token-file FILE | --control-token TOKEN) <method> [key=value …] [--out shot.png]
                                                            drive a running app started with --control PORT
 Source: https://github.com/storytold/pdfcraft"
 );
@@ -198,8 +198,8 @@ fn stdout_line(line: std::fmt::Arguments<'_>) -> Result<(), CliError> {
 }
 
 fn version() -> Result<(), CliError> {
-    stdout_line(format_args!("dthframe-cli {}", pdfcraft_engine::build_info::version()))?;
-    stdout_line(format_args!("DTHFrame (TH Document Craft) — Forked from PdfCraft by the ArtCraft team"))?;
+    stdout_line(format_args!("opdf-cli {}", pdfcraft_engine::build_info::version()))?;
+    stdout_line(format_args!("oPDF (TH Document Craft) — Forked from PdfCraft by the ArtCraft team"))?;
     stdout_line(format_args!("Source:  {}", pdfcraft_engine::links::GITHUB))?;
     Ok(())
 }

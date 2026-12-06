@@ -451,7 +451,7 @@ fn settings_a_file_makes_up_are_not_listed() {
     }
 }
 
-/// DTHFrame fork: the recorded settings keep the Thai page-number style, continued numbering and a
+/// oPDF fork: the recorded settings keep the Thai page-number style, continued numbering and a
 /// Thai face, so Update fills the dialog with what was applied; settings written before these
 /// entries existed read back as decimal, not continued.
 #[test]

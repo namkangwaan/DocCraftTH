@@ -71,11 +71,11 @@ fn main() {
     let mut res = winresource::WindowsResource::new();
     res.set_icon(build_channel::windows_icon_path(nightly))
         .set_manifest(windows_manifest::WINDOWS_MANIFEST)
-        .set("ProductName", if nightly { "DTHFrame Nightly" } else { "DTHFrame" })
-        .set("FileDescription", if nightly { "DTHFrame Nightly PDF workbench" } else { "DTHFrame (TH Document Craft) PDF workbench" })
-        .set("LegalCopyright", "Copyright (c) the PdfCraft contributors and DTHFrame contributors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "dthframe.exe")
-        .set("InternalName", "dthframe");
+        .set("ProductName", if nightly { "oPDF Nightly" } else { "oPDF" })
+        .set("FileDescription", if nightly { "oPDF Nightly PDF workbench" } else { "oPDF (TH Document Craft) PDF workbench" })
+        .set("LegalCopyright", "Copyright (c) the PdfCraft contributors and oPDF contributors. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "opdf.exe")
+        .set("InternalName", "opdf");
     if nightly {
         // The Launcher verifies the PE ProductVersion against the exact feed identity, not FileVersion.
         res.set("ProductVersion", &built_version);

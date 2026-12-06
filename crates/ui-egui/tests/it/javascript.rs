@@ -359,7 +359,7 @@ fn native_script_prompts_show_an_app_owned_caption() {
         wait_for(&mut h, body);
         assert!(h.query_by_role_and_label(egui::accesskit::Role::Dialog, "This document's script is asking").is_some(), "{script}");
         assert_eq!(
-            h.query_by_label("This request comes from the document, not DTHFrame. Only enter a password if you trust this document.").is_some(),
+            h.query_by_label("This request comes from the document, not oPDF. Only enter a password if you trust this document.").is_some(),
             script.contains("bPassword:true"),
             "{script}"
         );
@@ -396,8 +396,8 @@ fn native_script_prompt_uses_the_german_catalog_when_available() {
     // The warning in the catalog's words, which translators may reword, and never the English.
     let warning = "This request comes from the document, not PdfCraft. Only enter a password if you trust this document.";
     assert_ne!(tr(german, warning), warning, "the German catalog translates the password warning");
-    // DTHFrame fork: the interface shows its own name where the wording says PdfCraft.
-    assert!(h.query_by_label(&tr(german, warning).replace("PdfCraft", "DTHFrame")).is_some());
+    // oPDF fork: the interface shows its own name where the wording says PdfCraft.
+    assert!(h.query_by_label(&tr(german, warning).replace("PdfCraft", "oPDF")).is_some());
 }
 
 #[test]

@@ -170,7 +170,7 @@ const START_SHARE: f32 = 0.2;
 /// Share of the rest the page area takes beside the end dock.
 const PAGE_SHARE: f32 = 0.8;
 
-/// The Tools pane's default width: 284 points at every window width (DTHFrame fork: room for tool labels and the
+/// The Tools pane's default width: 284 points at every window width (oPDF fork: room for tool labels and the
 /// framework's Format text row).
 pub(crate) const TOOLS_WIDTH: f32 = 284.0;
 /// How far past the Tools pane the floating toolbar starts. Production's quick bar stood 14 points into a narrow margin

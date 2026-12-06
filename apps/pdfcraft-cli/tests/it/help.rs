@@ -21,7 +21,7 @@ fn help_flags_print_full_usage_to_stdout() {
         let stdout = text(&out.stdout);
         // Per-command options, not just the command list.
         assert!(
-            stdout.contains("pdfcraft-cli render <file.pdf> --page N") || stdout.contains("dthframe-cli render <file.pdf> --page N"),
+            stdout.contains("pdfcraft-cli render <file.pdf> --page N") || stdout.contains("opdf-cli render <file.pdf> --page N"),
             "{args:?}: {stdout}"
         );
         assert!(stdout.contains("--every N"), "{args:?}: {stdout}");
@@ -35,8 +35,7 @@ fn no_command_fails_with_usage_on_stderr() {
     assert!(!out.status.success());
     assert!(out.stdout.is_empty());
     assert!(
-        text(&out.stderr).contains("pdfcraft-cli render <file.pdf> --page N")
-            || text(&out.stderr).contains("dthframe-cli render <file.pdf> --page N")
+        text(&out.stderr).contains("pdfcraft-cli render <file.pdf> --page N") || text(&out.stderr).contains("opdf-cli render <file.pdf> --page N")
     );
 }
 
@@ -45,11 +44,12 @@ fn no_command_fails_with_usage_on_stderr() {
 fn usage_lists_mcp_only_when_built_with_it() {
     let out = run(&["--help"]);
     let stdout = text(&out.stdout);
-    assert_eq!(stdout.contains("pdfcraft-cli mcp") || stdout.contains("dthframe-cli mcp"), cfg!(feature = "mcp"), "{stdout}");
+    assert_eq!(stdout.contains("pdfcraft-cli mcp") || stdout.contains("opdf-cli mcp"), cfg!(feature = "mcp"), "{stdout}");
     assert_eq!(stdout.contains("--compact"), cfg!(feature = "mcp"), "{stdout}");
     // The lines around it are still there.
-    assert!(stdout.contains("pdfcraft-cli run    --script steps.json"), "{stdout}");
-    assert!(stdout.contains("pdfcraft-cli ui     --control PORT"), "{stdout}");
+    for line in ["run    --script steps.json", "ui     --control PORT"] {
+        assert!(stdout.contains(&format!("pdfcraft-cli {line}")) || stdout.contains(&format!("opdf-cli {line}")), "{stdout}");
+    }
 }
 
 #[cfg(not(feature = "mcp"))]
@@ -67,5 +67,5 @@ fn unknown_command_names_it_and_points_to_help() {
     assert!(!out.status.success());
     let stderr = text(&out.stderr);
     assert!(stderr.contains("unknown command 'frobnicate'"), "{stderr}");
-    assert!(stderr.contains("pdfcraft-cli --help") || stderr.contains("dthframe-cli --help"), "{stderr}");
+    assert!(stderr.contains("pdfcraft-cli --help") || stderr.contains("opdf-cli --help"), "{stderr}");
 }

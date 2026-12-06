@@ -86,7 +86,7 @@ fn app_id() -> &'static str {
 }
 
 fn app_title() -> &'static str {
-    if is_nightly() { "DTHFrame Nightly" } else { "DTHFrame" }
+    if is_nightly() { "oPDF Nightly" } else { "oPDF" }
 }
 
 fn app_icon_png() -> &'static [u8] {
@@ -98,7 +98,7 @@ fn built_version() -> &'static str {
 }
 
 fn nightly_version_line() -> String {
-    format!("DTHFrame {} (nightly-v1)", built_version())
+    format!("oPDF {} (nightly-v1)", built_version())
 }
 
 fn initialize_nightly_process_identity() -> Result<(), String> {
@@ -120,7 +120,7 @@ fn report_launch_profile_error(error: &str) {
             return;
         }
         let _ = rfd::MessageDialog::new()
-            .set_title("DTHFrame Nightly")
+            .set_title("oPDF Nightly")
             .set_description(error)
             .set_level(rfd::MessageLevel::Error)
             .set_buttons(rfd::MessageButtons::Ok)
@@ -158,17 +158,17 @@ fn prepare_launch() -> Option<Vec<std::ffi::OsString>> {
 }
 
 /// What `-h` / `--help` prints (#4076): a hint, not the full option list (that is this file's
-/// doc comment and the README). Scripts want `dthframe-cli`, which never opens a window.
+/// doc comment and the README). Scripts want `opdf-cli`, which never opens a window.
 const USAGE: &str = "\
-Usage: dthframe [options] [files…]
+Usage: opdf [options] [files…]
 
-Opens the files in the DTHFrame (TH Document Craft) desktop app.
+Opens the files in the oPDF (TH Document Craft) desktop app.
 
 Options:
   --two-paged                 open command-line PDFs in noncontinuous two-page view
-  --new-window                open a window of its own instead of passing the files to a running DTHFrame
+  --new-window                open a window of its own instead of passing the files to a running oPDF
   --create-images [images…]   put the images in one PDF and ask for the page DPI
-  --combine files…            add the files to the Combine files tab, of a running DTHFrame if there is one
+  --combine files…            add the files to the Combine files tab, of a running oPDF if there is one
   --control <PORT>            enable the UI control channel on 127.0.0.1:<PORT> (0: a free port)
   --control-token-file <FILE> the control channel's token, from FILE (or --control-token <TOKEN>)
   --page N, --zoom 150, --layout continuous, --theme dark, …
@@ -176,7 +176,7 @@ Options:
   -h, --help                  print this and exit
   --version                   print the version and exit
 
-To inspect, convert or edit PDFs from a script, use dthframe-cli (dthframe-cli --help).";
+To inspect, convert or edit PDFs from a script, use opdf-cli (opdf-cli --help).";
 
 /// Print `text` for `--help` and `--version`. `println!` would panic on a full or closed
 /// standard output; this exits normally instead.
@@ -292,12 +292,12 @@ fn main() -> eframe::Result {
             log::error!("{report}");
         } else {
             // `eprintln!` panics on a broken stderr pipe, and a panic inside the panic hook aborts.
-            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("dthframe: {report}\n"));
+            let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("opdf: {report}\n"));
         }
     }));
     let mut startup = startup::Arguments::parse_for_profile(raw_args.into_iter().map(|a| a.to_string_lossy().into_owned()), is_nightly());
     if startup.version {
-        return print_and_exit(&format!("dthframe {}", pdfcraft_engine::build_info::version()));
+        return print_and_exit(&format!("opdf {}", pdfcraft_engine::build_info::version()));
     }
     if startup.help {
         return print_and_exit(USAGE);
@@ -481,7 +481,7 @@ fn control_options(port: Option<String>, token: Option<String>, token_file: Opti
         ));
     }
     let token = options.server_token().map_err(|e| e.to_string())?;
-    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("dthframe: {}\n", options.token_notice(&token)));
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("opdf: {}\n", options.token_notice(&token)));
     Ok(Some((port, token)))
 }
 
@@ -1076,10 +1076,10 @@ mod nightly_bootstrap_tests {
     fn stable_defaults_and_nightly_version_line() {
         assert!(!is_nightly());
         assert_eq!(app_id(), APP_ID);
-        assert_eq!(app_title(), "DTHFrame");
+        assert_eq!(app_title(), "oPDF");
         assert_eq!(app_icon_png(), APP_ICON_PNG);
         assert!(!built_version().is_empty());
-        assert_eq!(nightly_version_line(), format!("DTHFrame {} (nightly-v1)", built_version()));
+        assert_eq!(nightly_version_line(), format!("oPDF {} (nightly-v1)", built_version()));
         assert!(initialize_nightly_process_identity().is_ok());
     }
 

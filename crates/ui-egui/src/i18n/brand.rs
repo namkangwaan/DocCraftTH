@@ -1,7 +1,7 @@
-//! DTHFrame fork: the product name the interface shows.
+//! oPDF fork: the product name the interface shows.
 //!
 //! The upstream wording names the app "PdfCraft", in English keys and in every catalog. The fork
-//! shows "DTHFrame" instead, at display time, so the English keys stay upstream's (catalog rows keep
+//! shows "oPDF" instead, at display time, so the English keys stay upstream's (catalog rows keep
 //! matching, and upstream syncs merge without touching each sentence). Code identifiers, file
 //! markers, folders and the attribution text that does not go through [`super::t`] are unchanged.
 
@@ -11,7 +11,7 @@ use std::sync::{Mutex, OnceLock};
 /// The upstream product name, as the wording spells it.
 const UPSTREAM: &str = "PdfCraft";
 /// The name this fork shows.
-const SHOWN: &str = "DTHFrame";
+const SHOWN: &str = "oPDF";
 
 /// `s` with the upstream product name replaced by the fork's; `s` itself when it has none.
 ///
@@ -37,8 +37,8 @@ mod tests {
 
     #[test]
     fn the_upstream_name_shows_as_the_fork_name() {
-        assert_eq!(shown("Check for updates when PdfCraft starts"), "Check for updates when DTHFrame starts");
-        assert_eq!(shown("PdfCraft's checks found no problems"), "DTHFrame's checks found no problems");
+        assert_eq!(shown("Check for updates when PdfCraft starts"), "Check for updates when oPDF starts");
+        assert_eq!(shown("PdfCraft's checks found no problems"), "oPDF's checks found no problems");
         // Made once: the same wording comes back as the same string.
         assert!(std::ptr::eq(shown("PdfCraft can't read it"), shown("PdfCraft can't read it")));
     }

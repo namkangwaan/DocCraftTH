@@ -21,7 +21,7 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
 
 #[test]
 fn home_community_card_closes_for_this_run() {
-    // DTHFrame fork: the card starts closed; opened here, it still closes.
+    // oPDF fork: the card starts closed; opened here, it still closes.
     let mut h = harness(|app| app.community_card_closed = false);
     let card = h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community");
     let close = card.get_by_label("Close");
@@ -33,7 +33,7 @@ fn home_community_card_closes_for_this_run() {
     assert!(h.state().community_card_closed);
     assert!(h.query_by_label("Join the ArtCraft community").is_none());
     assert!(h.query_by_label("Join our Discord").is_none());
-    // DTHFrame fork: a fresh app doesn't show the card.
+    // oPDF fork: a fresh app doesn't show the card.
     assert!(crate::control::new_app().community_card_closed);
     let fresh = harness(|_| {});
     assert!(fresh.query_by_label("Join the ArtCraft community").is_none());

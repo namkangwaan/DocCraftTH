@@ -471,10 +471,10 @@ pub const COMMANDS: &[CommandSpec] = &[
     // Chrome / link-row only (not Help menu bar) — same as origin/main.
     c("help.discord", "Join the ArtCraft Discord", None, None, Nothing, "messages-square"),
     c("help.app_page", "PdfCraft web page", None, None, Nothing, "globe"),
-    c("help.github", "DTHFrame on GitHub", HELP, None, Nothing, "code-xml"),
+    c("help.github", "oPDF on GitHub", HELP, None, Nothing, "code-xml"),
     c("help.website", "ArtCraft website", None, None, Nothing, "open"),
     c("help.check_updates", "Check for updates…", None, None, Nothing, "cloud"),
-    c("help.about", "About DTHFrame", HELP, None, Nothing, "info"),
+    c("help.about", "About oPDF", HELP, None, Nothing, "info"),
 ];
 
 pub fn command(id: &str) -> Option<&'static CommandSpec> {

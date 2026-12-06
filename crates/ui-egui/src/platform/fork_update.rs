@@ -1,9 +1,9 @@
 //! DocCraftTH fork: Download in the update dialogs gets the new release's Windows installer itself.
 //!
-//! DTHFrame ships unsigned, so craft-update never installs an update on Windows: it offers
+//! oPDF ships unsigned, so craft-update never installs an update on Windows: it offers
 //! Download, which opens the release's page. On Windows this module turns that into the link of
 //! the release's own x64 MSI, so the browser downloads the right file and the user runs it.
-//! Fork releases name it `dthframe-<version>-windows-x64.msi`, with the tag's `+dth.N` packaged
+//! Fork releases name it `opdf-<version>-windows-x64.msi` (`dthframe-` up to 0.23.2), with the tag's `+dth.N` packaged
 //! as a fourth number (`0.23.2+dth.1` → `0.23.2.1`, `packaging/windows/package.ps1`). craft-update
 //! picks assets by its own `pdfcraft` stem and never links one, so the fork picks it here.
 //! The link must pass craft-update's own check: it is this release's download in the fork's
@@ -28,14 +28,23 @@ fn asset_versions(release: &Release) -> Vec<String> {
     out
 }
 
-/// The release's Windows x64 MSI for its own version, when there is exactly one.
+/// The MSI file-name stems, newest first: `opdf` since the app was renamed oPDF, `dthframe` for
+/// releases named before that (and a release that publishes its MSI under both names).
+const MSI_STEMS: [&str; 2] = ["opdf", "dthframe"];
+
+/// The release's Windows x64 MSI for its own version: the first stem with exactly one match.
 fn pick_msi(release: &Release) -> Option<&Asset> {
-    let names: Vec<String> = asset_versions(release).iter().map(|v| format!("dthframe-{v}-windows-x64.msi")).collect();
-    let mut found = release.assets.iter().filter(|a| names.contains(&a.name));
-    match (found.next(), found.next()) {
-        (Some(asset), None) => Some(asset),
-        _ => None,
+    let versions = asset_versions(release);
+    for stem in MSI_STEMS {
+        let names: Vec<String> = versions.iter().map(|v| format!("{stem}-{v}-windows-x64.msi")).collect();
+        let mut found = release.assets.iter().filter(|a| names.contains(&a.name));
+        match (found.next(), found.next()) {
+            (Some(asset), None) => return Some(asset),
+            (Some(_), Some(_)) => return None,
+            (None, _) => {}
+        }
     }
+    None
 }
 
 /// Where Download goes for `release`: its Windows x64 MSI when it has one whose link is the fork
@@ -79,6 +88,18 @@ mod tests {
         for other in ["dthframe-0.23.2.1-windows-x64.msi", "dthframe-0.23.3.1-windows-arm64.msi", "pdfcraft-0.23.3-windows-x64.msi"] {
             assert!(pick_msi(&release("v0.23.3+dth.1", &[other])).is_none(), "{other}");
         }
+    }
+
+    #[test]
+    fn the_renamed_msi_is_picked_and_the_old_name_still_is() {
+        let tag = "v0.23.3+dth.1";
+        let renamed = "opdf-0.23.3+dth.1-windows-x64.msi";
+        let old = "dthframe-0.23.3+dth.1-windows-x64.msi";
+        assert_eq!(pick_msi(&release(tag, &[renamed])).map(|a| a.name.as_str()), Some(renamed));
+        assert_eq!(pick_msi(&release(tag, &[old])).map(|a| a.name.as_str()), Some(old));
+        // A release that publishes both names gets the new one.
+        assert_eq!(pick_msi(&release(tag, &[old, renamed])).map(|a| a.name.as_str()), Some(renamed));
+        assert!(pick_msi(&release(tag, &["opdf-0.23.3+dth.1-windows-arm64.msi"])).is_none());
     }
 
     #[test]

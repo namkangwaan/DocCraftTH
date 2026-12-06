@@ -1,9 +1,9 @@
-<h1 align="center">DTHFrame — TH Document Craft</h1>
+<h1 align="center">oPDF — TH Document Craft</h1>
 
 <p align="center">
   <b>การทดลองและวิจัยเชิงวิศวกรรมสำหรับงานเอกสารภาษาไทย (Thai Document Workbench Research)</b><br>
   พัฒนาต่อยอดแบบอิสระจากโครงการต้นฉบับโอเพนซอร์ส <a href="https://github.com/storytold/pdfcraft">PdfCraft by Storytold / ArtCraft</a><br>
-  💬 <a href="https://discord.gg/JsTyFGvNK">เข้าร่วมชุมชน Discord ของ DTHFrame</a>
+  💬 <a href="https://discord.gg/JsTyFGvNK">เข้าร่วมชุมชน Discord ของ oPDF</a>
 </p>
 
 ---
@@ -12,7 +12,7 @@
 > ### 📢 ข้อความระบุแหล่งที่มาและประกาศชี้แจงสถานะโครงการ (Important Attribution & Non-Affiliation Disclaimer)
 > 
 > **1. การชี้แจงความเป็นอิสระและไม่มีส่วนเกี่ยวข้องกับโครงการต้นฉบับ (Independent Fork & Non-Affiliation):**
-> - โครงการ **DTHFrame** (**TH Document Craft**) เป็นโปรเจกต์อิสระที่แยกสาขาออกมาพัฒนาต่อยอด (Independent Downstream Fork) เพื่อศึกษาวิจัยและพัฒนาเชิงวิศวกรรมสำหรับภาษาไทย
+> - โครงการ **oPDF** (**TH Document Craft**, ชื่อเดิม DTHFrame จนถึงรุ่น 0.23.2) เป็นโปรเจกต์อิสระที่แยกสาขาออกมาพัฒนาต่อยอด (Independent Downstream Fork) เพื่อศึกษาวิจัยและพัฒนาเชิงวิศวกรรมสำหรับภาษาไทย
 > - **เราไม่ได้มีเจตนาแอบอ้าง หรือเป็นส่วนหนึ่ง หรือได้รับการรับรอง สนับสนุน หรือมีส่วนเกี่ยวข้องใด ๆ กับโครงการต้นฉบับ `PdfCraft`, บริษัท Storytold หรือทีมพัฒนา `ArtCraft` แต่อย่างใดทั้งสิ้น**
 > - เพื่อปฏิบัติตามข้อกำหนดสิทธิ์การใช้งานเครื่องหมายการค้า ([LICENSE-brand.txt](docs/brand/LICENSE-brand.txt)) ทางโครงการได้เปลี่ยนชื่อระบบและถอดเครื่องหมายการค้า/โลโก้ของ ArtCraft ทั้งหมดออกจากโปรแกรมแล้ว
 > - โค้ดต้นฉบับดั้งเดิมยังคงเป็นลิขสิทธิ์ของ: Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors (เว็บไซต์ต้นฉบับ: [getartcraft.com](https://getartcraft.com/) | คลังต้นฉบับ: [`storytold/pdfcraft`](https://github.com/storytold/pdfcraft)) ภายใต้สัญญาอนุญาตแบบ Dual License ([MIT](https://opensource.org/licenses/MIT) / [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0))
@@ -29,7 +29,7 @@
 
 ## 🎯 แพลตฟอร์มที่มุ่งเน้น (Platform Scope)
 
-โครงการ DTHFrame กำหนดทิศทางการพัฒนาและทดสอบอัตโนมัติ (CI) โดยให้ความสำคัญเฉพาะ 2 แพลตฟอร์มหลัก:
+โครงการ oPDF กำหนดทิศทางการพัฒนาและทดสอบอัตโนมัติ (CI) โดยให้ความสำคัญเฉพาะ 2 แพลตฟอร์มหลัก:
 
 1. 🖥️ **Windows Desktop App (WinApp)**: ตัวแอปพลิเคชันเดสก์ท็อปสำหรับ Windows (x64 / ARM64) รันแบบ Native พร้อมระบบฝังฟอนต์ภาษาไทย
 2. 🌐 **Web App (WebApp / WebAssembly)**: เวอร์ชันเว็บแอปพลิเคชัน (`apps/pdfcraft-web`) คอมไพล์เป็น WebAssembly (WASM) สำหรับทำงานบนเบราว์เซอร์ผ่าน Trunk
@@ -39,7 +39,7 @@
 
 ## 🔤 ระบบแบบอักษรภาษาไทย (Thai Font & Rendering Engine)
 
-เพื่อแก้ไขปัญหาตัวอักษรไทยแสดงผลเป็นกล่องสี่เหลี่ยม (`[]` Tofu) DTHFrame ได้ปรับปรุงระบบจัดการฟอนต์:
+เพื่อแก้ไขปัญหาตัวอักษรไทยแสดงผลเป็นกล่องสี่เหลี่ยม (`[]` Tofu) oPDF ได้ปรับปรุงระบบจัดการฟอนต์:
 
 - **Embedded Fonts Auto-Detection**: ระบบคอมไพล์ตรวจจับและฝังแบบอักษรจากคลัง `craft-fonts` เข้าสู่ไบนารีโดยตรง:
   - **Noto Sans Thai**: สำหรับข้อความบนหน้าจอ (UI Face) รองรับสระและวรรณยุกต์ครบถ้วน
@@ -74,7 +74,7 @@
 ### 4. ผลการทดสอบเปรียบเทียบในห้องปฏิบัติการ (Experimental Benchmark Results)
 ทดสอบวัดผลบน Shared Evaluation Corpus 11 หน้าเอกสารราชการและเอกสารสแกน เปรียบเทียบกับ Tesseract 5.4.0 (tha):
 
-| เอกสารทดสอบ | PdfCraft Baseline | **DTHFrame (ชุดทดลอง)** | Tesseract 5.4.0 (Oracle) | หมายเหตุ |
+| เอกสารทดสอบ | PdfCraft Baseline | **oPDF (ชุดทดลอง)** | Tesseract 5.4.0 (Oracle) | หมายเหตุ |
 | :--- | :---: | :---: | :---: | :---: |
 | **ราชกิจจานุเบกษา (Ratchakitcha P.1)** | 0.1017 | **0.0890** | 0.0137 | ผลการทดสอบเฉพาะชุดข้อมูลทดลอง |
 | **หนังสือกฎหมาย/คำสั่ง (Attachment P.3)** | 0.2748 | **0.0807** | 0.0794 | ผลการทดสอบเฉพาะชุดข้อมูลทดลอง |
@@ -133,10 +133,10 @@
 ### 1. Build โปรแกรมเดสก์ท็อป (WinApp)
 ```powershell
 # คอมไพล์แอปพลิเคชัน GUI
-cargo build -p pdfcraft --bin dthframe
+cargo build -p pdfcraft --bin opdf
 
 # คอมไพล์เครื่องมือ Command Line
-cargo build -p pdfcraft-cli --bin dthframe-cli
+cargo build -p pdfcraft-cli --bin opdf-cli
 ```
 
 ### 2. Build โปรแกรมเวอร์ชันเว็บ (WebApp / WASM)
@@ -146,8 +146,8 @@ trunk build --release
 ```
 
 ### 3. รันโปรแกรมผ่าน Launcher Scripts
-- รันแอปพลิเคชันเดสก์ท็อป: ดับเบิลคลิก `run-dthframe.bat`
-- รันเครื่องมือบรรทัดคำสั่ง: เรียกใช้ `run-dthframe-cli.bat`
+- รันแอปพลิเคชันเดสก์ท็อป: ดับเบิลคลิก `run-opdf.bat`
+- รันเครื่องมือบรรทัดคำสั่ง: เรียกใช้ `run-opdf-cli.bat`
 
 ---
 
