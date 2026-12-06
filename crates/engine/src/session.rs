@@ -51,6 +51,8 @@ pub struct Session {
     pub(crate) date_format: Option<String>,
     /// Preferences ▸ Date format ▸ Language, when not following the interface language.
     pub(crate) date_language: Option<String>,
+    /// The Thai family new Thai text is written with; `None` is the build's first Thai face.
+    pub(crate) thai_font: Option<String>,
     /// Highlight fields, as the viewer shows it: what forms' scripts read as
     /// `app.runtimeHighlight` (off by default, as in a session without a viewer).
     pub(crate) field_highlight: bool,

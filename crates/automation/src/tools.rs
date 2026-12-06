@@ -1692,6 +1692,12 @@ pub fn tools() -> Vec<ToolDef> {
             }),
             &["doc", "page", "type", "at"],
         )),
+        t(
+            "thai_font",
+            "Thai font for new text",
+            "Preferences ▸ Documents ▸ Thai font for new text: the family Thai text is written into PDFs with when you add text, fill a form field or stamp a page. Set it with `family` (one of `families`, or `auto` for the build's first Thai face), or read it. An unknown family is refused and the previous one stays. Returns the family now chosen (`auto` when none) and the `families` this build can write; `families` is empty in a build without craft-fonts.",
+        )
+        .with(schema(json!({ "family": { "type": "string", "minLength": 1, "maxLength": 64 } }), &[])),
         t("fill_sign_date_format", "Date format for Fill & Sign", "Preferences ▸ Date format: the pattern Fill & Sign dates use (default m/d/yyyy). Set it with `format` (Acrobat date codes yyyy yy mmmm mmm mm m dddd ddd dd d, other runs of y, m or d are refused; H h M s t are time letters and need \\ before them; \\ shows the next character as is), or read it. `language` sets the language of month and weekday names (a code from `languages`, or `auto` to follow the app's interface language; English headless). Returns the format, the language, today in them, `unwritable` (characters of today's date that Fill & Sign can't write into a PDF yet, Western European only; fill_sign_add refuses such a date), the ready-made presets and the languages.")
             .with(schema(json!({ "format": { "type": "string", "minLength": 1, "maxLength": 64 }, "language": { "type": "string" } }), &[])),
         t(

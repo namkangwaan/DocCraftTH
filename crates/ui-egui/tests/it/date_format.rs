@@ -229,3 +229,18 @@ fn a_date_the_pdf_cannot_hold_is_refused_with_a_warning_first() {
     let notice = crate::support::shown_notice(&h).unwrap_or_default();
     assert!(notice.contains("can't be written into the PDF yet"), "{notice}");
 }
+
+#[test]
+fn the_thai_font_choice_is_remembered_and_an_unknown_one_is_ignored() {
+    let mut app = crate::control::new_app();
+    app.apply_settings(&import_json(r#"{"thai_font": "No Such Thai Font"}"#).0);
+    assert_eq!(app.session.thai_font(), None, "an unknown family keeps the default");
+    let Some(first) = pdfcraft_fonts::document_thai_families().first().copied() else { return };
+    // The family that is already the default, so the process-wide choice changes nothing for other tests.
+    app.apply_settings(&import_json(&format!(r#"{{"thai_font": "{first}"}}"#)).0);
+    assert_eq!(app.session.thai_font(), Some(first));
+    let mut restored = crate::control::new_app();
+    restored.apply_settings(&app.settings_snapshot());
+    assert_eq!(restored.session.thai_font(), Some(first), "saved with the other settings and restored");
+    app.session.set_thai_font(None).unwrap();
+}

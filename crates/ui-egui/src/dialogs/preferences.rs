@@ -93,6 +93,7 @@ struct PrefsDraft {
     ask_to_lock_signatures: bool,
     date_format: String,
     date_language: Option<String>,
+    thai_font: Option<String>,
     javascript: bool,
 }
 
@@ -132,6 +133,7 @@ impl PrefsDraft {
             ask_to_lock_signatures: app.ask_to_lock_signatures,
             date_format: app.session.date_format().to_string(),
             date_language: app.session.date_language().map(str::to_string),
+            thai_font: app.session.thai_font().map(str::to_string),
             javascript: app.session.javascript(),
         }
     }
@@ -176,6 +178,7 @@ impl PrefsDraft {
             ask_to_lock_signatures: true,
             date_format: engine.date_format().to_string(),
             date_language: engine.date_language().map(str::to_string),
+            thai_font: engine.thai_font().map(str::to_string),
             javascript: engine.javascript(),
         }
     }
@@ -510,6 +513,7 @@ impl PreferencesModel for Prefs<'_> {
                 }
             }
             ("fill.date_language", PrefValue::Choice(id)) => d.date_language = (id != FOLLOW_ID).then_some(id),
+            ("view.thai_font", PrefValue::Choice(id)) => d.thai_font = (id != FOLLOW_ID).then_some(id),
             ("javascript.enable", PrefValue::Bool(v)) => d.javascript = v,
             _ => {}
         }
@@ -592,6 +596,7 @@ impl PreferencesModel for Prefs<'_> {
                 d.text_links = fresh.text_links;
                 d.units = fresh.units;
                 d.show_page_boxes = fresh.show_page_boxes;
+                d.thai_font = fresh.thai_font;
                 d.scroll_speed = fresh.scroll_speed;
                 d.invert_middle_drag = fresh.invert_middle_drag;
             }
@@ -644,6 +649,7 @@ impl PreferencesDraft for Prefs<'_> {
         // The date settings can still be refused by the session; they go first so a failure leaves the app unchanged.
         self.app.session.set_date_format(&d.date_format).map_err(|_| tl!("The date pattern can't be used.").to_string())?;
         self.app.session.set_date_language(d.date_language.as_deref()).map_err(|_| tl!("The date language can't be used.").to_string())?;
+        self.app.session.set_thai_font(d.thai_font.as_deref()).map_err(|_| tl!("The Thai font can't be used.").to_string())?;
 
         self.app.language = d.language;
         i18n::set_current(Lang::from_pref(&self.app.language));
@@ -794,7 +800,11 @@ impl Prefs<'_> {
     fn documents_page(&self) -> PageSpec<'_> {
         let d = &*self.draft;
         let v = &d.view_defaults;
-        let rows = vec![
+        let families = pdfcraft_fonts::document_thai_families();
+        let mut thai_fonts = vec![Entry::new(FOLLOW_ID, tl!("Automatic"))];
+        thai_fonts.extend(families.iter().map(|f| Entry::new(*f, *f)));
+        let thai_font = d.thai_font.as_deref().filter(|f| families.contains(f)).unwrap_or(FOLLOW_ID);
+        let mut rows = vec![
             choice_row("view.mode", tl!("Default workspace mode"), d.default_mode, &mode_table())
                 .help(tl!("Used when opening PDFs. An explicit launch or control mode takes precedence for the session.")),
             RowSpec::new("view.form_reminder", tl!("Show form field reminder"), RowKind::Bool(d.show_form_field_reminder)),
@@ -819,6 +829,12 @@ impl Prefs<'_> {
             RowSpec::new("view.invert_middle", tl!("Invert middle-button drag"), RowKind::Bool(d.invert_middle_drag))
                 .help(tl!("Panning or auto-scrolling with the middle (wheel) button moves the page the other way.")),
         ];
+        if thai_fonts.len() > 1 {
+            rows.push(
+                RowSpec::new("view.thai_font", tl!("Thai font for new text"), RowKind::choice(thai_font, thai_fonts))
+                    .help(tl!("Thai text you add to a page, a form field or a stamp is written into the PDF with this font.")),
+            );
+        }
         PageSpec::new("documents", tl!("Documents and view"), rows)
     }
 

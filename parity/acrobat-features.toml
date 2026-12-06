@@ -5574,6 +5574,18 @@ evidence = ["crates/ui-egui/tests/it/fill_sign.rs::text_marks_and_date", "crates
 notes = "local date in Preferences ▸ Date format (default m/d/yyyy; 14 presets, year-first slash forms included, or any pattern in Acrobat date letters with \\ escapes, checked and previewed as typed, remembered; only whole date codes accepted; month and weekday names in the interface languages, Czech months in the genitive after a day, following the interface language unless one is picked; fill_sign_add takes a one-off format and language). Beyond Acrobat: its Fill & Sign has no format setting (only Acrobat Sign accounts do). Missing: Fill & Sign text is Helvetica/WinAnsi, so a date with letters outside Western European (Czech ř, Japanese, Chinese names) is refused with a warning instead of being saved as ?; the OS locale's format isn't offered as a preset; names in languages without an interface translation; typed fractional font sizes commit once; Fill & Sign text/date colour is remembered and preserved in preview and saved appearances (#2444)"
 
 [[feature]]
+id = "edit.thai-font-choice"
+title = "Thai font for new text"
+area = "C"
+tier = "P1"
+milestone = "M7"
+status = "shipped"
+commands = []
+tools = ["thai_font"]
+evidence = ["crates/automation/tests/it/automation.rs::thai_font_choice_is_read_set_and_refused_when_unknown", "crates/ui-egui/tests/it/date_format.rs::the_thai_font_choice_is_remembered_and_an_unknown_one_is_ignored", "crates/fonts/src/craft.rs::the_preferred_thai_family_leads_and_an_unknown_one_falls_back_to_the_first_face"]
+notes = "Fork addition. Preferences ▸ Documents and view ▸ Thai font for new text picks the craft-fonts Thai family that Thai text added to a page, a form field or a stamp is written with (Automatic is the build's first Thai face); the thai_font tool sets and reads it for the CLI and MCP. It is remembered with the other settings; an unknown family is refused or ignored. The choice is process-wide. The interface itself keeps Sarabun."
+
+[[feature]]
 id = "form.fill-sign-signature"
 title = "Fill & Sign: typed, drawn, image or scanned signature and initials"
 area = "F"

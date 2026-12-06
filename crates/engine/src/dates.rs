@@ -764,6 +764,18 @@ impl Session {
         self.date_language.as_deref()
     }
 
+    /// Preferences ▸ Documents ▸ Thai font: the family new Thai text is written into PDFs with, or
+    /// `None` for the build's first Thai face. Rejects a family the build lacks and keeps the
+    /// previous one. The choice applies to the whole process, as the fonts crate holds it.
+    pub fn set_thai_font(&mut self, family: Option<&str>) -> Result<(), String> {
+        self.thai_font = pdfcraft_fonts::set_preferred_document_thai_family(family)?.map(str::to_string);
+        Ok(())
+    }
+
+    pub fn thai_font(&self) -> Option<&str> {
+        self.thai_font.as_deref()
+    }
+
     /// Today's local date in `fmt` (or the session's date format) with the names of `lang`
     /// (or the session's date language; English when neither is set or known).
     pub fn today_text(&self, fmt: Option<&str>, lang: Option<&str>) -> Result<String, String> {

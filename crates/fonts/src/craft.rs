@@ -54,8 +54,50 @@ pub fn ui_thai_fonts() -> Vec<&'static EmbeddedFace> {
     CRAFT_FONTS.iter().filter(|f| f.has_script("Thai")).collect()
 }
 
+/// The face for Thai text written into PDFs: the family chosen with
+/// [`set_preferred_document_thai_family`], else the first `Thai` face.
 pub fn document_thai_font() -> Option<&'static EmbeddedFace> {
-    ui_thai_fonts().into_iter().next()
+    let preferred = PREFERRED_THAI.read().map(|p| p.clone()).unwrap_or_default();
+    thai_face_for(preferred.as_deref())
+}
+
+static PREFERRED_THAI: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
+
+/// The face `preferred` names (its Regular style when it has one), else the first `Thai` face.
+fn thai_face_for(preferred: Option<&str>) -> Option<&'static EmbeddedFace> {
+    let faces = ui_thai_fonts();
+    let named: Vec<_> =
+        preferred.map(|p| faces.iter().copied().filter(|f| f.family.eq_ignore_ascii_case(p) && !f.bytes.is_empty()).collect()).unwrap_or_default();
+    named.iter().find(|f| f.style.eq_ignore_ascii_case("Regular")).or(named.first()).copied().or_else(|| faces.first().copied())
+}
+
+/// The `Thai` families this build can write into a PDF, in manifest order. Empty without craft-fonts.
+pub fn document_thai_families() -> Vec<&'static str> {
+    let mut families: Vec<&'static str> = Vec::new();
+    for face in ui_thai_fonts().into_iter().filter(|f| !f.bytes.is_empty()) {
+        if !families.contains(&face.family) {
+            families.push(face.family);
+        }
+    }
+    families
+}
+
+/// Choose the family [`document_thai_font`] returns, or `None` for the first `Thai` face. A family
+/// this build lacks is refused and the previous choice stays. Returns the family's own spelling.
+pub fn set_preferred_document_thai_family(name: Option<&str>) -> Result<Option<&'static str>, String> {
+    let family = match name {
+        None => None,
+        Some(n) => Some(
+            document_thai_families()
+                .into_iter()
+                .find(|f| f.eq_ignore_ascii_case(n))
+                .ok_or_else(|| format!("unknown Thai font {n:?} (use one of {})", document_thai_families().join(", ")))?,
+        ),
+    };
+    if let Ok(mut preferred) = PREFERRED_THAI.write() {
+        *preferred = family.map(str::to_owned);
+    }
+    Ok(family)
 }
 
 /// Find a Thai face by family name (case-insensitive, e.g. "Sarabun" or "Noto Sans Thai").
@@ -249,6 +291,21 @@ pub static SHIPPORI_MINCHO: Option<&[u8]> = find("Shippori Mincho", "Regular");
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_preferred_thai_family_leads_and_an_unknown_one_falls_back_to_the_first_face() {
+        let faces = ui_thai_fonts();
+        let (Some(first), Some(other)) = (faces.first(), faces.iter().find(|f| f.family != faces[0].family)) else { return };
+        assert_eq!(thai_face_for(None).map(|f| f.family), Some(first.family));
+        assert_eq!(thai_face_for(Some("no such family")).map(|f| f.family), Some(first.family));
+        let chosen = thai_face_for(Some(&other.family.to_uppercase())).unwrap();
+        assert_eq!(chosen.family, other.family);
+        assert!(
+            chosen.style.eq_ignore_ascii_case("Regular")
+                || !faces.iter().any(|f| f.family == other.family && f.style.eq_ignore_ascii_case("Regular"))
+        );
+        assert!(set_preferred_document_thai_family(Some("no such family")).is_err());
+    }
 
     #[test]
     fn cjk_fallback_order_follows_the_ui_language() {
