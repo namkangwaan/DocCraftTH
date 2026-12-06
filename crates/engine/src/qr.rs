@@ -241,10 +241,32 @@ fn otsu_threshold(grey: &[u8]) -> u8 {
 /// Known limit: one Otsu level for the whole page can split badly where a page is mostly a large
 /// photograph or a dark background; then this pass finds less, but the first pass's results are
 /// kept whatever it finds, so nothing is lost.
-fn scan_qr_binarized(width: usize, height: usize, grey: Vec<u8>) -> Vec<QrCodeInfo> {
-    let mut blurred = box_blur(width, &grey);
-    drop(grey);
+fn scan_qr_binarized(width: usize, height: usize, grey: &[u8]) -> Vec<QrCodeInfo> {
+    let mut blurred = box_blur(width, grey);
     let threshold = otsu_threshold(&blurred);
+    blurred.iter_mut().for_each(|v| *v = if *v > threshold { u8::MAX } else { 0 });
+    scan_qr_from_grey(width, height, &blurred)
+}
+
+/// The highest black level [`scan_qr_merged_dots`] uses. On a mostly white page the Otsu level
+/// of the blurred render is already near white (200 on the Thai circular's page), and a level
+/// above that turns the text's grey fringes black and the code is no longer found.
+const MERGED_DOTS_MAX_LEVEL: u8 = 200;
+
+/// The third pass over a greyscale render: blurred three times, then split into black and white
+/// at a level between the page's Otsu level and white, so that anything the blur left grey
+/// counts as dark. Styled codes draw each module as a small round dot; the other passes leave a
+/// dot too faint or too small for the decoder's error correction to cope with (a Thai circular's
+/// QR: the decoder located the code in both and then failed). The blur merges each dot into its
+/// module and the high level keeps it dark. It reads the code on both a smooth and a sharply
+/// rendered page.
+fn scan_qr_merged_dots(width: usize, height: usize, grey: &[u8]) -> Vec<QrCodeInfo> {
+    let mut blurred = box_blur(width, grey);
+    for _ in 0..2 {
+        blurred = box_blur(width, &blurred);
+    }
+    let otsu = otsu_threshold(&blurred);
+    let threshold = (otsu + (u8::MAX - otsu) / 2).min(MERGED_DOTS_MAX_LEVEL);
     blurred.iter_mut().for_each(|v| *v = if *v > threshold { u8::MAX } else { 0 });
     scan_qr_from_grey(width, height, &blurred)
 }
@@ -284,6 +306,8 @@ fn page_may_draw_images(bytes: std::sync::Arc<Vec<u8>>, password: Option<&str>, 
 ///    [`QR_FINE_MAX_PIXELS`]), blurred and binarized. A code it finds where the first pass
 ///    already found one is dropped, so every first-pass result is kept as it was; a failed
 ///    render only skips this pass.
+/// 3. On the same 300 DPI render, blurred more and read with a high black level (see [`scan_qr_merged_dots`]),
+///    for codes drawn as small dots. Its finds are merged the same way.
 ///
 /// Both render in the document's own colours, without reading colours or installed fonts.
 /// Measured natively (release build) on a scanned A4 page: about 0.08 s for the first pass and
@@ -313,7 +337,10 @@ fn scan_page(bytes: std::sync::Arc<Vec<u8>>, config: pdfcraft_render::RenderConf
             let fine_size = [fine.width, fine.height];
             let grey = grey_of(fine.width as usize, fine.height as usize, &fine.rgba);
             drop(fine);
-            for q in scan_qr_binarized(fine_size[0] as usize, fine_size[1] as usize, grey) {
+            let (fw, fh) = (fine_size[0] as usize, fine_size[1] as usize);
+            let blurred = scan_qr_binarized(fw, fh, &grey);
+            let merged = scan_qr_merged_dots(fw, fh, &grey);
+            for q in blurred.into_iter().chain(merged) {
                 let q = rescaled(q, fine_size, size);
                 if !found.iter().any(|f| same_spot(f.bounds, q.bounds)) {
                     found.push(q);

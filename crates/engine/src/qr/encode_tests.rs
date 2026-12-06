@@ -388,7 +388,7 @@ fn a_code_both_passes_find_is_reported_once() {
     let mut renderer = PageRenderer::new(bytes.clone(), pdfcraft_render::RenderConfig::default());
     let fine = renderer.render(RenderRequest { page: 0, scale, ..Default::default() });
     let grey_page = grey_of(fine.width as usize, fine.height as usize, &fine.rgba);
-    let second = scan_qr_binarized(fine.width as usize, fine.height as usize, grey_page);
+    let second = scan_qr_binarized(fine.width as usize, fine.height as usize, &grey_page);
     assert!(second.iter().any(|q| q.content == "QR-ONE"), "{second:?}");
     let regions = scan_page_qr_regions(bytes, pdfcraft_render::RenderConfig::default(), 0, &letter()).expect("page renders");
     assert_eq!(regions.iter().filter(|r| r.content == "QR-ONE").count(), 1, "{regions:?}");
@@ -459,10 +459,41 @@ fn binarize_helpers_take_any_buffer() {
     assert_eq!(otsu_threshold(&[7; 10]), 128);
     let t = otsu_threshold(&[10, 12, 11, 240, 245, 250]);
     assert!((12..240).contains(&t), "{t}");
-    assert!(scan_qr_binarized(5, 5, vec![0; 7]).is_empty());
-    assert!(scan_qr_binarized(usize::MAX, 2, Vec::new()).is_empty());
+    assert!(scan_qr_binarized(5, 5, &[0; 7]).is_empty());
+    assert!(scan_qr_binarized(usize::MAX, 2, &[]).is_empty());
     assert!(scan_qr_from_rgba(usize::MAX, usize::MAX, &[0; 16]).is_empty());
     let q = QrCodeInfo { content: "x".into(), bounds: [10, 20, 30, 40], corners: [[10, 20], [30, 20], [30, 40], [10, 40]] };
     assert_eq!(rescaled(q.clone(), [200, 400], [100, 200]).bounds, [5, 10, 15, 20]);
     assert_eq!(rescaled(q, [0, 0], [100, 200]).bounds, [100, 200, 100, 200]);
+}
+
+/// A raster of `payload`'s QR code in the dotted style: the three finder patterns solid, every
+/// other dark module a small round dot (`radius` of a module's width) on white.
+fn dotted_raster(payload: &str, px: usize, radius: f64) -> (usize, Vec<u8>) {
+    let side = (SIZE + 8) * px;
+    let modules = encode(payload.as_bytes());
+    let finder = |r: usize, c: usize| (r < 8 || r >= SIZE - 8) && (c < 8 || c >= SIZE - 8) && !(r >= SIZE - 8 && c >= SIZE - 8);
+    let mut grey = Vec::with_capacity(side * side);
+    for y in 0..side {
+        for x in 0..side {
+            let (row, col) = ((y / px).wrapping_sub(4), (x / px).wrapping_sub(4));
+            let dark = modules.get(row).and_then(|r| r.get(col)).copied().unwrap_or(false);
+            let ink = dark
+                && (finder(row, col) || {
+                    let (dx, dy) = ((x % px) as f64 + 0.5 - px as f64 / 2.0, (y % px) as f64 + 0.5 - px as f64 / 2.0);
+                    (dx * dx + dy * dy).sqrt() <= radius * px as f64
+                });
+            grey.push(if ink { 0 } else { 255 });
+        }
+    }
+    (side, grey)
+}
+
+/// Codes drawn as small round dots are found by the merged-dots pass.
+#[test]
+fn dotted_code_is_found_by_the_merged_dots_pass() {
+    let (side, grey) = dotted_raster("QR-DOTS", 8, 0.36);
+    let found = scan_qr_merged_dots(side, side, &grey);
+    assert!(found.iter().any(|q| q.content == "QR-DOTS"), "{found:?}");
+    assert!(scan_qr_merged_dots(5, 5, &[0; 7]).is_empty());
 }
