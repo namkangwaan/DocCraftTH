@@ -2929,6 +2929,37 @@ mod tests {
         }
     }
 
+    /// Thai vowel and tone marks have no advance of their own; the editable output keeps them
+    /// instead of writing a `?` for each.
+    #[test]
+    fn editable_output_keeps_thai_vowel_and_tone_marks() {
+        let mut s = Session::new().with_clock(|| 1_700_000_000);
+        let id = s.open("src.pdf", None, Arc::new(fixture(1)), None).unwrap();
+        let w = PlacedWord {
+            text: "อ่านตัวอักษร".into(),
+            origin: [20.0, 250.0],
+            across: [160.0, 0.0],
+            up: [0.0, 12.0],
+            confidence: None,
+            source: "ocrs".into(),
+        };
+        let bytes = s
+            .editable_ocr_bytes(
+                id,
+                &[OcrPage { already_on_page: 0, page: 0, words: vec![w], skipped: None, unusable_text: false, notes: Vec::new(), deskew: None }],
+            )
+            .unwrap();
+        let mut out = Session::new();
+        let oid = out.open("ocr.pdf", None, bytes, None).unwrap();
+        let text = crate::tests::page_texts(&out, oid)[0].clone();
+        if pdfcraft_fonts::document_thai_font().is_none() {
+            assert!(text.contains('?'), "{text}");
+        } else {
+            assert!(!text.contains('?'), "{text}");
+            assert!(text.contains("่") && text.contains("ั"), "{text}");
+        }
+    }
+
     /// The editable output's VISIBLE layer — a Type3 run for the Cyrillic word, Helvetica for
     /// the Latin one — is redacted end to end: a mark over the Cyrillic word removes exactly
     /// it (the renderer's extractor no longer reads it, before or after a save and reopen), and
