@@ -3792,3 +3792,16 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	Ungroup	เลิกจัดกลุ่ม
 	couldn't open {name}: {e}	เปิด {name} ไม่ได้: {e}
 	couldn't read {name}: {e}	อ่าน {name} ไม่ได้: {e}
+
+# QR scanner dialog and page menu.
+	No QR code was found on this page.	ไม่พบ QR Code ในหน้านี้
+	Page {page}	หน้า {page}
+	QR Code	QR Code
+	Rescan this page	สแกนหน้านี้ใหม่
+	Scan error: {error}	สแกนผิดพลาด: {error}
+	{n} QR codes found:	พบ QR Code {n} รายการ:
+
+# OCR offer and unusable-text notice.
+	This page has unusable text. It can't be searched or copied. Recognizing text on this page can fix that.	หน้านี้มีข้อความที่ใช้ไม่ได้ จึงค้นหาหรือคัดลอกไม่ได้ การรู้จำข้อความในหน้านี้ช่วยแก้ปัญหาได้
+	Turns the scan on the page in one undo step before it is read, instead of straightening only the image that is read	หมุนภาพสแกนบนหน้าเอกสารในขั้นตอนเดียวที่เลิกทำได้ก่อนอ่าน แทนที่จะปรับตรงเฉพาะภาพที่ใช้อ่าน
+	Unreadable text	ข้อความที่อ่านไม่ได้

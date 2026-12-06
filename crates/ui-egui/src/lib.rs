@@ -106,6 +106,7 @@ mod platform;
 mod script_dialog;
 mod state;
 mod tools;
+mod unusable_notice;
 mod workflows;
 
 pub use i18n::th_breaks::ThaiLineBreaker;
@@ -545,6 +546,8 @@ pub struct PdfCraftApp {
     pub(crate) script_shown: Option<js_ui::ScriptShown>,
     /// The notices posted since the last pass, which `notices::show` hands to the toast service.
     pub(crate) posted_notices: Vec<craft::ui::notices::PostedNotice>,
+    /// The offer to read pages a run skipped for unreadable text (SRS FR-17).
+    pub ocr_offer: Option<workflows::ocr_ui::UnreadableOffer>,
     /// The text of the last refused edit's notice, for a dialog that shows the refusal in place.
     pub(crate) last_edit_refusal: Option<String>,
     /// The notice center that posts them and shows the cards.

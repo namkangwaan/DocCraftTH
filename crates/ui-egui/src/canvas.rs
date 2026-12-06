@@ -45,6 +45,8 @@ pub(crate) mod page_parts;
 pub(crate) mod page_tools;
 pub(crate) mod pictures;
 mod presenter;
+pub(crate) mod qr_fx;
+pub(crate) mod qr_hover;
 pub mod rulers;
 pub mod scroll_speed;
 mod selection;
@@ -230,6 +232,8 @@ pub struct DocView {
     warn_notice_dismissed: std::collections::BTreeSet<usize>,
     /// Render or text-layer failures whose notice the reader dismissed: another failure on a page shows it again.
     page_fail_notice_dismissed: std::collections::BTreeSet<usize>,
+    /// Pages whose unusable-text notice the user dismissed with "Not now".
+    unusable_notice_dismissed: std::collections::BTreeSet<usize>,
     pub find: Option<Find>,
     page_count: usize,
     /// Page sizes (width, height) in points (view space, unrotated by the view), for the page transforms.
@@ -328,6 +332,10 @@ pub struct PageSession {
     pub highlight_fields: bool,
     /// Briefly outline an annotation after navigating to it from a panel.
     pub flash: Option<(usize, [f32; 4], f64)>,
+    /// QR codes found on each page, for the hover frame and the context menu.
+    pub(crate) qr_cache: qr_hover::QrCache,
+    /// The sweep that plays over a QR code when it is right-clicked.
+    pub(crate) qr_fx: qr_fx::ScanFx,
     /// Compare files: differences shaded on this document's pages (page, user-space box, colour).
     pub compare_marks: Vec<(usize, [f32; 4], Color32)>,
     /// Full screen's transitions, display times, pointer and click turns (see [`presenter`]).
@@ -449,6 +457,8 @@ impl PageSession {
             text_queue: None,
             highlight_fields,
             flash: None,
+            qr_cache: Default::default(),
+            qr_fx: Default::default(),
             compare_marks: Vec::new(),
             presenter: Default::default(),
             pending_edit: None,
@@ -639,6 +649,7 @@ impl DocView {
             cut_notice_dismissed: Default::default(),
             warn_notice_dismissed: Default::default(),
             page_fail_notice_dismissed: Default::default(),
+            unusable_notice_dismissed: Default::default(),
             find: None,
             page_count: info.pages.len(),
             page_sizes: info.pages.iter().map(|p| (p.width, p.height)).collect(),
@@ -713,6 +724,7 @@ impl DocView {
         fresh.signature_dismissed = self.signature_dismissed.clone();
         fresh.warn_notice_dismissed = std::mem::take(&mut self.warn_notice_dismissed);
         fresh.page_fail_notice_dismissed = std::mem::take(&mut self.page_fail_notice_dismissed);
+        fresh.unusable_notice_dismissed = std::mem::take(&mut self.unusable_notice_dismissed);
         fresh.snapshot = self.snapshot.clone();
         fresh.close_requested = self.close_requested;
         // What the document asked to hide, and what is hidden now (F8), belong to the tab.
@@ -785,6 +797,7 @@ fn apply_notice(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize, notice
         #[cfg(target_arch = "wasm32")]
         Some(Notice::Reload) => {}
         Some(Notice::Repairs) => app.open_properties(ctx, crate::PropsTab::Advanced),
+        Some(Notice::RecognizeUnusable(page)) => app.recognize_unusable_page(ctx, page),
         Some(Notice::Security) => app.open_properties(ctx, crate::PropsTab::Security),
         Some(Notice::Unlock) => {
             if let Some(doc) = app.views.get(index).and_then(|view| app.session.get(view.id)) {
@@ -1063,6 +1076,9 @@ fn page_parts_of(ui: &mut egui::Ui, body: &PageBody<'_>, session: &mut PageSessi
         let xf = PageXform::of(placed, cx.rotation, size);
         let overlay = overlay_parts(ui, &xf, cx.doc, placed.page, cx.can_modify, shown, badge_tips);
         parts.extend(overlay.parts);
+        if shown && badge_tips {
+            parts.extend(qr_hover::parts(&session.qr_cache, cx.doc, &xf, placed.page));
+        }
     }
     if cx.preparing {
         let field_tool = matches!(cx.tool, QuickTool::Field(_));
@@ -1223,7 +1239,7 @@ fn route_press(
                 session.sign.field = Some(field.name.clone());
             }
         }
-        Owner::Badge { .. } => {}
+        Owner::Badge { .. } | Owner::Qr { .. } => {}
         // PLAN: assumed `prepare::tool::field_press(session, form, press)` (pdf-forms-w9).
         Owner::PrepareField { .. } => crate::prepare::tool::field_press(session, cx.form, press),
         // The Edit text families' presses, a modified press first taking it for the objects selected together.
@@ -1327,7 +1343,7 @@ fn page_before(ui: &mut egui::Ui, body: &PageBody<'_>, callbacks: &mut PageCallb
         Some((Owner::Comment { index }, page)) => Some((page, index)),
         _ => None,
     };
-    out.over_part = parts_out.hovered.is_some_and(|(owner, _)| !matches!(owner, Owner::Badge { .. }));
+    out.over_part = parts_out.hovered.is_some_and(|(owner, _)| !matches!(owner, Owner::Badge { .. } | Owner::Qr { .. }));
     // The pointer entering or leaving a form widget runs its Mouse Enter and Exit scripts, once per real run.
     if body.pass.is_some() {
         let widget = crate::forms_ui::hovered(cx.form, parts_out.hovered.as_ref().map(|(owner, _)| owner));
@@ -1466,6 +1482,16 @@ fn page_body(ui: &mut egui::Ui, body: &PageBody<'_>, callbacks: &mut PageCallbac
         }
         overlays.show_at(ui, body.rect);
     }
+    qr_hover::show(
+        ui,
+        session,
+        cx.doc,
+        cx.info,
+        cx.prefs.qr_highlight_color,
+        parts_out.hovered.as_ref().map(|(owner, page)| (*owner, *page)),
+        &tabs.iter().map(|(page, xf, _)| (*page, *xf)).collect::<Vec<_>>(),
+        shown && cx.unobstructed,
+    );
     if cx.preparing {
         crate::prepare::tool::show_overlays(ui, body.rect, body.view, session, cx.form, cx.info, body.pages, cx.rotation);
     }
@@ -2053,6 +2079,9 @@ pub fn document_area_at(app: &mut PdfCraftApp, index: usize, rect: Rect, ui: &mu
     let (clicked_link, javascript_link) = body_out.link.take().map_or((None, None), |(target, js)| (Some(target), js));
     // In full screen a secondary click turns the page, so the page menu must not open on it.
     let menu_for = view.session.menu_for.as_ref().map(|(_, owner)| *owner);
+    if body_out.context.is_some() {
+        view.session.start_qr_sweep_at_context(doc, ui.ctx().input(|i| i.time));
+    }
     let pick = if presenting {
         page_menu::PageMenuPick::default()
     } else {
@@ -2348,6 +2377,13 @@ fn apply_frame_requests(app: &mut PdfCraftApp, ctx: &egui::Context, index: usize
             app.views[index].session.comments.composer =
                 Some(crate::comments::Composer { page, at, kind: crate::comments::ComposerKind::Note, text: String::new(), focus: true });
         }
+        Some(PageMenuAction::OpenQrUrl(url)) => {
+            app.request_document_url(&url, crate::LinkOrigin::QrCode);
+        }
+        Some(PageMenuAction::CopyText(text)) => {
+            ctx.copy_text(text);
+        }
+        Some(PageMenuAction::QrScanner) => app.open_qr_scanner(),
         Some(PageMenuAction::FlattenComments) => {
             app.views[index].session.comments.select(None);
             app.views[index].session.pending_edit = Some(pdfcraft_engine::Edit::Flatten { comments: true, fields: false });
