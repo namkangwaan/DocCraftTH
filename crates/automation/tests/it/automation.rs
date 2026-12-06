@@ -16817,3 +16817,20 @@ fn image_pages_go_on_a_chosen_paper_size_through_every_create_tool() {
     assert!(close(image_page, A4) || close(image_page, (A4.1, A4.0)), "the image page did go on the sheet: {image_page:?}");
     assert!(pages.len() > 2, "all three sources contributed pages: {}", pages.len());
 }
+
+#[test]
+fn thai_font_choice_is_read_set_and_refused_when_unknown() {
+    let dir = workdir("thai-font-choice");
+    let mut a = auto(&dir);
+    let f = ok(&mut a, "thai_font", json!({}));
+    let families: Vec<String> = f["families"].as_array().unwrap().iter().map(|v| v.as_str().unwrap().to_owned()).collect();
+    assert_eq!(f["family"], "auto", "{f}");
+    assert!(matches!(a.call("thai_font", &json!({ "family": "No Such Thai Font" })), Err(ToolError::InvalidArgs(_))));
+    assert_eq!(ok(&mut a, "thai_font", json!({}))["family"], "auto", "a refused family keeps the previous choice");
+    // Choosing the family that is already the default leaves what other tests write unchanged.
+    if let Some(first) = families.first() {
+        let set = ok(&mut a, "thai_font", json!({ "family": first.to_uppercase() }));
+        assert_eq!(set["family"].as_str(), Some(first.as_str()), "the family comes back in the build's own spelling: {set}");
+        assert_eq!(ok(&mut a, "thai_font", json!({ "family": "auto" }))["family"], "auto");
+    }
+}

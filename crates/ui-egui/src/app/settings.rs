@@ -122,6 +122,8 @@ pub struct View {
     pub ui_scale: Option<f64>,
     pub date_format: Option<String>,
     pub date_language: Option<String>,
+    /// The Thai family written into PDFs; absent is the build's first Thai face.
+    pub thai_font: Option<String>,
     pub author: Option<String>,
     pub hide_empty_highlight_hover: Option<bool>,
     pub comment_tool_pinned: Option<bool>,
@@ -692,6 +694,7 @@ pub fn import_json(text: &str) -> (PdfCraftSettings, Vec<SectionError>) {
             ui_scale: r.f64("ui_scale"),
             date_format: r.string("date_format"),
             date_language: r.string("date_language"),
+            thai_font: r.string("thai_font"),
             author: r.string("author"),
             hide_empty_highlight_hover: r.bool("hide_empty_highlight_hover"),
             comment_tool_pinned: r.bool("comment_tool_pinned"),

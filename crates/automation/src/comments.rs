@@ -540,6 +540,19 @@ impl Automation {
         Ok(out)
     }
 
+    /// Preferences ▸ Documents ▸ Thai font for new text: set it with `family` (`auto` for the first
+    /// Thai face), or read it.
+    pub(crate) fn thai_font(&mut self, a: &Args) -> Result<Value> {
+        if let Some(family) = a.opt_str("family")? {
+            let family = Some(family).filter(|f| !f.trim().eq_ignore_ascii_case("auto"));
+            self.session.set_thai_font(family).map_err(ToolError::InvalidArgs)?;
+        }
+        Ok(json!({
+            "family": self.session.thai_font().unwrap_or("auto"),
+            "families": pdfcraft_fonts::document_thai_families(),
+        }))
+    }
+
     /// Preferences ▸ Date format: set it with `format` and its names' `language` (`auto`
     /// follows the app's interface language, so English here), or read them.
     pub(crate) fn fill_sign_date_format(&mut self, a: &Args) -> Result<Value> {

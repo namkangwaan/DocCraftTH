@@ -205,6 +205,7 @@ impl PdfCraftApp {
             ui_scale: self.ui_scale.map(f64::from),
             date_format: Some(self.session.date_format().to_string()),
             date_language: self.session.date_language().map(str::to_string),
+            thai_font: self.session.thai_font().map(str::to_string),
             author: Some(self.comment_prefs.author.clone()),
             hide_empty_highlight_hover: Some(self.comment_prefs.hide_empty_highlight_hover),
             comment_tool_pinned: Some(self.comment_prefs.pinned),
@@ -555,6 +556,9 @@ impl PdfCraftApp {
         }
         if let Some(l) = v.date_language.as_deref() {
             let _ = self.session.set_date_language(Some(l));
+        }
+        if let Some(f) = v.thai_font.as_deref() {
+            let _ = self.session.set_thai_font(Some(f));
         }
         // An empty or missing name keeps the login-name default; settings are untrusted, so the
         // name is cut to a sane length.
