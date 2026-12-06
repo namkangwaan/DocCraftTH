@@ -1,0 +1,89 @@
+# KB: lessons from Thai edit, editable OCR and QR scan faults (2026-12-07)
+
+For agents: read before touching `crates/fonts` (Thai planning), `crates/engine/src/ocr.rs`,
+`crates/engine/src/qr.rs` or the edit-text fallback in `crates/edit/src/text/`. Each entry is a
+fault that was found on a real file, its root cause, and what to do next time.
+
+## 1. Editable OCR output showed "?" for Thai vowel and tone marks
+
+- **Symptom.** `ocr_recognize output_mode=editable` on a Thai scan drew "?" for ะ ั า ิ ี ึ ื ุ ู
+  and ่ ้ ๊ ๋ ์ (any character whose glyph has zero advance). Searchable output was fine because
+  its text is invisible and carries a ToUnicode map.
+- **Root cause.** `glyph_in_face` in `crates/fonts/src/script.rs` treated a zero advance width as
+  "no glyph", so `TextPlan::for_words` could not plan the mark and counted it in `missing()`.
+  Thai combining marks legitimately have zero advance.
+- **Fix.** Accept a zero advance for Thai marks (`is_thai_mark`). Tests:
+  `thai_vowel_and_tone_marks_get_their_own_codes_instead_of_a_question_mark` (fonts) and
+  `editable_output_keeps_thai_vowel_and_tone_marks` (engine).
+- **Rule.** Never use "advance == 0" as a missing-glyph signal for a script with combining
+  marks. Test a string with marks, not only base letters.
+- **Known limit.** Glyphs are drawn one character at a time without shaping, so a tone mark
+  stacked on a vowel (นี้) may sit slightly off. Look at a render before claiming it is right.
+
+## 2. "Edit text failed: the BIZ UDPGothic fallback font has no glyph for ส"
+
+- **Symptom.** Editing a Thai line (even after choosing Athiti or Google Sans) refused with a
+  message naming the Japanese fallback font.
+- **Cause.** The styled path falls back to Type 3 faces (`type3_faces` = Japanese, Latin, Hebrew,
+  never Thai) when the source font cannot encode the text. The old message named the wrong font
+  and gave no way out.
+- **Fix (message only).** `no_glyph_for` and `no_fallback_font` in
+  `crates/edit/src/text/fallback.rs` now say the text's font cannot draw Thai and point to the
+  font menu, Load font and Installed fonts. Test:
+  `thai_text_a_font_cannot_draw_is_refused_by_naming_the_font_choice_not_the_japanese_fallback`.
+- **Open.** Why choosing an installed Thai font in the GUI did not avoid the fallback is not
+  explained. Reproduce in the GUI before changing the path. By design the source face is kept
+  until the user picks another Thai face explicitly.
+
+## 3. QR scanner found nothing on a styled (dotted) QR
+
+- **Symptom.** `page_qr_codes` returned 0 on page 2 of a scanned Thai circular whose QR draws
+  each module as a small round dot. The decoder (rqrr) located the code but failed with
+  `DataEcc` or `FormatEcc`.
+- **Cause.** Round dots sampled at the module centre fall on faint or light pixels after the
+  usual 3 x 3 blur and Otsu split.
+- **Fix.** A third pass, `scan_qr_merged_dots`: blur three times, then split at a high level
+  (Otsu raised toward white, capped at `MERGED_DOTS_MAX_LEVEL` = 200). Regression test:
+  `dotted_code_is_found_by_the_merged_dots_pass`.
+- **Result.** With the fix `page_qr_codes` on `w18-2567.pdf` page 2 returns
+  `http://circular.otepc.go.th/files/w18-2567-FileAttachment.pdf`. Nine random PDFs from the
+  circular folder (first, second and last page of each) gave the same codes before and after, so
+  nothing regressed there.
+- **Rules learned the hard way.**
+  - Test with this app's own render, not another tool's. A fix that worked on a PyMuPDF render
+    (min filter 3 x 3) failed on the app's sharper render.
+  - Test on the whole page, not a crop. The Otsu level of a mostly white page is near 200, so a
+    rule derived from Otsu alone turned text fringes black and found no grid.
+  - Take the threshold range from a sweep (blur 1..4 x level 150..210) and pick the middle of
+    the region where both renders decode.
+  - A synthetic dotted test needs dots of about 0.36 of the module pitch; 0.3 was too faint.
+
+## 4. Straighten and turn the page before any scan (QR or OCR)
+
+A tilted or sideways page lowers every decoder's hit rate, so the page must be as upright as it
+can be made before QR scanning or OCR runs.
+
+- **Order.** Detect orientation (portrait or landscape, 0/90/180/270 turns), then deskew, then
+  scan or recognise. Do this every time, not only when a first attempt fails.
+- **What exists.** OCR already does it (`docs/ocr-auto-deskew.md`: orientation turns and a small
+  deskew angle, e.g. 0.46 degrees on the sample). The QR scan path (`scan_page` in
+  `crates/engine/src/qr.rs`) does not: it renders the page as it is. A QR on a tilted scan is
+  therefore at risk even when the dot fix is in place.
+- **Next step for the QR path.** Reuse the OCR deskew and orientation detection on the render
+  before the three passes, and map the found boxes back to page space (the rotation matters for
+  `rect_user`). Test on a scan rotated by a few degrees and by 90 degrees.
+- **Rule.** Any new image-reading feature (barcode, form, table, OCR) must straighten first, and
+  say in its docs how it does so.
+
+## 5. Process faults that cost hours
+
+- A debug build of the CLI plus tests took 35 minutes cold. Fix every known problem, then run one
+  gate script (fmt, clippy, tests, build) instead of re-running after each edit.
+- Changing a function signature breaks tests in sibling files (`qr/encode_tests.rs`). Grep for the
+  name before building.
+- clippy `type_complexity` rejects an array of `fn` pointers; call the passes directly.
+- `cargo fmt --check` already fails on `crates/fonts/src/lib.rs` (not ours). Do not widen scope to
+  fix it inside an unrelated change.
+- The CLI needs `PDFCRAFT_MODELS` (the installed app's `models` folder) for OCR when built outside
+  the installer layout.
+- Build output goes in `C:\dthbuild` (D: is too small). Delete finished target folders.
