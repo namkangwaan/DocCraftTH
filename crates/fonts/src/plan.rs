@@ -335,4 +335,25 @@ mod tests {
         assert_eq!(plan.missing(), 1);
         assert_eq!(plan.encoding(0).len(), 4, "the emoji still has an encoding: the font's ?");
     }
+
+    #[test]
+    fn thai_vowel_and_tone_marks_get_their_own_codes_instead_of_a_question_mark() {
+        if crate::document_thai_font().is_none() {
+            eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to run it)");
+            return;
+        }
+        // A tone over a letter and a vowel over a letter: neither mark has an advance of its own.
+        let word = "อ่านตัว";
+        let plan = TextPlan::for_words([word]);
+        assert_eq!(plan.missing(), 0, "no character falls back to ?");
+        let marks: Vec<f64> = word
+            .chars()
+            .zip(plan.encoding(0))
+            .filter(|(c, _)| matches!(u32::from(*c), 0x0e31 | 0x0e48))
+            .map(|(_, (f, c))| plan.advance(*f, *c))
+            .collect();
+        assert_eq!(marks.len(), 2);
+        assert!(marks.iter().all(|w| *w < 0.05), "a mark sits over the letter before it: {marks:?}");
+        assert!(plan.advance_of(plan.encoding(0)) > 0.0);
+    }
 }

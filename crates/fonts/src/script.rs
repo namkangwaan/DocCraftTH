@@ -167,10 +167,18 @@ fn glyph_in_face(bytes: &[u8], ch: char) -> Result<GlyphOutline, GlyphError> {
     let Some(gid) = font.charmap().map(ch) else { return Err(GlyphError::Missing) };
     let advances = font.glyph_metrics(Size::unscaled(), loc);
     let width = advances.advance_width(gid).unwrap_or(0.0) as f64 * scale;
-    if !width.is_finite() || width <= 0.0 || width > 2.0 {
+    // A Thai vowel or tone mark sits over the letter before it and has no advance of its own.
+    let zero_advance_ok = width == 0.0 && is_thai_mark(ch);
+    if !width.is_finite() || width < 0.0 || width > 2.0 || (width == 0.0 && !zero_advance_ok) {
         return Err(GlyphError::Missing);
     }
     bounded_outline(&font, gid, width)
+}
+
+/// The Thai combining vowels, the phinthu and the tone marks: zero-advance characters drawn over the
+/// letter before them.
+fn is_thai_mark(ch: char) -> bool {
+    matches!(u32::from(ch), 0x0E31 | 0x0E34..=0x0E3A | 0x0E47..=0x0E4E)
 }
 
 /// Glyph `gid` of `font` in em units with advance `width`, bounded like [`japanese_glyph`].
