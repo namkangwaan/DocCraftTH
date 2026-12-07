@@ -229,6 +229,21 @@ pub struct OcrSettings {
 /// turned the wrong way still reads "confidently", but as far fewer characters.
 const TURN_GAIN: f32 = 1.5;
 
+/// The gain a turned reading needs when the orientation detector, which looks at the ink and not at
+/// the reading, names the same turn with at least [`GUESS_CONFIDENCE`]: two independent signals
+/// agree, so a smaller gain is enough. (A page of a few lines on its side can still read three
+/// lines of four, confidently, and so sit close to the true reading.)
+const AGREED_TURN_GAIN: f32 = 1.1;
+
+/// How sure the orientation detector must be for its guess to count as a second signal.
+const GUESS_CONFIDENCE: f32 = 0.3;
+
+/// Whether the turned reading (`k` quarter turns, worth `score`) replaces the upright one.
+fn turn_wins(k: u32, score: f32, score0: f32, guess: u32, guess_confidence: f32) -> bool {
+    let gain = if k != 0 && k == guess && guess_confidence >= GUESS_CONFIDENCE { AGREED_TURN_GAIN } else { TURN_GAIN };
+    score >= score0 * gain
+}
+
 /// A turned reading with fewer characters than this is noise and never wins (an empty or speckled
 /// page reads "confidently" in any orientation).
 const MIN_TURN_CHARS: usize = 20;
@@ -1098,7 +1113,7 @@ impl OcrShot {
                 }
             }
             if let Some((k, score, other)) = best
-                && score >= score0 * TURN_GAIN
+                && turn_wins(k, score, score0, guess, probe.orientation_confidence as f32)
             {
                 let base = self.inverse.after_quarter_turns(k, image.width(), image.height());
                 // A page that lay on its side was not straightened (its skew could not be measured
@@ -1716,6 +1731,18 @@ fn open_file(name: &str, bytes: Arc<Vec<u8>>, password: Option<&str>, javascript
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// A turned reading that is only a little better wins when the orientation detector names the
+    /// same turn, and does not when the detector names another turn or is unsure.
+    #[test]
+    fn a_small_gain_turns_the_page_only_when_the_detector_agrees() {
+        let (score0, score) = (100.0, 100.0 * (AGREED_TURN_GAIN + TURN_GAIN) / 2.0);
+        assert!(turn_wins(3, score, score0, 3, 0.5), "detector and reading agree");
+        assert!(!turn_wins(3, score, score0, 1, 0.5), "the detector names another turn");
+        assert!(!turn_wins(3, score, score0, 3, 0.05), "the detector is unsure");
+        assert!(!turn_wins(3, score0, score0, 3, 0.9), "no better than upright never wins");
+        assert!(turn_wins(2, score0 * TURN_GAIN, score0, 0, 0.0), "a clear gain wins without the detector");
+    }
 
     #[test]
     fn a_comma_after_the_digits_that_start_a_line_is_a_list_marker_not_a_thousands_mark() {

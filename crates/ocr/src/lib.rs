@@ -350,7 +350,7 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
         let set = settings.get(i).copied().flatten();
         let (ux, uy) = set.map_or((w.across[0] / across, w.across[1] / across), |s| (s.across[0], s.across[1]));
         let (vx, vy) = set.map_or((w.up[0] / height, w.up[1] / height), |s| (s.up[0], s.up[1]));
-        let across_vec = if set.is_some() { [across, 0.0] } else { w.across };
+        let across_vec = if set.is_some() { [across * ux, across * uy] } else { w.across };
         if !across.is_finite()
             || !height.is_finite()
             || across <= 0.0
@@ -419,7 +419,9 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
                 out.extend_from_slice(format!("/PCHelv {} Tf ", num(size)).as_bytes());
                 current = Some(("PCHelv".to_string(), size));
             }
-            out.extend_from_slice(format!("1 0 0 1 {} {} Tm ( ) Tj\n", num(start[0]), num(start[1])).as_bytes());
+            out.extend_from_slice(
+                format!("{} {} {} {} {} {} Tm ( ) Tj\n", num(ux), num(uy), num(vx), num(vy), num(start[0]), num(start[1])).as_bytes(),
+            );
         }
     }
     out.extend_from_slice(b"ET\nQ\nEMC\n");
@@ -738,6 +740,27 @@ mod tests {
         let words = [word("Hello", 10.0, 30.0), word("world", 40.0, 30.0)];
         let s = String::from_utf8(visible_text_layer(&words, &TextPlan::default())).unwrap();
         assert!(s.contains("( ) Tj"), "a space between touching words: {s}");
+    }
+
+    /// A page turned a quarter is set like an upright one in its own frame: its words share a size
+    /// and are set apart, along the direction the page reads.
+    #[test]
+    fn a_page_turned_a_quarter_keeps_its_line_layout() {
+        // Lines read bottom to top (a quarter turn counter-clockwise): across is +y, up is -x.
+        let word = |text: &str, y: f64, w: f64, h: f64, x: f64| PlacedWord {
+            text: text.into(),
+            origin: [x, y],
+            across: [0.0, w],
+            up: [-h, 0.0],
+            confidence: None,
+            source: "ocrs".into(),
+        };
+        let words = [word("Hello", 10.0, 30.0, 14.0, 100.0), word("world", 40.0, 30.0, 9.0, 100.4)];
+        let s = String::from_utf8(visible_text_layer(&words, &TextPlan::default())).unwrap();
+        assert!(s.contains("( ) Tj"), "a space between the words: {s}");
+        assert!(s.contains(" 0 1 -1 0 "), "set along the turned direction: {s}");
+        let sizes: Vec<&str> = s.split("/PCHelv ").skip(2).filter_map(|t| t.split(" Tf").next()).collect();
+        assert!(sizes.len() <= 1, "one size for the line: {s}");
     }
 
     /// Degenerate boxes and words with no measurable width are skipped, never divide by zero.

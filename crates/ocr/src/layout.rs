@@ -87,6 +87,58 @@ fn finite_box(w: &PlacedWord) -> bool {
 /// skewed beyond [`UPRIGHT_LIMIT`] or has no usable box (it keeps being set from its own box).
 /// `natural_at_one(i)` is the advance of word `i` at one point in the face that draws it.
 pub(crate) fn settings(words: &[PlacedWord], natural_at_one: &dyn Fn(usize) -> f64) -> Vec<Option<WordSetting>> {
+    let mut out = upright_settings(words, natural_at_one);
+    // A page turned a quarter (or half) is set in its own frame: the words that read along one of
+    // the other three axes are turned upright, set, and the settings turned back.
+    for turns in 1..4 {
+        let members: Vec<usize> = (0..words.len()).filter(|&i| quarter_turns(&words[i]) == Some(turns)).collect();
+        if members.is_empty() {
+            continue;
+        }
+        let upright: Vec<PlacedWord> = members.iter().map(|&i| turned(&words[i], 4 - turns)).collect();
+        let found = upright_settings(&upright, &|k| natural_at_one(members[k]));
+        for (k, set) in found.into_iter().enumerate() {
+            out[members[k]] = set.map(|s| WordSetting {
+                across: turn_vector(s.across, turns),
+                up: turn_vector(s.up, turns),
+                origin: turn_vector(s.origin, turns),
+                space: s.space.map(|(at, width)| (turn_vector(at, turns), width)),
+                ..s
+            });
+        }
+    }
+    out
+}
+
+/// How many quarter turns (1 to 3, counter-clockwise) the direction a word reads along is from
+/// the page's horizontal, when it is within [`UPRIGHT_LIMIT`] of one (`None` for upright or
+/// other words).
+fn quarter_turns(w: &PlacedWord) -> Option<usize> {
+    if !finite_box(w) {
+        return None;
+    }
+    let angle = w.across[1].atan2(w.across[0]).rem_euclid(std::f64::consts::TAU);
+    let quarter = (angle / std::f64::consts::FRAC_PI_2).round();
+    let off = (angle - quarter * std::f64::consts::FRAC_PI_2).abs();
+    let turns = quarter as usize % 4;
+    (turns != 0 && off <= UPRIGHT_LIMIT).then_some(turns)
+}
+
+/// `v` turned by `turns` quarter turns counter-clockwise about the origin.
+fn turn_vector(v: [f64; 2], turns: usize) -> [f64; 2] {
+    match turns % 4 {
+        0 => v,
+        1 => [-v[1], v[0]],
+        2 => [-v[0], -v[1]],
+        _ => [v[1], -v[0]],
+    }
+}
+
+fn turned(w: &PlacedWord, turns: usize) -> PlacedWord {
+    PlacedWord { origin: turn_vector(w.origin, turns), across: turn_vector(w.across, turns), up: turn_vector(w.up, turns), ..w.clone() }
+}
+
+fn upright_settings(words: &[PlacedWord], natural_at_one: &dyn Fn(usize) -> f64) -> Vec<Option<WordSetting>> {
     let mut out: Vec<Option<WordSetting>> = vec![None; words.len()];
     let mut measured: Vec<Measured> = Vec::new();
     let mut slopes: Vec<f64> = Vec::new();
