@@ -198,11 +198,17 @@ impl TextPlan {
 }
 
 /// The faces that can draw document text, in preference order: the Japanese document face
-/// (serif document text) first, then the rest of the build input in manifest order.
+/// (serif document text) first, then the Thai output face ([`crate::document_thai_output_font`]),
+/// then the rest of the build input in manifest order.
 fn document_faces() -> Vec<&'static EmbeddedFace> {
     let mut out = Vec::new();
     if let Some(d) = document_japanese_font() {
         out.push(d);
+    }
+    if let Some(t) = crate::document_thai_output_font()
+        && !out.iter().any(|d| std::ptr::eq(*d, t))
+    {
+        out.push(t);
     }
     for f in crate::CRAFT_FONTS {
         if !out.iter().any(|d| std::ptr::eq(*d, f)) {

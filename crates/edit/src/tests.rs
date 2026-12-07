@@ -11143,6 +11143,15 @@ fn a_subset_program_is_not_trusted_for_new_characters_and_the_error_names_the_ch
 }
 
 #[test]
+fn thai_text_a_font_cannot_draw_is_refused_by_naming_the_font_choice_not_the_japanese_fallback() {
+    let mut doc = embedded_program_page("BT /F1 12 Tf 72 700 Td (Stable text) Tj ET", "ABCDEF+Inter-Regular");
+    let result = text::rewrite_block(&mut doc, 0, 0, Some("Stable สtext"), &text::BlockStyle::default());
+    let Err(EditError::Invalid(msg)) = result else { panic!("expected a clear error, got {result:?}") };
+    assert!(msg.contains("Thai") && msg.contains("font menu") && msg.contains("ส (U+0E2A)"), "{msg}");
+    assert!(!msg.contains("BIZ") && !msg.contains("fallback font has no glyph") && !msg.contains("official release"), "{msg}");
+}
+
+#[test]
 fn draft_layout_matches_the_paragraph_an_applied_edit_draws() {
     let content = "BT /F1 12 Tf 14 TL 72 700 Td (A first paragraph of words) Tj T* (with a second row) Tj ET \
                    BT /F1 12 Tf 72 600 Td (Another paragraph below) Tj ET BT /F1 12 Tf 320 700 Td (Side note) Tj ET";

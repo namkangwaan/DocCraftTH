@@ -23,6 +23,8 @@
 pub mod confidence;
 pub mod ctc;
 pub mod deskew;
+mod garbled;
+mod layout;
 pub mod merge;
 pub mod metrics;
 mod ocrs;
@@ -35,6 +37,7 @@ mod thai;
 mod tiles;
 
 pub use confidence::{ConfidenceBand, band_for, is_suspect, low_confidence};
+pub use garbled::garbled_fraction;
 pub use merge::{MergeStrategy, StrategyOutcome, mean_confidence, recognize_with_strategy, rover_merge};
 pub use ocrs::{
     ALPHABET, DETECTION_MODEL, DETECTION_MODEL_SHA256, LANGUAGES, Models, Ocr, OcrsRecognizer, RECOGNITION_MODEL, RECOGNITION_MODEL_SHA256,
@@ -336,11 +339,20 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
     // The font and size the text state is set in, so a Tf is written only when they change.
     // (The header's size-1 Helvetica covers layers of WinAnsi words only.)
     let mut current: Option<(String, f64)> = Some(("PCHelv".to_string(), 1.0));
+    let natural_at_one = |i: usize| match planned_runs(plan, word_offset.saturating_add(i)) {
+        Some((_, total)) => total,
+        None => words.get(i).map_or(0.0, |w| helvetica_width(&w.text, 1.0)),
+    };
+    let settings = layout::settings(words, &natural_at_one);
     for (i, w) in words.iter().enumerate() {
         let height = w.up[0].hypot(w.up[1]);
         let across = w.across[0].hypot(w.across[1]);
-        let (ux, uy) = (w.across[0] / across, w.across[1] / across);
-        let (vx, vy) = (w.up[0] / height, w.up[1] / height);
+        // A word on a line that is level (or nearly) is set with the line's size and baseline and
+        // upright; any other keeps the size and angle of its own box.
+        let set = settings.get(i).copied().flatten();
+        let (ux, uy) = set.map_or((w.across[0] / across, w.across[1] / across), |s| (s.across[0], s.across[1]));
+        let (vx, vy) = set.map_or((w.up[0] / height, w.up[1] / height), |s| (s.up[0], s.up[1]));
+        let across_vec = if set.is_some() { [across * ux, across * uy] } else { w.across };
         if !across.is_finite()
             || !height.is_finite()
             || across <= 0.0
@@ -351,7 +363,7 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
         {
             continue;
         }
-        let size = height / BOX_EM;
+        let size = set.map_or(height / BOX_EM, |s| s.size);
         let runs = planned_runs(plan, word_offset.saturating_add(i));
         // The word's natural advance at this size: Helvetica's approximation, or the exact sum
         // of the planned glyphs' widths.
@@ -361,9 +373,9 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
         }
         // Horizontal scaling as a percentage of the natural advance at this size, so the word
         // lands exactly on its box (100 = no scaling; a long box on a short word stretches it).
-        let tz = (across / natural * 100.0).max(1.0);
+        let tz = set.map_or_else(|| (across / natural * 100.0).max(1.0), |s| s.tz);
         // The baseline sits above the box's bottom edge by the descender depth.
-        let o = [w.origin[0] + vx * DESCENT * size, w.origin[1] + vy * DESCENT * size];
+        let o = set.map_or([w.origin[0] + vx * DESCENT * size, w.origin[1] + vy * DESCENT * size], |s| s.origin);
         out.extend_from_slice(format!("{} Tz ", num(tz)).as_bytes());
         match &runs {
             None => {
@@ -391,8 +403,8 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
                             num(uy),
                             num(vx),
                             num(vy),
-                            num(o[0] + w.across[0] * frac),
-                            num(o[1] + w.across[1] * frac)
+                            num(o[0] + across_vec[0] * frac),
+                            num(o[1] + across_vec[1] * frac)
                         )
                         .as_bytes(),
                     );
@@ -400,6 +412,18 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
                     out.extend_from_slice(b" Tj\n");
                 }
             }
+        }
+        // The gap the page shows after this word, written as a real space so the text reads (and is
+        // edited) with it: words are separate runs, which carry no gap of their own.
+        if let Some((start, width)) = set.and_then(|s| s.space) {
+            out.extend_from_slice(format!("{} Tz ", num(layout::space_scaling(width, size))).as_bytes());
+            if current.as_ref().is_some_and(|(f, s)| f != "PCHelv" || *s != size) {
+                out.extend_from_slice(format!("/PCHelv {} Tf ", num(size)).as_bytes());
+                current = Some(("PCHelv".to_string(), size));
+            }
+            out.extend_from_slice(
+                format!("{} {} {} {} {} {} Tm ( ) Tj\n", num(ux), num(uy), num(vx), num(vy), num(start[0]), num(start[1])).as_bytes(),
+            );
         }
     }
     out.extend_from_slice(b"ET\nQ\nEMC\n");
@@ -655,19 +679,90 @@ mod tests {
         }
     }
 
-    /// The editable-text layer draws visible text whose horizontal scaling is an explicit
-    /// percentage computed from real Helvetica metrics: `Tz` × natural advance = box width.
+    /// The font size and horizontal scaling set for the first drawn word of a layer.
+    fn size_and_scaling(layer: &str) -> (f64, f64) {
+        let tokens: Vec<&str> = layer.split_whitespace().collect();
+        let tz_at = tokens.iter().position(|t| *t == "Tz").unwrap_or_else(|| panic!("no Tz in {layer}"));
+        let tf_at = tz_at + tokens[tz_at..].iter().position(|t| *t == "Tf").unwrap_or_else(|| panic!("no Tf after Tz in {layer}"));
+        let number = |at: usize| -> f64 { tokens[at - 1].parse().unwrap_or_else(|_| panic!("no number before {} in {layer}", tokens[at])) };
+        (number(tf_at), number(tz_at))
+    }
+
+    /// The editable-text layer draws visible text that fills its box: the font size and the
+    /// horizontal scaling (an explicit percentage, kept within a small range) together make the
+    /// word as wide as its box, computed from real Helvetica metrics.
     #[test]
-    fn visible_text_layer_scales_by_a_percentage_of_real_metrics() {
-        let w = PlacedWord { text: "Hi".into(), origin: [10.0, 20.0], across: [40.0, 0.0], up: [0.0, 9.3], confidence: None, source: "ocrs".into() };
+    fn visible_text_layer_fills_the_box_with_real_metrics() {
+        let w = PlacedWord { text: "Hi".into(), origin: [10.0, 20.0], across: [9.0, 0.0], up: [0.0, 9.3], confidence: None, source: "ocrs".into() };
         let s = String::from_utf8(visible_text_layer(&[w], &TextPlan::default())).unwrap();
         assert!(s.contains("0 Tr"), "visible, not invisible: {s}");
-        let size = 9.3 / BOX_EM;
-        let natural = helvetica_width("Hi", size);
-        let tz = 40.0 / natural * 100.0;
-        assert!(s.contains(&format!("{} Tz", num(tz))), "{s}");
         assert!(s.contains("(Hi) Tj"), "{s}");
+        let (size, tz) = size_and_scaling(&s);
+        assert!((layout::TZ_RANGE.0..=layout::TZ_RANGE.1).contains(&tz), "scaling {tz} out of range: {s}");
+        let drawn = helvetica_width("Hi", size) * tz / 100.0;
+        assert!((drawn - 9.0).abs() < 0.2, "drawn {drawn} wide in a box 9 wide: {s}");
         assert!(s.starts_with("/OCR BMC") && s.ends_with("EMC\n"));
+    }
+
+    /// Words of one line share one size and one baseline, however tall their own boxes are (a tone
+    /// mark above a vowel makes a box taller), and a gap between them is a real space.
+    #[test]
+    fn words_of_a_line_share_a_size_and_a_baseline_and_a_gap_is_a_space() {
+        let word = |text: &str, x: f64, w: f64, h: f64, y: f64| PlacedWord {
+            text: text.into(),
+            origin: [x, y],
+            across: [w, 0.0],
+            up: [0.0, h],
+            confidence: None,
+            source: "ocrs".into(),
+        };
+        // Same line (bottoms within a point of each other), the first box much taller than the others.
+        let words = [word("Hello", 10.0, 24.0, 14.0, 100.0), word("big", 40.0, 12.0, 9.0, 100.5), word("world", 64.0, 26.0, 9.0, 99.8)];
+        let s = String::from_utf8(visible_text_layer(&words, &TextPlan::default())).unwrap();
+        let sizes: Vec<&str> = s.split("/PCHelv ").skip(2).filter_map(|t| t.split(" Tf").next()).collect();
+        assert!(sizes.len() <= 1, "one size for the line, set once: {s}");
+        let baselines: Vec<f64> =
+            s.lines().filter(|l| l.contains(" Tm (")).filter_map(|l| l.split(" Tm").next()?.rsplit(' ').next()?.parse().ok()).collect();
+        assert!(baselines.windows(2).all(|p| (p[0] - p[1]).abs() < 0.5), "one baseline: {baselines:?}");
+        assert!(s.matches("( ) Tj").count() >= 1, "a gap of 16 points is a space: {s}");
+    }
+
+    /// Words whose boxes touch (a reader that draws each box up to the next word) still show a
+    /// space between them, and the text of the line keeps it.
+    #[test]
+    fn words_whose_boxes_touch_are_still_set_apart() {
+        let word = |text: &str, x: f64, w: f64| PlacedWord {
+            text: text.into(),
+            origin: [x, 100.0],
+            across: [w, 0.0],
+            up: [0.0, 10.0],
+            confidence: None,
+            source: "ocrs".into(),
+        };
+        let words = [word("Hello", 10.0, 30.0), word("world", 40.0, 30.0)];
+        let s = String::from_utf8(visible_text_layer(&words, &TextPlan::default())).unwrap();
+        assert!(s.contains("( ) Tj"), "a space between touching words: {s}");
+    }
+
+    /// A page turned a quarter is set like an upright one in its own frame: its words share a size
+    /// and are set apart, along the direction the page reads.
+    #[test]
+    fn a_page_turned_a_quarter_keeps_its_line_layout() {
+        // Lines read bottom to top (a quarter turn counter-clockwise): across is +y, up is -x.
+        let word = |text: &str, y: f64, w: f64, h: f64, x: f64| PlacedWord {
+            text: text.into(),
+            origin: [x, y],
+            across: [0.0, w],
+            up: [-h, 0.0],
+            confidence: None,
+            source: "ocrs".into(),
+        };
+        let words = [word("Hello", 10.0, 30.0, 14.0, 100.0), word("world", 40.0, 30.0, 9.0, 100.4)];
+        let s = String::from_utf8(visible_text_layer(&words, &TextPlan::default())).unwrap();
+        assert!(s.contains("( ) Tj"), "a space between the words: {s}");
+        assert!(s.contains(" 0 1 -1 0 "), "set along the turned direction: {s}");
+        let sizes: Vec<&str> = s.split("/PCHelv ").skip(2).filter_map(|t| t.split(" Tf").next()).collect();
+        assert!(sizes.len() <= 1, "one size for the line: {s}");
     }
 
     /// Degenerate boxes and words with no measurable width are skipped, never divide by zero.
@@ -748,7 +843,7 @@ mod tests {
             return;
         }
         let w =
-            PlacedWord { text: "日本".into(), origin: [10.0, 20.0], across: [60.0, 0.0], up: [0.0, 9.3], confidence: None, source: "ocrs".into() };
+            PlacedWord { text: "日本".into(), origin: [10.0, 20.0], across: [20.0, 0.0], up: [0.0, 9.3], confidence: None, source: "ocrs".into() };
         let mut plan = TextPlan::for_words(["日本"]);
         // The names the registrar (pdfcraft_edit::add_type3_fonts) fills in — this crate
         // cannot reach it, so the test sets them where it reads them.
@@ -760,13 +855,14 @@ mod tests {
         let total = plan.advance_of(plan.encoding(0));
         let s = String::from_utf8(text_layer(std::slice::from_ref(&w), &plan)).unwrap();
         assert!(s.contains("/PCOcr0 1 Tf"), "{s}");
-        assert!(s.contains(&format!("{} 0 0 10 10 22.1 Tm ", num(60.0 / total))), "{s}");
+        assert!(s.contains(&format!("{} 0 0 10 10 22.1 Tm ", num(20.0 / total))), "{s}");
         assert!(s.contains(&format!("Tm {} Tj\n", String::from_utf8_lossy(&pdfcraft_fonts::literal(&codes)))), "{s}");
-        // The visible layer: size from the box height, Tz from the Type3's own advance.
+        // The visible layer: size and Tz together make the word as wide as its box, in the Type3's own advance.
         let v = String::from_utf8(visible_text_layer(std::slice::from_ref(&w), &plan)).unwrap();
-        let size = 9.3 / BOX_EM;
-        assert!(v.contains(&format!("/PCOcr0 {} Tf ", num(size))), "{v}");
-        assert!(v.contains(&format!("{} Tz", num(60.0 / (total * size) * 100.0))), "{v}");
+        let (size, tz) = size_and_scaling(&v);
+        assert!((layout::TZ_RANGE.0..=layout::TZ_RANGE.1).contains(&tz), "scaling {tz} out of range: {v}");
+        let drawn = total * size * tz / 100.0;
+        assert!((drawn - 20.0).abs() < 0.5, "drawn {drawn} wide in a box 20 wide: {v}");
     }
 
     /// Without planned characters (an empty plan: built without craft-fonts, or before the

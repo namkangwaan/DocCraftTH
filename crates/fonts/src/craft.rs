@@ -61,6 +61,18 @@ pub fn document_thai_font() -> Option<&'static EmbeddedFace> {
     thai_face_for(preferred.as_deref())
 }
 
+/// The face OCR's editable-text output writes Thai with: the family chosen with
+/// [`set_preferred_document_thai_family`], else THSarabun (the face Thai government documents and
+/// Word users set their text in), else [`document_thai_font`]. Noto Sans Thai, the first Thai face in
+/// the manifest, is a loopless UI face that does not read as document text.
+pub fn document_thai_output_font() -> Option<&'static EmbeddedFace> {
+    let preferred = PREFERRED_THAI.read().map(|p| p.clone()).unwrap_or_default();
+    if preferred.is_some() {
+        return thai_face_for(preferred.as_deref());
+    }
+    thai_face_for(Some("THSarabun"))
+}
+
 static PREFERRED_THAI: std::sync::RwLock<Option<String>> = std::sync::RwLock::new(None);
 
 /// The face `preferred` names (its Regular style when it has one), else the first `Thai` face.
