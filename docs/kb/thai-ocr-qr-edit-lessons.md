@@ -81,6 +81,17 @@ can be made before QR scanning or OCR runs.
 - **Rule.** Any new image-reading feature (barcode, form, table, OCR) must straighten first, and
   say in its docs how it does so.
 
+### Orientation: do not trust a confident reading
+
+- A page read on its side gives a few characters at a high confidence (119 characters at 96.7 on a
+  page turned 90 degrees; 1725 at 96.0 upright). Gating the orientation check on low confidence
+  and accepting the first good-looking turn both failed on real pages.
+- Rank orientations by confident characters (`reading_score` in `crates/engine/src/ocr.rs`), also
+  check pages deskew judges to lie on their side, and compare all turns. See
+  `docs/ocr-auto-deskew.md` (2026-12-07).
+- Any new check that picks between orientations or readings must compare how much was read, not
+  only how sure the engine was.
+
 ## 5. Process faults that cost hours
 
 - A debug build of the CLI plus tests took 35 minutes cold. Fix every known problem, then run one
