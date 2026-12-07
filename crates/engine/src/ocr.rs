@@ -248,6 +248,11 @@ fn turn_wins(k: u32, score: f32, score0: f32, guess: u32, guess_confidence: f32)
 /// page reads "confidently" in any orientation).
 const MIN_TURN_CHARS: usize = 20;
 
+/// The share of garbled words (see [`pdfcraft_ocr::garbled_fraction`]) from which an upright
+/// reading is checked against the turned ones however confident it is: text read upside down is
+/// confident nonsense.
+const GARBLED_BAR: f32 = 0.5;
+
 /// The axis ratio above which deskew leaves a page alone as probably lying on its side
 /// ([`pdfcraft_ocr::deskew::DeskewOptions::axis_ratio_min`]).
 const SIDEWAYS_RATIO: f64 = 1.3;
@@ -1090,7 +1095,9 @@ impl OcrShot {
             && let c0 = if chars0 < MIN_TURN_CHARS { 0.0 } else { mean0 }
             // A page deskew judged to lie on its side is checked even when what it read upright
             // looked confident: that is the reading of a page on its side.
-            && (c0 < bar || self.deskew.is_some_and(|d| d.axis_ratio > SIDEWAYS_RATIO))
+            && (c0 < bar
+                || self.deskew.is_some_and(|d| d.axis_ratio > SIDEWAYS_RATIO)
+                || pdfcraft_ocr::garbled_fraction(&read.lines).is_some_and(|f| f >= GARBLED_BAR))
             // ... and then the page itself must show text-like marks, or it is simply blank.
             && let probe = pdfcraft_ocr::deskew::analyze(image, &pdfcraft_ocr::deskew::DeskewOptions { detect_orientation: true, ..Default::default() })
             && (chars0 >= MIN_TURN_CHARS || probe.confidence > 0.0)

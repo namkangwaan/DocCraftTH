@@ -23,6 +23,7 @@
 pub mod confidence;
 pub mod ctc;
 pub mod deskew;
+mod garbled;
 mod layout;
 pub mod merge;
 pub mod metrics;
@@ -36,6 +37,7 @@ mod thai;
 mod tiles;
 
 pub use confidence::{ConfidenceBand, band_for, is_suspect, low_confidence};
+pub use garbled::garbled_fraction;
 pub use merge::{MergeStrategy, StrategyOutcome, mean_confidence, recognize_with_strategy, rover_merge};
 pub use ocrs::{
     ALPHABET, DETECTION_MODEL, DETECTION_MODEL_SHA256, LANGUAGES, Models, Ocr, OcrsRecognizer, RECOGNITION_MODEL, RECOGNITION_MODEL_SHA256,
