@@ -1,0 +1,163 @@
+//! How the editable-text output sets its words: one size and one baseline per line, upright text
+//! for pages that are only slightly skewed, and a real space where the page shows a gap.
+//!
+//! A word's box is tight around its ink, so its height says how tall its tallest mark is, not how
+//! big its letters are: "ที่" (tone mark above the vowel) comes out much taller than "ศธ๐๒๐๖" in
+//! the same line. Setting each word from its own box gave words of different sizes along one line,
+//! each on a baseline of its own, and no space between them where the scan had a gap. The size of a
+//! line is instead what makes its words as wide as their boxes in the face that draws them (the
+//! median over the line), which holds for any face, and each word is stretched at most a little.
+
+use crate::{BOX_EM, DESCENT, PlacedWord};
+
+/// Helvetica's space advance (em fraction).
+const SPACE_EM: f64 = 0.278;
+
+/// A skew up to this many radians (1.5 degrees) is a scan's tilt, not text set at an angle: the
+/// words are drawn upright so the text can be edited as ordinary horizontal text.
+const UPRIGHT_LIMIT: f64 = 0.026;
+
+/// A gap wider than this many em, between two words of a line, is written as a space.
+const SPACE_GAP_EM: f64 = 0.2;
+
+/// A gap wider than this many em, between two words at one height, is a column break: the words
+/// on either side are different lines (a reference number and an address on one row).
+const COLUMN_GAP_EM: f64 = 2.5;
+
+/// The horizontal scaling (percent) a word may be stretched or squeezed by to fill its box.
+pub(crate) const TZ_RANGE: (f64, f64) = (85.0, 115.0);
+
+/// Where and how one word is drawn.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(crate) struct WordSetting {
+    pub size: f64,
+    /// The horizontal scaling that fits the word to its box, within [`TZ_RANGE`].
+    pub tz: f64,
+    /// Unit vectors along the baseline and up.
+    pub across: [f64; 2],
+    pub up: [f64; 2],
+    /// The baseline's start.
+    pub origin: [f64; 2],
+    /// A space after the word: its start and its width (user space units), when the page shows a gap.
+    pub space: Option<([f64; 2], f64)>,
+}
+
+struct Measured {
+    index: usize,
+    left: f64,
+    right: f64,
+    baseline: f64,
+    /// The size its box height suggests (a rough one: only used to group words).
+    height_size: f64,
+    /// The size that fills its box in the drawing face, when that is known.
+    fit_size: Option<f64>,
+    /// Its natural advance at one point.
+    natural: f64,
+}
+
+fn median(values: &mut [f64]) -> f64 {
+    values.sort_by(|a, b| a.total_cmp(b));
+    let n = values.len();
+    if n == 0 {
+        return 0.0;
+    }
+    if n % 2 == 1 { values[n / 2] } else { (values[n / 2 - 1] + values[n / 2]) / 2.0 }
+}
+
+fn finite_box(w: &PlacedWord) -> bool {
+    let (a, h) = (w.across[0].hypot(w.across[1]), w.up[0].hypot(w.up[1]));
+    a.is_finite() && h.is_finite() && a > 0.0 && h > 0.0 && w.origin.iter().all(|v| v.is_finite())
+}
+
+/// The setting of every word that can be harmonised with its line: `None` for a word that is
+/// skewed beyond [`UPRIGHT_LIMIT`] or has no usable box (it keeps being set from its own box).
+/// `natural_at_one(i)` is the advance of word `i` at one point in the face that draws it.
+pub(crate) fn settings(words: &[PlacedWord], natural_at_one: &dyn Fn(usize) -> f64) -> Vec<Option<WordSetting>> {
+    let mut out: Vec<Option<WordSetting>> = vec![None; words.len()];
+    let mut measured: Vec<Measured> = Vec::new();
+    let mut slopes: Vec<f64> = Vec::new();
+    for (index, w) in words.iter().enumerate() {
+        if !finite_box(w) {
+            continue;
+        }
+        let angle = w.across[1].atan2(w.across[0]);
+        let upright = w.up[0].atan2(w.up[1]).abs() <= UPRIGHT_LIMIT * 2.0 && w.across[0] > 0.0;
+        if angle.abs() > UPRIGHT_LIMIT || !upright {
+            continue;
+        }
+        let height = w.up[0].hypot(w.up[1]);
+        let height_size = height / BOX_EM;
+        let baseline = w.origin[1] + w.up[1] / height * DESCENT * height_size;
+        let across = w.across[0].hypot(w.across[1]);
+        let natural = natural_at_one(index);
+        let fit_size = (natural.is_finite() && natural > 0.0).then(|| across / natural);
+        slopes.push(w.across[1] / w.across[0]);
+        measured.push(Measured { index, left: w.origin[0], right: w.origin[0] + across, baseline, height_size, fit_size, natural });
+    }
+    if measured.is_empty() {
+        return out;
+    }
+    let slope = median(&mut slopes);
+    // The baseline with the page's tilt taken out, so words of one line sit at the same height
+    // whatever their place along it.
+    let level = |m: &Measured| m.baseline - slope * m.left;
+    measured.sort_by(|a, b| level(b).total_cmp(&level(a)).then(a.left.total_cmp(&b.left)));
+    let mut lines: Vec<Vec<usize>> = Vec::new();
+    let mut centre: Vec<f64> = Vec::new();
+    for (i, m) in measured.iter().enumerate() {
+        match (lines.last_mut(), centre.last().copied()) {
+            (Some(line), Some(c)) if (level(m) - c).abs() <= m.height_size * 0.45 => {
+                line.push(i);
+                let n = line.len() as f64;
+                if let Some(last) = centre.last_mut() {
+                    *last = c + (level(m) - c) / n;
+                }
+            }
+            _ => {
+                lines.push(vec![i]);
+                centre.push(level(m));
+            }
+        }
+    }
+    for line in lines {
+        let mut members: Vec<&Measured> = line.iter().map(|&i| &measured[i]).collect();
+        members.sort_by(|a, b| a.left.total_cmp(&b.left));
+        // Split the row where the gap is a column break.
+        let rough = median(&mut members.iter().map(|m| m.height_size).collect::<Vec<_>>());
+        let mut segments: Vec<Vec<&Measured>> = vec![Vec::new()];
+        for (k, m) in members.iter().enumerate() {
+            if k > 0 && m.left - members[k - 1].right > COLUMN_GAP_EM * rough {
+                segments.push(Vec::new());
+            }
+            if let Some(last) = segments.last_mut() {
+                last.push(m);
+            }
+        }
+        for seg in segments {
+            let size = {
+                let mut fits: Vec<f64> = seg.iter().filter_map(|m| m.fit_size).collect();
+                if fits.is_empty() { median(&mut seg.iter().map(|m| m.height_size).collect::<Vec<_>>()) } else { median(&mut fits) }
+            };
+            let base = median(&mut seg.iter().map(|m| level(m)).collect::<Vec<_>>());
+            for (k, m) in seg.iter().enumerate() {
+                let y = |x: f64| base + slope * x;
+                let space = seg.get(k + 1).and_then(|next| {
+                    let gap = next.left - m.right;
+                    (gap > SPACE_GAP_EM * size).then_some(([m.right, y(m.right)], gap))
+                });
+                let tz = if m.natural.is_finite() && m.natural > 0.0 {
+                    ((m.right - m.left) / (m.natural * size) * 100.0).clamp(TZ_RANGE.0, TZ_RANGE.1)
+                } else {
+                    100.0
+                };
+                out[m.index] = Some(WordSetting { size, tz, across: [1.0, 0.0], up: [0.0, 1.0], origin: [m.left, y(m.left)], space });
+            }
+        }
+    }
+    out
+}
+
+/// The `Tz` percentage that makes a space of `size` fill `width`.
+pub(crate) fn space_scaling(width: f64, size: f64) -> f64 {
+    (width / (SPACE_EM * size) * 100.0).max(1.0)
+}

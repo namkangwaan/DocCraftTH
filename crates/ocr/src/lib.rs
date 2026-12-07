@@ -25,6 +25,7 @@ pub mod ctc;
 pub mod deskew;
 pub mod merge;
 pub mod metrics;
+mod layout;
 mod ocrs;
 pub mod openthai;
 mod pitch;
@@ -336,11 +337,20 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
     // The font and size the text state is set in, so a Tf is written only when they change.
     // (The header's size-1 Helvetica covers layers of WinAnsi words only.)
     let mut current: Option<(String, f64)> = Some(("PCHelv".to_string(), 1.0));
+    let natural_at_one = |i: usize| match planned_runs(plan, word_offset.saturating_add(i)) {
+        Some((_, total)) => total,
+        None => words.get(i).map_or(0.0, |w| helvetica_width(&w.text, 1.0)),
+    };
+    let settings = layout::settings(words, &natural_at_one);
     for (i, w) in words.iter().enumerate() {
         let height = w.up[0].hypot(w.up[1]);
         let across = w.across[0].hypot(w.across[1]);
-        let (ux, uy) = (w.across[0] / across, w.across[1] / across);
-        let (vx, vy) = (w.up[0] / height, w.up[1] / height);
+        // A word on a line that is level (or nearly) is set with the line's size and baseline and
+        // upright; any other keeps the size and angle of its own box.
+        let set = settings.get(i).copied().flatten();
+        let (ux, uy) = set.map_or((w.across[0] / across, w.across[1] / across), |s| (s.across[0], s.across[1]));
+        let (vx, vy) = set.map_or((w.up[0] / height, w.up[1] / height), |s| (s.up[0], s.up[1]));
+        let across_vec = if set.is_some() { [across, 0.0] } else { w.across };
         if !across.is_finite()
             || !height.is_finite()
             || across <= 0.0
@@ -351,7 +361,7 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
         {
             continue;
         }
-        let size = height / BOX_EM;
+        let size = set.map_or(height / BOX_EM, |s| s.size);
         let runs = planned_runs(plan, word_offset.saturating_add(i));
         // The word's natural advance at this size: Helvetica's approximation, or the exact sum
         // of the planned glyphs' widths.
@@ -361,9 +371,9 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
         }
         // Horizontal scaling as a percentage of the natural advance at this size, so the word
         // lands exactly on its box (100 = no scaling; a long box on a short word stretches it).
-        let tz = (across / natural * 100.0).max(1.0);
+        let tz = set.map_or_else(|| (across / natural * 100.0).max(1.0), |s| s.tz);
         // The baseline sits above the box's bottom edge by the descender depth.
-        let o = [w.origin[0] + vx * DESCENT * size, w.origin[1] + vy * DESCENT * size];
+        let o = set.map_or([w.origin[0] + vx * DESCENT * size, w.origin[1] + vy * DESCENT * size], |s| s.origin);
         out.extend_from_slice(format!("{} Tz ", num(tz)).as_bytes());
         match &runs {
             None => {
@@ -391,8 +401,8 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
                             num(uy),
                             num(vx),
                             num(vy),
-                            num(o[0] + w.across[0] * frac),
-                            num(o[1] + w.across[1] * frac)
+                            num(o[0] + across_vec[0] * frac),
+                            num(o[1] + across_vec[1] * frac)
                         )
                         .as_bytes(),
                     );
@@ -400,6 +410,16 @@ pub fn visible_text_layer_at(words: &[PlacedWord], plan: &pdfcraft_fonts::TextPl
                     out.extend_from_slice(b" Tj\n");
                 }
             }
+        }
+        // The gap the page shows after this word, written as a real space so the text reads (and is
+        // edited) with it: words are separate runs, which carry no gap of their own.
+        if let Some((start, width)) = set.and_then(|s| s.space) {
+            out.extend_from_slice(format!("{} Tz ", num(layout::space_scaling(width, size))).as_bytes());
+            if current.as_ref().is_some_and(|(f, s)| f != "PCHelv" || *s != size) {
+                out.extend_from_slice(format!("/PCHelv {} Tf ", num(size)).as_bytes());
+                current = Some(("PCHelv".to_string(), size));
+            }
+            out.extend_from_slice(format!("1 0 0 1 {} {} Tm ( ) Tj\n", num(start[0]), num(start[1])).as_bytes());
         }
     }
     out.extend_from_slice(b"ET\nQ\nEMC\n");
