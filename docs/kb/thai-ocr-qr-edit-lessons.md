@@ -65,15 +65,32 @@ can be made before QR scanning or OCR runs.
 
 - **Order.** Detect orientation (portrait or landscape, 0/90/180/270 turns), then deskew, then
   scan or recognise. Do this every time, not only when a first attempt fails.
-- **What exists.** OCR already does it (`docs/ocr-auto-deskew.md`: orientation turns and a small
+- **What exists.** OCR does it (`docs/ocr-auto-deskew.md`, PR #40: orientation turns and a small
   deskew angle, e.g. 0.46 degrees on the sample). The QR scan path (`scan_page` in
-  `crates/engine/src/qr.rs`) does not: it renders the page as it is. A QR on a tilted scan is
-  therefore at risk even when the dot fix is in place.
-- **Next step for the QR path.** Reuse the OCR deskew and orientation detection on the render
-  before the three passes, and map the found boxes back to page space (the rotation matters for
-  `rect_user`). Test on a scan rotated by a few degrees and by 90 degrees.
+  `crates/engine/src/qr.rs`) reuses the same straightener (`pdfcraft_ocr::deskew`) as a last
+  pass: only when the plain passes found no code, the 150 DPI render (and the 300 DPI render when
+  that pass applies) is straightened and the passes run again. Found boxes are mapped back
+  through the straightener's inverse transform, so `rect_user` stays in the page as rendered.
+- **Why a last pass and not a first step.** A page the plain passes already read is left exactly as
+  it was, so no earlier result can change. The measurement (`analyze`, tens of milliseconds per
+  A4 page) is paid only on pages that would otherwise show no code. QR decoding itself does not
+  care about quarter turns, but the skew measurement does, so orientation detection is on.
+- **Test.** `a_code_found_on_a_turned_copy_maps_back_to_the_render` guards the mapping. Check a
+  real tilted scan by hand: rotate a page image a few degrees, embed it in a PDF, and run the QR
+  tool before and after.
 - **Rule.** Any new image-reading feature (barcode, form, table, OCR) must straighten first, and
   say in its docs how it does so.
+
+### Orientation: do not trust a confident reading
+
+- A page read on its side gives a few characters at a high confidence (119 characters at 96.7 on a
+  page turned 90 degrees; 1725 at 96.0 upright). Gating the orientation check on low confidence
+  and accepting the first good-looking turn both failed on real pages.
+- Rank orientations by confident characters (`reading_score` in `crates/engine/src/ocr.rs`), also
+  check pages deskew judges to lie on their side, and compare all turns. See
+  `docs/ocr-auto-deskew.md` (2026-12-07).
+- Any new check that picks between orientations or readings must compare how much was read, not
+  only how sure the engine was.
 
 ## 5. Process faults that cost hours
 

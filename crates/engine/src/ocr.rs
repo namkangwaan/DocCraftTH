@@ -224,8 +224,10 @@ pub struct OcrSettings {
     pub tesseract_path: Option<String>,
 }
 
-/// How much better (mean confidence, 0–100) the 180° reading must be to replace the upright one.
-const FLIP_MARGIN: f32 = 15.0;
+/// How many times the confident characters of the upright reading a turned reading must have to
+/// replace it. The characters are counted with their confidence (see [`reading_score`]): a page
+/// turned the wrong way still reads "confidently", but as far fewer characters.
+const TURN_GAIN: f32 = 1.5;
 
 /// A turned reading with fewer characters than this is noise and never wins (an empty or speckled
 /// page reads "confidently" in any orientation).
@@ -234,6 +236,14 @@ const MIN_TURN_CHARS: usize = 20;
 /// The axis ratio above which deskew leaves a page alone as probably lying on its side
 /// ([`pdfcraft_ocr::deskew::DeskewOptions::axis_ratio_min`]).
 const SIDEWAYS_RATIO: f64 = 1.3;
+
+/// What a reading is worth when two orientations of a page are compared: its characters, each
+/// weighted by the mean confidence (0–100) of the reading. Confidence alone cannot tell: text read
+/// on its side comes out as a few confident characters, so the page that yields the most
+/// characters read with confidence is the one turned the right way.
+fn reading_score(chars: usize, mean_confidence: f32) -> f32 {
+    chars as f32 * mean_confidence / 100.0
+}
 
 /// A recognised word whose box is at least this much covered by the page's own text is that
 /// text read again, not a word in a picture.
@@ -1046,10 +1056,11 @@ impl OcrShot {
     ///
     /// Orientation is verified by reading, because the ink alone cannot tell (on real scans it turned
     /// upright numeric tables on their side): a page that reads poorly upright (mean confidence under
-    /// the job's low-confidence bar) is also read turned 90°, 270° and 180° (the detector's guess
-    /// first), and a turn that reads clearly better (by [`FLIP_MARGIN`], with real text) wins. A page
-    /// that reads well, or one whose engine reports no confidence, is read once. (The web build's
-    /// workers read one image only and so cannot verify.)
+    /// the job's low-confidence bar, or that deskew found lying on its side) is also read turned 90°,
+    /// 270° and 180° (the detector's guess first), and the turn that yields clearly more confident
+    /// text ([`TURN_GAIN`] times, with real text) wins. A page that reads well and upright, or one
+    /// whose engine reports no confidence, is read once. (The web build's workers read one image
+    /// only and so cannot verify.)
     pub fn read(&self, recognizers: &Recognizers) -> OcrPage {
         let Some(image) = &self.image else { return self.place(Err("the page's image was handed to another reader".into())) };
         let run = |img: &OcrImage| {
@@ -1062,7 +1073,9 @@ impl OcrShot {
             // A page on its side can read as nothing at all, which counts as fully confident: a reading
             // without real text is worth nothing to compare against.
             && let c0 = if chars0 < MIN_TURN_CHARS { 0.0 } else { mean0 }
-            && c0 < bar
+            // A page deskew judged to lie on its side is checked even when what it read upright
+            // looked confident: that is the reading of a page on its side.
+            && (c0 < bar || self.deskew.is_some_and(|d| d.axis_ratio > SIDEWAYS_RATIO))
             // ... and then the page itself must show text-like marks, or it is simply blank.
             && let probe = pdfcraft_ocr::deskew::analyze(image, &pdfcraft_ocr::deskew::DeskewOptions { detect_orientation: true, ..Default::default() })
             && (chars0 >= MIN_TURN_CHARS || probe.confidence > 0.0)
@@ -1070,6 +1083,7 @@ impl OcrShot {
             let guess = probe.orientation_turns;
             let mut order: Vec<u32> = if guess == 0 { Vec::new() } else { vec![guess] };
             order.extend([1u32, 3, 2].into_iter().filter(|k| *k != guess));
+            let score0 = reading_score(chars0, c0);
             let mut best: Option<(u32, f32, StrategyOutcome)> = None;
             for k in order {
                 let Ok(other) = run(&pdfcraft_ocr::preprocess::turn_image(image, k)) else { continue };
@@ -1078,16 +1092,13 @@ impl OcrShot {
                 if chars < MIN_TURN_CHARS {
                     continue;
                 }
-                let clear = c >= c0 + FLIP_MARGIN;
-                if best.as_ref().is_none_or(|b| c > b.1) {
-                    best = Some((k, c, other));
-                }
-                if clear && c >= bar {
-                    break; // a good reading: no need to try the others
+                let score = reading_score(chars, c);
+                if best.as_ref().is_none_or(|b| score > b.1) {
+                    best = Some((k, score, other));
                 }
             }
-            if let Some((k, c, other)) = best
-                && c >= c0 + FLIP_MARGIN
+            if let Some((k, score, other)) = best
+                && score >= score0 * TURN_GAIN
             {
                 let base = self.inverse.after_quarter_turns(k, image.width(), image.height());
                 // A page that lay on its side was not straightened (its skew could not be measured
@@ -1680,6 +1691,16 @@ fn open_file(name: &str, bytes: Arc<Vec<u8>>, password: Option<&str>, javascript
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_page_read_on_its_side_scores_below_the_same_page_upright() {
+        // Measured on a scan turned 90 degrees: 119 characters at confidence 96.7 on its side,
+        // 1725 at 96.0 upright. Confidence alone ranks them the wrong way round.
+        let sideways = reading_score(119, 96.7);
+        let upright = reading_score(1725, 96.0);
+        assert!(upright > sideways * TURN_GAIN, "{upright} vs {sideways}");
+        assert!(reading_score(0, 100.0) < reading_score(MIN_TURN_CHARS, 1.0));
+    }
     use crate::export;
 
     /// #5080: [`recognize_file`] opens each file with the caller's JavaScript preference, so an
@@ -2490,12 +2511,14 @@ mod tests {
         (page, rec.calls.load(std::sync::atomic::Ordering::SeqCst), before)
     }
 
-    /// A poor upright reading is retried turned 180° and the clearly better one wins; the page
-    /// reports the extra half turn.
+    /// A poor upright reading is retried in every turn and the one with the most confident text
+    /// wins; the page reports the turn. All turns are read, not only until one looks good: a page
+    /// turned the wrong way can read "confidently" (a few characters at 97), so stopping at the
+    /// first good-looking turn picked the wrong one on real scans.
     #[test]
     fn a_poor_reading_is_retried_upside_down_and_the_better_one_wins() {
         let (page, calls, before) = read_scripted(&[20.0, 90.0]);
-        assert_eq!(calls, 2, "the first turn read well: the others are not tried");
+        assert_eq!(calls, 4, "the upright reading and the three turns are all read, then compared");
         let (before, after) = (before.unwrap(), page.deskew.unwrap());
         assert_ne!(after.orientation_turns, before.orientation_turns, "the page reports the turn it was read in");
         assert_eq!(page.words.len(), 1);
