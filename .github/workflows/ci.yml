@@ -2,11 +2,23 @@ name: CI
 
 # Tests only Windows Desktop App (WinApp) and Web App (WebApp / WASM).
 # Non-target OSes (Linux desktop, macOS, FreeBSD, Nix) are excluded.
+#
+# A change runs once: as a pull request into main, and again on main after the merge. It used to
+# run a second time for every push to a chore/ or feat/ branch with a pull request open (two runs of
+# two hours each for one commit). A change that only touches documentation does not run at all.
 on:
   push:
-    branches: [main, "chore/**", "feat/**"]
+    branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE*"
   pull_request:
     branches: [main]
+    paths-ignore:
+      - "docs/**"
+      - "**/*.md"
+      - "LICENSE*"
   workflow_dispatch:
 
 permissions:
@@ -34,6 +46,14 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: x86_64-pc-windows-msvc
+
+      # The compiled dependencies and crates, restored from the last run on main. Only main saves
+      # the cache, so a pull request starts from main's and never evicts it.
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: winapp
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The interface translations (storytold/craft-i18n) at the revision the repository pins, so
       # the tests that need a non-English interface run instead of failing for want of a catalog.
@@ -88,6 +108,12 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: wasm32-unknown-unknown
+
+      - name: Cache Rust build
+        uses: Swatinem/rust-cache@v2
+        with:
+          key: webapp
+          save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # Pin trunk. With the default (latest) the action asks the GitHub API (via the old thedodd/trunk
       # path, which now answers 301) for the newest release and, when that gives no tag, silently falls
