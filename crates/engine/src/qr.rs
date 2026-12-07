@@ -297,7 +297,7 @@ fn page_may_draw_images(bytes: std::sync::Arc<Vec<u8>>, password: Option<&str>, 
     pdfcraft_cos::Document::open_with_password(bytes, password).ok().and_then(|doc| pdfcraft_edit::may_draw_images(&doc, page).ok()).unwrap_or(true)
 }
 
-/// Both scan passes over one page: the QR codes found, with bounds in the pixels of the page
+/// The scan passes over one page: the QR codes found, with bounds in the pixels of the page
 /// rendered at 150 DPI, and that render's size.
 ///
 /// 1. The page at 150 DPI as rendered.
@@ -309,7 +309,12 @@ fn page_may_draw_images(bytes: std::sync::Arc<Vec<u8>>, password: Option<&str>, 
 /// 3. On the same 300 DPI render, blurred more and read with a high black level (see [`scan_qr_merged_dots`]),
 ///    for codes drawn as small dots. Its finds are merged the same way.
 ///
-/// Both render in the document's own colours, without reading colours or installed fonts.
+/// 4. Only when nothing was found: the page is measured for skew and quarter turns with the OCR
+///    straightener ([`pdfcraft_ocr::deskew`]); when it changes the page, the 150 DPI render (and
+///    the 300 DPI render, when pass 2 applies) is straightened and passes 1 to 3 run again on it.
+///    A code found there is mapped back to the pixels of the page as rendered.
+///
+/// All render in the document's own colours, without reading colours or installed fonts.
 /// Measured natively (release build) on a scanned A4 page: about 0.08 s for the first pass and
 /// 0.26 s for both. Not measured in the web build, where it runs on the UI thread; expect more.
 fn scan_page(bytes: std::sync::Arc<Vec<u8>>, config: pdfcraft_render::RenderConfig, page: usize) -> Result<(Vec<QrCodeInfo>, [u32; 2]), String> {
@@ -327,28 +332,74 @@ fn scan_page(bytes: std::sync::Arc<Vec<u8>>, config: pdfcraft_render::RenderConf
     }
     let size = [r.width, r.height];
     let mut found = scan_qr_from_rgba(r.width as usize, r.height as usize, &r.rgba);
+    let first_look = pdfcraft_ocr::OcrImage::new(r.width, r.height, r.rgba.to_vec()).ok();
     drop(r);
     let points = |px: u32| px as f32 / QR_SCAN_SCALE;
-    if let Some(scale) = fine_scale(points(size[0]), points(size[1]))
-        && page_may_draw_images(bytes, password.as_deref(), page)
+    let fine_pass = fine_scale(points(size[0]), points(size[1])).filter(|_| page_may_draw_images(bytes, password.as_deref(), page));
+    let fine = fine_pass.map(|scale| renderer.render(RenderRequest { page, scale, ..Default::default() })).filter(|f| f.error.is_none());
+    let fine_image = fine.as_ref().and_then(|f| pdfcraft_ocr::OcrImage::new(f.width, f.height, f.rgba.to_vec()).ok());
+    drop(fine);
+    if let Some(image) = &fine_image {
+        merge_found(&mut found, scan_fine_passes(image), [image.width(), image.height()], size);
+    }
+    if found.is_empty()
+        && let Some(first_look) = first_look
     {
-        let fine = renderer.render(RenderRequest { page, scale, ..Default::default() });
-        if fine.error.is_none() {
-            let fine_size = [fine.width, fine.height];
-            let grey = grey_of(fine.width as usize, fine.height as usize, &fine.rgba);
-            drop(fine);
-            let (fw, fh) = (fine_size[0] as usize, fine_size[1] as usize);
-            let blurred = scan_qr_binarized(fw, fh, &grey);
-            let merged = scan_qr_merged_dots(fw, fh, &grey);
-            for q in blurred.into_iter().chain(merged) {
-                let q = rescaled(q, fine_size, size);
-                if !found.iter().any(|f| same_spot(f.bounds, q.bounds)) {
-                    found.push(q);
-                }
+        let options = pdfcraft_ocr::deskew::DeskewOptions { detect_orientation: true, ..Default::default() };
+        let report = pdfcraft_ocr::deskew::analyze(&first_look, &options);
+        if report.changes_page() {
+            let resample = options.resample;
+            let mut straight_scan = |image: &pdfcraft_ocr::OcrImage, scan: fn(&pdfcraft_ocr::OcrImage) -> Vec<QrCodeInfo>| {
+                let Ok(straight) = pdfcraft_ocr::deskew::apply_report(image, &report, resample) else { return };
+                let own = [image.width(), image.height()];
+                let back = scan(&straight.image).into_iter().map(|q| mapped_back(q, &straight.inverse_transform, own)).collect();
+                merge_found(&mut found, back, own, size);
+            };
+            straight_scan(&first_look, scan_first_pass);
+            if let Some(image) = &fine_image {
+                straight_scan(image, scan_fine_passes);
             }
         }
     }
     Ok((found, size))
+}
+
+/// Pass 1 of [`scan_page`] over one render.
+fn scan_first_pass(image: &pdfcraft_ocr::OcrImage) -> Vec<QrCodeInfo> {
+    scan_qr_from_rgba(image.width() as usize, image.height() as usize, image.rgba())
+}
+
+/// The 300 DPI passes (pass 2 and 3 of [`scan_page`]) over one render.
+fn scan_fine_passes(image: &pdfcraft_ocr::OcrImage) -> Vec<QrCodeInfo> {
+    let (fw, fh) = (image.width() as usize, image.height() as usize);
+    let grey = grey_of(fw, fh, image.rgba());
+    let mut both = scan_qr_binarized(fw, fh, &grey);
+    both.extend(scan_qr_merged_dots(fw, fh, &grey));
+    both
+}
+
+/// Add each of `more`, found in a render `from` pixels in size, to `found` (pixels of a render
+/// `to` in size) unless a code is already there.
+fn merge_found(found: &mut Vec<QrCodeInfo>, more: Vec<QrCodeInfo>, from: [u32; 2], to: [u32; 2]) {
+    for q in more {
+        let q = rescaled(q, from, to);
+        if !found.iter().any(|f| same_spot(f.bounds, q.bounds)) {
+            found.push(q);
+        }
+    }
+}
+
+/// `q`, found on a straightened copy of a page, in the pixels of the render that was straightened
+/// (`size` wide and high); the bounds are those of the mapped corners.
+fn mapped_back(q: QrCodeInfo, to_render: &pdfcraft_ocr::preprocess::InverseTransform, size: [u32; 2]) -> QrCodeInfo {
+    let clamp = |v: f64, max: u32| v.round().clamp(0.0, f64::from(max)) as u32;
+    let corners = q.corners.map(|[x, y]| {
+        let (mx, my) = to_render.apply(f64::from(x), f64::from(y));
+        [clamp(mx, size[0]), clamp(my, size[1])]
+    });
+    let axis = |i: usize| (corners.iter().map(|c| c[i]).min().unwrap_or(0), corners.iter().map(|c| c[i]).max().unwrap_or(0));
+    let ((x0, x1), (y0, y1)) = (axis(0), axis(1));
+    QrCodeInfo { content: q.content, bounds: [x0, y0, x1, y1], corners }
 }
 
 /// Scan a page for QR codes and return each with its user-space rectangle. `info` is the page's
@@ -478,6 +529,22 @@ mod tests {
             let bad = pixel_bounds_to_user([0, 0, 10, 10], [0, 0], [f32::NAN, 0.0, f32::INFINITY, 5.0], rotation);
             assert!(bad.iter().all(|v| v.is_finite()) && bad[0] < bad[2] && bad[1] < bad[3], "{bad:?}");
         }
+    }
+
+    #[test]
+    fn a_code_found_on_a_turned_copy_maps_back_to_the_render() {
+        // A 100 x 60 render turned one quarter clockwise is 60 x 100: a code found at the corner of
+        // the turned copy maps to the opposite place on the original.
+        let back = pdfcraft_ocr::preprocess::InverseTransform::identity().after_quarter_turns(1, 100, 60);
+        let q = QrCodeInfo { content: "x".into(), bounds: [0, 0, 10, 10], corners: [[0, 0], [10, 0], [10, 10], [0, 10]] };
+        let m = mapped_back(q, &back, [100, 60]);
+        let [x0, y0, x1, y1] = m.bounds;
+        assert!(x0 < x1 && y0 < y1, "{m:?}");
+        assert!(x1 - x0 == 10 && y1 - y0 == 10, "a square stays the same size: {m:?}");
+        assert!(x1 <= 100 && y1 <= 60, "inside the render: {m:?}");
+        assert_ne!(m.bounds, [0, 0, 10, 10], "a quarter turn moves the corner it was found at");
+        let outside = mapped_back(QrCodeInfo { content: String::new(), bounds: [0; 4], corners: [[90, 90]; 4] }, &back, [100, 60]);
+        assert!(outside.bounds[2] <= 100 && outside.bounds[3] <= 60, "never outside the render: {outside:?}");
     }
 
     #[test]
