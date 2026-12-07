@@ -405,11 +405,7 @@ pub(crate) fn type3_faces(text: &str, family: crate::added::Family, bold: bool) 
     let japanese = pdfcraft_fonts::document_japanese_fonts_for_style(family == crate::added::Family::Times, bold);
     let latin = pdfcraft_fonts::document_latin_fonts(bold);
     if !text.chars().any(crate::bidi::is_hebrew) {
-        // Thai text the source font can't encode takes the document's Thai face (the one chosen for
-        // new text, else THSarabun), which also has Latin and digits so a line keeps one look. The
-        // Japanese and Latin faces have no Thai.
-        let thai = text.chars().any(is_thai_char).then(pdfcraft_fonts::document_thai_output_font).flatten();
-        return Ok((thai.into_iter().chain(japanese).chain(latin).collect(), false));
+        return Ok((japanese.into_iter().chain(latin).collect(), false));
     }
     // Points are drawn on their letter with the font's positioning, which a one-glyph-per-
     // character Type 3 font can't do; refuse rather than print them beside the letter.

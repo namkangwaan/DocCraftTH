@@ -13,16 +13,26 @@ use crate::{BOX_EM, DESCENT, PlacedWord};
 /// Helvetica's space advance (em fraction).
 const SPACE_EM: f64 = 0.278;
 
-/// A skew up to this many radians (1.5 degrees) is a scan's tilt, not text set at an angle: the
+/// A skew up to this many radians (5 degrees) is a scan's tilt, not text set at an angle: the
 /// words are drawn upright so the text can be edited as ordinary horizontal text.
-const UPRIGHT_LIMIT: f64 = 0.026;
+const UPRIGHT_LIMIT: f64 = 0.09;
 
-/// A gap wider than this many em, between two words of a line, is written as a space.
-const SPACE_GAP_EM: f64 = 0.2;
+/// A gap wider than this many em, between two words of a line, is written as a space. Words the
+/// reader separated are separate words, so even a narrow gap is a space in the text.
+const SPACE_GAP_EM: f64 = 0.02;
+
+/// Some readers draw a word's box up to the start of the next one, so the space between them
+/// belongs to no gap. Where two words of a line touch, the first is drawn this many em shorter, so
+/// the space the reader saw shows between them.
+const RESERVED_SPACE_EM: f64 = 0.2;
 
 /// A gap wider than this many em, between two words at one height, is a column break: the words
 /// on either side are different lines (a reference number and an address on one row).
 const COLUMN_GAP_EM: f64 = 2.5;
+
+/// How far the size that fits the widths may differ from the size the box heights suggest: the
+/// glyphs of a face stand taller or shorter in its em than Helvetica's do.
+const SIZE_RANGE: (f64, f64) = (0.5, 1.8);
 
 /// The horizontal scaling (percent) a word may be stretched or squeezed by to fill its box.
 pub(crate) const TZ_RANGE: (f64, f64) = (85.0, 115.0);
@@ -42,6 +52,7 @@ pub(crate) struct WordSetting {
     pub space: Option<([f64; 2], f64)>,
 }
 
+#[derive(Clone, Copy)]
 struct Measured {
     index: usize,
     left: f64,
@@ -53,6 +64,9 @@ struct Measured {
     fit_size: Option<f64>,
     /// Its natural advance at one point.
     natural: f64,
+    /// Whether it is Thai: a Thai face and a Latin face fill the same em differently, so the two
+    /// scripts of a line are each sized to their own widths.
+    thai: bool,
 }
 
 fn median(values: &mut [f64]) -> f64 {
@@ -92,7 +106,16 @@ pub(crate) fn settings(words: &[PlacedWord], natural_at_one: &dyn Fn(usize) -> f
         let natural = natural_at_one(index);
         let fit_size = (natural.is_finite() && natural > 0.0).then(|| across / natural);
         slopes.push(w.across[1] / w.across[0]);
-        measured.push(Measured { index, left: w.origin[0], right: w.origin[0] + across, baseline, height_size, fit_size, natural });
+        measured.push(Measured {
+            index,
+            left: w.origin[0],
+            right: w.origin[0] + across,
+            baseline,
+            height_size,
+            fit_size,
+            natural,
+            thai: w.text.chars().any(|c| ('\u{0E00}'..='\u{0E7F}').contains(&c)),
+        });
     }
     if measured.is_empty() {
         return out;
@@ -134,13 +157,34 @@ pub(crate) fn settings(words: &[PlacedWord], natural_at_one: &dyn Fn(usize) -> f
             }
         }
         for seg in segments {
-            let size = {
-                let mut fits: Vec<f64> = seg.iter().filter_map(|m| m.fit_size).collect();
-                if fits.is_empty() { median(&mut seg.iter().map(|m| m.height_size).collect::<Vec<_>>()) } else { median(&mut fits) }
+            let mut seg: Vec<Measured> = seg.into_iter().copied().collect();
+            for k in 0..seg.len().saturating_sub(1) {
+                let (this, next_left) = (seg[k], seg[k + 1].left);
+                let reserve = RESERVED_SPACE_EM * this.height_size;
+                if next_left - this.right < SPACE_GAP_EM * this.height_size && this.right - this.left > 2.0 * reserve {
+                    let right = next_left - reserve;
+                    seg[k].right = right;
+                    seg[k].fit_size = (this.natural.is_finite() && this.natural > 0.0).then(|| (right - this.left) / this.natural);
+                }
+            }
+            let by_height = median(&mut seg.iter().map(|m| m.height_size).collect::<Vec<_>>());
+            let size_of = |thai: bool| {
+                let mut fits: Vec<f64> = seg.iter().filter(|m| m.thai == thai).filter_map(|m| m.fit_size).collect();
+                if fits.is_empty() {
+                    fits = seg.iter().filter_map(|m| m.fit_size).collect();
+                }
+                // A box measured badly (too wide for its word, say) must not make the line absurdly
+                // large or small: the height of the boxes bounds what the widths may suggest.
+                if fits.is_empty() { by_height } else { median(&mut fits).clamp(by_height * SIZE_RANGE.0, by_height * SIZE_RANGE.1) }
             };
-            let base = median(&mut seg.iter().map(|m| level(m)).collect::<Vec<_>>());
+            let (thai_size, latin_size) = (size_of(true), size_of(false));
+            let base = median(&mut seg.iter().map(&level).collect::<Vec<_>>());
+            // The scan's tilt is not kept, so the line is flat, turned about its middle.
+            let middle = seg.iter().map(|m| m.left + m.right).sum::<f64>() / (2.0 * seg.len() as f64);
+            let flat = base + slope * middle;
             for (k, m) in seg.iter().enumerate() {
-                let y = |x: f64| base + slope * x;
+                let y = |_x: f64| flat;
+                let size = if m.thai { thai_size } else { latin_size };
                 let space = seg.get(k + 1).and_then(|next| {
                     let gap = next.left - m.right;
                     (gap > SPACE_GAP_EM * size).then_some(([m.right, y(m.right)], gap))

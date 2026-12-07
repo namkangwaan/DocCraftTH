@@ -104,3 +104,11 @@ can be made before QR scanning or OCR runs.
 - The CLI needs `PDFCRAFT_MODELS` (the installed app's `models` folder) for OCR when built outside
   the installer layout.
 - Build output goes in `C:\dthbuild` (D: is too small). Delete finished target folders.
+
+## Editable OCR layout and font (branch `fix/ocr-editable-layout`)
+
+- **Symptom.** Editable OCR output looked like Word text in the wrong font: every word its own size, no spaces between words, each word on a slightly different baseline, and Edit text refused the text as "turned" (the scan's tilt was copied into every `Tm`).
+- **Cause.** Each word was sized from its own box height (a tone mark makes a box taller), placed with a rotated `Tm`, and a gap was never written. The Thai readers also draw a box up to the start of the next word, so touching boxes carried no gap at all.
+- **Fix.** `crates/ocr/src/layout.rs` sets one size per script per line (what makes the words as wide as their boxes), one flat baseline, upright text up to 5 degrees of tilt, and a real space between separate words (a touching pair is drawn shorter by 0.2 em). The default Thai face of the editable output is now THSarabun (`pdfcraft_fonts::document_thai_output_font`), not Noto Sans Thai, because Noto reads as a UI font in a document.
+- **Rule.** Size from widths in the drawing face, never from box heights; keep the scan's tilt out of editable text; a separate word is always a separate word in the text.
+- **List markers.** "๑." read as "๑," at the start of a Thai line is corrected (`is_list_marker_with_comma`).
