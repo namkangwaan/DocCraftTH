@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
 
-use pdfcraft_render::text::{TextFilter, unreadable};
+use pdfcraft_render::text::{TextFilter, map_thai_pua, unreadable};
 use pdfcraft_render::{PageInfo, PageRenderer, RenderConfig, RenderRequest, RequestKind};
 
 pub use pdfcraft_ocr::deskew::DeskewReport;
@@ -303,6 +303,11 @@ fn covered(word: [f32; 4], text: &[[f32; 4]]) -> f32 {
     let inside: f32 =
         text.iter().map(|g| area([word[0].max(g[0]), word[1].max(g[1]), word[2].min(g[2]), word[3].min(g[3])])).filter(|a| a.is_finite()).sum();
     (inside / total).min(1.0)
+}
+
+/// Whether `c` is in the Thai block (letters, vowels, marks and digits).
+fn thai_letter(c: char) -> bool {
+    matches!(c, '\u{0E01}'..='\u{0E5B}')
 }
 
 impl Default for OcrSettings {
@@ -964,8 +969,17 @@ impl OcrSteps {
         // words only /ActualText names, so neither is read again. Unreadable glyphs don't count:
         // their boxes would hide the words read over them.
         let existing: Vec<[f32; 4]> = own
+            .as_ref()
             .map(|t| t.glyphs.iter().filter(|g| g.text.chars().any(|c| !c.is_whitespace() && !unreadable(c))).map(|g| g.rect).collect())
             .unwrap_or_default();
+        // A forced Thai reading replaces a garbage layer (a Thai page whose text extracts as
+        // Latin or unmapped codes): a Thai word is already on the page only where the page's
+        // own glyphs are Thai too, legacy private-use Thai included.
+        let existing_thai = (settings.force_ocr && matches!(settings.language.as_str(), "th" | "tha")).then(|| {
+            own.as_ref()
+                .map(|t| t.glyphs.iter().filter(|g| g.text.chars().any(|c| thai_letter(map_thai_pua(c)))).map(|g| g.rect).collect())
+                .unwrap_or_default()
+        });
         // The user confirms replacing unusable text (SRS D11) by reading the page again with
         // `skip_text_pages` off, or with `read_unusable_text`, which reads only such pages.
         let read_over = unusable_text && settings.read_unusable_text;
@@ -1022,6 +1036,7 @@ impl OcrSteps {
             pixels_per_point: shot.width as f32 / info.width.max(1e-3),
             info,
             existing,
+            existing_thai,
             strategy: settings.strategy,
             options: pdfcraft_ocr::RecognizeOptions { language: settings.language.clone() },
             output_mode: settings.output_mode,
@@ -1049,6 +1064,9 @@ pub struct OcrShot {
     info: PageInfo,
     /// The boxes of the page's own text, in view space.
     existing: Vec<[f32; 4]>,
+    /// In a forced Thai reading, the boxes of the page's own Thai glyphs: what a Thai word is
+    /// compared with instead of [`Self::existing`].
+    existing_thai: Option<Vec<[f32; 4]>>,
     strategy: MergeStrategy,
     options: pdfcraft_ocr::RecognizeOptions,
     output_mode: OutputMode,
@@ -1245,7 +1263,11 @@ impl OcrShot {
                     bounds
                 },
             );
-            covered(bounds, &self.existing) < ALREADY_ON_PAGE
+            let existing = match &self.existing_thai {
+                Some(thai) if w.text.chars().any(thai_letter) => thai,
+                _ => &self.existing,
+            };
+            covered(bounds, existing) < ALREADY_ON_PAGE
         });
         let words = fresh
             .into_iter()
@@ -3400,6 +3422,64 @@ mod tests {
         let page = shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }));
         let got: Vec<&str> = page.words.iter().map(|w| w.text.as_str()).collect();
         assert_eq!(got, vec!["ที่", "ศธ", "๐๒๐๖.๔/ว", "๑๗", "รองรับ", "ISO", "9001", "และ", "UTF-8", "๓๐๐", "จุด", "Windows", "10", "v2.1", "๒๕๖๙"]);
+    }
+
+    /// Place one Thai word laid exactly over the page's own text, read with `settings`.
+    fn place_thai_word_over_own_text(s: &mut Session, bytes: Arc<Vec<u8>>, settings: OcrSettings) -> OcrPage {
+        let id = s.open("t.pdf", None, bytes, None).unwrap();
+        let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
+        let shot = steps.next_page().unwrap().unwrap();
+        assert!(!shot.existing.is_empty(), "the fixture page has text of its own");
+        // With no deskew and no region, processed pixels are the raster's: view space × pixels per point.
+        let k = shot.pixels_per_point;
+        let rect = shot.existing.iter().fold([f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY], |b, g| {
+            [b[0].min(g[0] * k), b[1].min(g[1] * k), b[2].max(g[2] * k), b[3].max(g[3] * k)]
+        });
+        let lines = vec![pdfcraft_ocr::Line { words: vec![pdfcraft_ocr::Word::new("สวัสดี", rect, "ocrs").with_confidence(95.0)] }];
+        shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }))
+    }
+
+    /// Forced re-reading of a Thai page whose own text is Latin garbage: the Thai word read over
+    /// the garbage is added, not counted as already on the page.
+    #[test]
+    fn forced_thai_reading_adds_words_over_a_garbage_text_layer() {
+        let mut s = Session::new();
+        let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
+        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
+        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
+        assert_eq!((page.words.len(), page.already_on_page), (1, 0), "{page:?}");
+    }
+
+    /// Forced re-reading still leaves out a Thai word that is already on the page in Thai.
+    #[test]
+    fn forced_thai_reading_still_skips_words_already_there_in_thai() {
+        let mut s = Session::new();
+        let bytes = s.create_from_text("t", " ").unwrap();
+        let id = s.open("t.pdf", None, bytes, None).unwrap();
+        s.apply(
+            id,
+            Edit::AddText {
+                page: 0,
+                text: pdfcraft_edit::AddedText {
+                    rect: [50.0, 60.0, 300.0, 120.0], text: "สวัสดี".into(), size: 14.0, ..Default::default()
+                },
+            },
+        )
+        .unwrap();
+        let bytes = s.get(id).unwrap().bytes.clone();
+        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
+        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
+        assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{page:?}");
+    }
+
+    /// Without forcing, a word over the page's own text counts as already there, garbage or not.
+    #[test]
+    fn unforced_thai_reading_still_skips_words_over_any_text() {
+        let mut s = Session::new();
+        let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
+        let settings = OcrSettings { language: "th".into(), skip_text_pages: false, deskew: false, ..Default::default() };
+        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
+        assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{page:?}");
     }
 
     #[test]
