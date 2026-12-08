@@ -109,3 +109,20 @@ fn a_thai_field_takes_the_lines_its_appearance_draws() {
         assert_eq!(fits, !cut, "{n} lines: fits {fits}, cut off {cut}");
     }
 }
+
+/// What a screen that lays a field out itself is told to space its lines by
+/// ([`appearance::thai_text_leading`]) is the page appearance's own spacing: wider for Thai in a
+/// Thai face, and nothing to change for Latin.
+#[test]
+fn screens_are_told_the_spacing_the_page_draws() {
+    let Some(sarabun) = pdfcraft_fonts::thai_faces::sarabun() else { return };
+    let mut doc = fixture();
+    set_props(&mut doc, "notes", &thai_font(sarabun)).unwrap();
+    let thai = "ปี่ กิ้ง\nฐู ญุ";
+    set_value(&mut doc, "notes", &FieldValue::Text(thai.into())).unwrap();
+    let f = field(&fields(&doc), "notes").clone();
+    let (size, ys) = size_and_baselines(&shown(&doc, "notes"));
+    let lead = appearance::thai_text_leading(&f.widgets[0], thai).expect("Thai is spaced wider");
+    assert!((lead * size - (ys[0] - ys[1])).abs() < 1e-3, "{lead} em at {size} pt, drawn {ys:?}");
+    assert_eq!(appearance::thai_text_leading(&f.widgets[0], "Hello\nWorld"), None);
+}

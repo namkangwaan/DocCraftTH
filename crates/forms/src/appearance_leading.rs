@@ -3,8 +3,12 @@
 //! consonants reach further from the baseline than Latin does, so 1.15 em lets the marks of one
 //! line run into the next.
 
+use pdfcraft_cos::{Dict, Document};
 use pdfcraft_fonts::ShapedScript;
-use pdfcraft_fonts::shaped_text::thai_reach_in;
+use pdfcraft_fonts::shaped_text::{self, thai_reach_in};
+
+use crate::Widget;
+use crate::appearance::{parse_da, simple_dr_font_holds};
 
 /// The line spacing of text without Thai, in em: Helvetica's ascent and descent with room to spare.
 const LATIN_LEADING: f64 = 1.15;
@@ -21,4 +25,24 @@ const THAI_REACH_PROBE: &str = "ปี่ กิ้ง ฐู ญุ";
 /// next.
 pub(crate) fn leading(thai_face: Option<ShapedScript>) -> f64 {
     thai_face.and_then(|face| thai_reach_in(THAI_REACH_PROBE, face)).map_or(LATIN_LEADING, |[lo, hi]| (hi - lo).max(LATIN_LEADING))
+}
+
+/// [`leading`] for Thai in widget `wd` of a multi-line text field whose `/DA` is `f_da`, when it is
+/// wider than 1.15: `None` when the form's own simple font holds Thai and draws it, or no Thai face
+/// can draw it.
+pub(crate) fn widget_thai_leading(doc: &Document, f_da: &str, wd: &Dict) -> Option<f64> {
+    let da = parse_da(wd.get(b"DA").and_then(|o| doc.resolve(o).as_string().map(|s| s.to_text())).as_deref().unwrap_or(f_da));
+    if simple_dr_font_holds(doc, &da.font, THAI_REACH_PROBE) {
+        return None;
+    }
+    let lead = leading(Some(crate::author::thai_script_of(doc, &da.font)));
+    (lead > LATIN_LEADING).then_some(lead)
+}
+
+/// How far apart, in em, the page appearance of multi-line text widget `w` draws the lines of
+/// `text`, when that differs from 1.15: `Some` for text with Thai drawn from a Thai face that
+/// reaches further than 1.15 em lets it ([`Widget::thai_leading`]). Screens that lay the field out
+/// themselves space its lines by this to match the page.
+pub fn thai_text_leading(w: &Widget, text: &str) -> Option<f64> {
+    w.thai_leading.filter(|_| text.chars().any(shaped_text::is_thai))
 }

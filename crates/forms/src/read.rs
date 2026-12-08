@@ -775,6 +775,9 @@ fn walk(
                 mouse_down: wd.get(b"AA").map(|a| doc.resolve(a)).as_deref().and_then(Object::as_dict).is_some_and(|aa| aa.contains(b"D")),
                 list: (kind == FieldKind::List).then(|| appearance::list_rows_of(doc, inh.da.as_deref().unwrap_or("/Helv 0 Tf 0 g"), Some(d), wd)),
                 round: kind == FieldKind::Radio || (kind == FieldKind::CheckBox && appearance::is_round(doc, wd)),
+                thai_leading: (kind == FieldKind::Text && ff & flags::MULTILINE != 0)
+                    .then(|| crate::appearance_leading::widget_thai_leading(doc, inh.da.as_deref().unwrap_or("/Helv 0 Tf 0 g"), wd))
+                    .flatten(),
             })
         })
         .collect();

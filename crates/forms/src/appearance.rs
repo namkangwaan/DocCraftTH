@@ -27,6 +27,7 @@ use pdfcraft_fonts::shaped_text::{self, Piece, ShapedFonts};
 use pdfcraft_fonts::{UnicodeCMap, cjk_width, helvetica_width, literal, win_ansi, wrap_with};
 
 use crate::appearance_leading::leading;
+pub use crate::appearance_leading::thai_text_leading;
 use crate::{Field, FieldKind, Widget, acroform, flags};
 
 /// Format a number for content streams.
@@ -377,6 +378,12 @@ impl FontText {
             Self::Unicode(_) => cjk_width(s, size),
         }
     }
+}
+
+/// Whether the form's `/DR` font `name` is a simple font holding `text`, which then draws its Thai
+/// rather than a Thai face ([`field_appearance_drawn`]).
+pub(crate) fn simple_dr_font_holds(doc: &Document, name: &str, text: &str) -> bool {
+    dr_font(doc, name).is_some_and(|(_, enc)| matches!(enc, FontText::Simple(_)) && enc.can_encode(text))
 }
 
 /// The font resource for `name` from the form's `/DR`, if it is a font we can encode for.

@@ -156,6 +156,9 @@ pub struct Widget {
     /// Drawn round: a radio button, or a check box laid out for a round XFA check button
     /// (`/PCXfaRound true`).
     pub round: bool,
+    /// Multi-line text fields: how far apart, in em, its lines of Thai are drawn when a Thai face
+    /// draws them, where that is wider than 1.15 ([`appearance::thai_text_leading`]).
+    pub thai_leading: Option<f64>,
 }
 
 /// A terminal form field.
