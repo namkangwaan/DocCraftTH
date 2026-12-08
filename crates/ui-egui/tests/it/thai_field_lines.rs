@@ -94,8 +94,9 @@ fn typed_rows(h: &mut Harness<'static, PdfCraftApp>, name: &str, lines: &[&str])
     (rows(h, lines).iter().map(|r| r.top()).collect(), font)
 }
 
-/// Rows of Thai in a Sarabun field are at least the page appearance's line spacing apart on
-/// screen, and a click on a row puts the caret on it; rows of Latin keep the editor's own spacing.
+/// Rows of Thai are at least as far apart on screen as the interface font's stacked Thai marks
+/// need and as the page appearance spaces them, in a Sarabun field and in a Helvetica field alike,
+/// and a click on a row puts the caret on it; rows of Latin keep the editor's own spacing.
 #[test]
 fn typed_thai_lines_are_spaced_as_the_page_spaces_them() {
     let Some(sarabun) = pdfcraft_fonts::thai_faces::sarabun() else { return };
@@ -111,11 +112,14 @@ fn typed_thai_lines_are_spaced_as_the_page_spaces_them() {
     let thai = ["ฐู ญุ", "ปี่ กิ้ง"];
     let (tops, font) = typed_rows(&mut h, "thai", &thai);
     assert_eq!(tops.len(), 2, "one text run a line: {tops:?}");
-    let lead = pdfcraft_engine::form_appearance::thai_text_leading(&field(&h, "thai").widgets[0], &thai.join("\n")).expect("Thai spaced wider");
+    let page = pdfcraft_engine::form_appearance::thai_text_leading(&field(&h, "thai").widgets[0], &thai.join("\n")).expect("Thai spaced wider");
+    // The interface draws Thai in Sarabun, which leads its fonts in a build that has it.
+    let screen = pdfcraft_engine::form_appearance::thai_ink_leading(pdfcraft_fonts::ShapedScript::ThaiSarabun).expect("Sarabun draws Thai");
     // Screen points per page point at 150 %.
     let zoom = 1.5 * 96.0 / 72.0;
     let gap = (tops[1] - tops[0]) / zoom;
-    assert!(gap >= lead as f32 * font - 0.05, "rows {gap} pt apart, the page {} pt at {font} pt", lead as f32 * font);
+    let need = page.max(screen) as f32 * font;
+    assert!(gap >= need - 0.05, "rows {gap} pt apart, {need} pt needed at {font} pt");
     // A click at the start of the second row puts the caret there, on that row.
     let second = rows(&h, &thai)[1];
     click_at(&mut h, second.left_top() + egui::vec2(1.0, second.height() / 2.0));
@@ -133,4 +137,16 @@ fn typed_thai_lines_are_spaced_as_the_page_spaces_them() {
     let own = painter.layout("Hello\nWorld".into(), egui::FontId::proportional(font * zoom), egui::Color32::BLACK, f32::INFINITY);
     let own_gap = own.rows[1].pos.y - own.rows[0].pos.y;
     assert!(((tops[1] - tops[0]) - own_gap).abs() < 0.05, "Latin rows {} apart, the editor's own {own_gap}", tops[1] - tops[0]);
+    h.key_press(egui::Key::Escape);
+    h.run_steps(3);
+
+    // Thai typed into the Helvetica field: the page draws it in the default Thai face, the screen
+    // in Sarabun; the rows make room for both.
+    let (tops, font) = typed_rows(&mut h, "latin", &thai);
+    assert_eq!(tops.len(), 2, "one text run a line: {tops:?}");
+    let page = pdfcraft_engine::form_appearance::thai_text_leading(&field(&h, "latin").widgets[0], &thai.join("\n")).unwrap_or(1.15);
+    let gap = (tops[1] - tops[0]) / zoom;
+    let need = page.max(screen) as f32 * font;
+    assert!(gap >= need - 0.05, "Helvetica field: rows {gap} pt apart, {need} pt needed at {font} pt");
+    assert!(gap > own_gap / zoom, "wider than Latin rows: {gap} vs {}", own_gap / zoom);
 }

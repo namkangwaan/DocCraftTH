@@ -510,6 +510,7 @@ pub(crate) fn enumerate(doc: &Document) -> (Vec<Field>, usize) {
         by_parent,
         scripts: script_budget(),
         values: DecodeBudget::new(MAX_VALUE_BYTES, 0),
+        thai_leading: Default::default(),
     };
     for r in listed_roots {
         // A `/Fields` entry that is a nameless kid of a field `/Fields` doesn't list is read
@@ -604,6 +605,8 @@ struct Seen {
     by_parent: std::collections::HashMap<ObjRef, Vec<ObjRef>>,
     scripts: DecodeBudget,
     values: DecodeBudget,
+    /// The Thai line spacing of each `/DA` font met, worked out once a reading.
+    thai_leading: crate::appearance_leading::LeadingCache,
 }
 
 /// The field a page widget `r` names as its `/Parent`, when `r` is a widget and not a field of its
@@ -776,7 +779,7 @@ fn walk(
                 list: (kind == FieldKind::List).then(|| appearance::list_rows_of(doc, inh.da.as_deref().unwrap_or("/Helv 0 Tf 0 g"), Some(d), wd)),
                 round: kind == FieldKind::Radio || (kind == FieldKind::CheckBox && appearance::is_round(doc, wd)),
                 thai_leading: (kind == FieldKind::Text && ff & flags::MULTILINE != 0)
-                    .then(|| crate::appearance_leading::widget_thai_leading(doc, inh.da.as_deref().unwrap_or("/Helv 0 Tf 0 g"), wd))
+                    .then(|| seen.thai_leading.widget(doc, inh.da.as_deref().unwrap_or("/Helv 0 Tf 0 g"), wd))
                     .flatten(),
             })
         })

@@ -796,8 +796,9 @@ pub fn field_text_size(painter: &egui::Painter, f: &FormField, w: &FormWidget, t
         };
         // Wrapped as the editor and the page preview wrap it.
         let wrap = width.max(1.0) as f32;
-        let wrapped_height =
-            |size: f64| f64::from(painter.layout_job(field_lines::field_text_job(w, true, text.to_string(), size as f32, wrap)).size().y);
+        let wrapped_height = |size: f64| {
+            f64::from(painter.layout_job(field_lines::field_text_job(painter.ctx(), w, true, text.to_string(), size as f32, wrap)).size().y)
+        };
         pdfcraft_engine::field_auto_text_size_by(width, height, f.has(field_flags::MULTILINE), line_width, wrapped_height)
     });
     size as f32
@@ -851,7 +852,7 @@ fn paint_unbaked_widget(
                 // Multiline fields wrap at the box, as their page appearance does.
                 // At the width the size was fitted to: the box less 3 pt each side, scaled.
                 let wrap = if f.has(field_flags::MULTILINE) { (b.width() - 6.0 * zoom).max(1.0) } else { f32::INFINITY };
-                let galley = p.layout_job(field_lines::field_text_job(w, f.has(field_flags::MULTILINE), display_text, font_size, wrap));
+                let galley = p.layout_job(field_lines::field_text_job(p.ctx(), w, f.has(field_flags::MULTILINE), display_text, font_size, wrap));
                 frame.paint_galley(&p, align.anchor_size(pos, galley.size()).min, galley, Color32::BLACK);
             }
         }

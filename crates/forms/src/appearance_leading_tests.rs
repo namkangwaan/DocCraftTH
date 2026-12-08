@@ -126,3 +126,53 @@ fn screens_are_told_the_spacing_the_page_draws() {
     assert!((lead * size - (ys[0] - ys[1])).abs() < 1e-3, "{lead} em at {size} pt, drawn {ys:?}");
     assert_eq!(appearance::thai_text_leading(&f.widgets[0], "Hello\nWorld"), None);
 }
+
+/// Reading the fields names a multi-line field's Thai face by its `/DA` font's `/BaseFont` alone:
+/// a font program embedded under a name no Thai face has is not read (nor registered) to find it,
+/// so the field is spaced for the default Thai face, not the embedded one.
+#[test]
+fn reading_fields_does_not_read_embedded_font_programs() {
+    use pdfcraft_cos::{Dict, ObjRef, Object, PdfString, Stream};
+    let Some(sarabun) = pdfcraft_fonts::thai_faces::sarabun() else { return };
+    let mut doc = fixture();
+    let program = doc.add(Object::Stream(Stream::flate(Dict::new(), pdfcraft_fonts::thai_faces::bytes(sarabun))));
+    let mut descriptor = Dict::new();
+    descriptor.set(b"Type".to_vec(), Object::name("FontDescriptor"));
+    descriptor.set(b"FontFile2".to_vec(), Object::Ref(program));
+    let descriptor = doc.add(Object::Dict(descriptor));
+    let mut cid = Dict::new();
+    cid.set(b"Type".to_vec(), Object::name("Font"));
+    cid.set(b"Subtype".to_vec(), Object::name("CIDFontType2"));
+    cid.set(b"FontDescriptor".to_vec(), Object::Ref(descriptor));
+    let cid = doc.add(Object::Dict(cid));
+    let mut font = Dict::new();
+    font.set(b"Type".to_vec(), Object::name("Font"));
+    font.set(b"Subtype".to_vec(), Object::name("Type0"));
+    font.set(b"BaseFont".to_vec(), Object::name("PCNoSuchThaiFace"));
+    font.set(b"Encoding".to_vec(), Object::name("Identity-H"));
+    font.set(b"DescendantFonts".to_vec(), Object::Array(vec![Object::Ref(cid)]));
+    let font = doc.add(Object::Dict(font));
+    let mut fonts = Dict::new();
+    fonts.set(b"Helv".to_vec(), Object::Ref(ObjRef::new(5, 0)));
+    fonts.set(b"PCX".to_vec(), Object::Ref(font));
+    let mut dr = Dict::new();
+    dr.set(b"Font".to_vec(), Object::Dict(fonts));
+    doc.update_dict(ObjRef::new(4, 0), |d| d.set(b"DR".to_vec(), Object::Dict(dr))).unwrap();
+    doc.update_dict(ObjRef::new(11, 0), |d| d.set(b"DA".to_vec(), PdfString::text("/PCX 10 Tf 0 g"))).unwrap();
+    let f = field(&fields(&doc), "notes").clone();
+    assert_eq!(appearance::parse_da(&f.da).font, "PCX", "{}", f.da);
+    let default = appearance::thai_ink_leading(ShapedScript::Thai);
+    let embedded = appearance::thai_ink_leading(pdfcraft_fonts::thai_faces::script(sarabun));
+    assert_ne!(default, embedded, "the two faces space Thai differently");
+    assert_eq!(f.widgets[0].thai_leading, default, "spaced for the default Thai face");
+}
+
+/// However far a face's glyphs claim to reach, the spacing stays finite and within a ceiling.
+#[test]
+fn thai_spacing_is_finite_and_bounded() {
+    for face in [ShapedScript::Thai, ShapedScript::ThaiSarabun] {
+        if let Some(lead) = appearance::thai_ink_leading(face) {
+            assert!(lead.is_finite() && (1.15..=2.5).contains(&lead), "{face:?}: {lead}");
+        }
+    }
+}

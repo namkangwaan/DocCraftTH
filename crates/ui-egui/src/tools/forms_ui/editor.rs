@@ -68,7 +68,7 @@ impl FieldLayout {
         let inner_h = (upright.height() - 2.0).max(1.0);
         let font_id = FontId::proportional(font);
         let mut job = if multiline {
-            super::field_lines::field_text_job(w, true, shown.clone(), font, inner_w)
+            super::field_lines::field_text_job(ctx, w, true, shown.clone(), font, inner_w)
         } else {
             LayoutJob::simple_singleline(shown.clone(), font_id, Color32::BLACK)
         };
