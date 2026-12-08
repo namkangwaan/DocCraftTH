@@ -19,6 +19,7 @@ use pdfcraft_cos::{DecodeBudget, Dict, Document, ObjRef, Object, PdfString};
 mod actions;
 pub mod af;
 pub mod appearance;
+mod appearance_leading;
 mod author;
 mod calc_order;
 pub mod detect;
