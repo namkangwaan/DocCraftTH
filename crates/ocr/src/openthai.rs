@@ -744,8 +744,10 @@ fn line_of(r: &Read) -> Line {
     let total: usize = parts.iter().map(|p| p.chars().count().max(1)).sum();
     let width = (right - left).max(0.0);
     // The space the reading has between two words becomes a gap of WORD_SPACE line heights, so
-    // text extraction reads it as a word space (it does from 0.15 heights); the gaps together
-    // take at most half the box, so every word keeps a width on a narrow one.
+    // the words' boxes sit apart as on the page and the searchable layer finds the gap to write
+    // a space into (extraction alone joins the words on a short line, where every gap is a word
+    // gap); the gaps together take at most half the box, so every word keeps a width on a
+    // narrow one.
     let gaps = parts.len().saturating_sub(1) as f32;
     let gap = if gaps > 0.0 { (WORD_SPACE * (bottom - top).max(0.0)).min(0.5 * width / gaps) } else { 0.0 };
     let shared = width - gap * gaps;
@@ -916,9 +918,9 @@ mod tests {
         assert_eq!(l.words.first().and_then(|w| w.confidence), Some(90.0));
     }
 
-    /// Words split at a space keep a gap wider than the one text extraction reads as a word space
-    /// (0.15 of the line height), so the searchable layer built from them keeps the space. They
-    /// stay in order inside the reading's box, and a narrow box still gives every word a width.
+    /// Words split at a space keep a gap of more than 0.15 of the line height, wide enough for the
+    /// searchable layer to write the space into. They stay in order inside the reading's box,
+    /// and a narrow box still gives every word a width.
     #[test]
     fn words_split_at_a_space_keep_a_word_gap() {
         for (text, bounds) in [

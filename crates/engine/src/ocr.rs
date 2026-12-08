@@ -27,6 +27,7 @@ use crate::{DocId, Edit, EditError, Session};
 mod deskew_eval;
 pub mod dictionary;
 pub(crate) mod layer;
+mod layer_spaces;
 
 /// Bound recognition/review inputs before cloning or planning glyphs.
 pub fn validate_ocr_words<'a>(words: impl IntoIterator<Item = &'a PlacedWord>) -> Result<usize, String> {
@@ -2909,21 +2910,34 @@ mod tests {
     }
 
     /// Thai words an engine read with spaces between them, laid out with the quarter-height gap
-    /// OpenThai leaves for a space, keep those spaces in the searchable layer's text, so a phrase
-    /// with a space after a period or before digits is found, also after a save.
+    /// OpenThai leaves for a space, keep exactly one space each in the searchable layer's text, so
+    /// a phrase with a space after a period or before digits is found, also after a save. On a
+    /// short line every gap is a word gap, so the extractor's own inference (a gap wider than the
+    /// line's typical one) cannot find it; the layer writes the space. Words set touching stay
+    /// joined.
     #[test]
     fn searchable_layer_keeps_the_spaces_between_thai_words() {
         let mut s = Session::new().with_clock(|| 1_700_000_000);
         let id = s.open("src.pdf", None, Arc::new(fixture(1)), None).unwrap();
-        let word = |text: &str, x: f64, w: f64| PlacedWord {
-            text: text.into(),
-            origin: [x, 250.0],
-            across: [w, 0.0],
-            up: [0.0, 10.0],
-            confidence: None,
-            source: "openthai".into(),
-        };
-        let words = vec![word("ที่", 20.0, 15.0), word("ศธ.", 37.5, 15.0), word("๐๒๐๖", 55.0, 20.0)];
+        let lines: [&[&str]; 5] = [&["ที่", "ศธ.", "๐๒๐๖"], &["ที่", "๕"], &["ณ", "ที่"], &["๑", "๒", "๓"], &["สวัสดี", "ครับ"]];
+        let mut words = Vec::new();
+        for (i, line) in lines.iter().enumerate() {
+            // The last line's words touch; the others have OpenThai's quarter-height gap.
+            let gap = if i == 4 { 0.0 } else { 2.5 };
+            let mut x = 20.0;
+            for text in *line {
+                let w = 5.0 * text.chars().count() as f64;
+                words.push(PlacedWord {
+                    text: (*text).into(),
+                    origin: [x, 250.0 - 20.0 * i as f64],
+                    across: [w, 0.0],
+                    up: [0.0, 10.0],
+                    confidence: None,
+                    source: "openthai".into(),
+                });
+                x += w + gap;
+            }
+        }
         s.apply(id, Edit::AddOcrText { page: 0, words }).unwrap();
         let saved = s.save_bytes(id).unwrap();
         let reopened = s.open("searchable.pdf", None, saved, None).unwrap();
@@ -2931,8 +2945,12 @@ mod tests {
             let d = s.get(doc).unwrap();
             let mut r = PageRenderer::new(d.bytes.clone(), RenderConfig::default());
             let text = r.render(RenderRequest { page: 0, kind: RequestKind::Text, scale: 1.0, ..Default::default() }).text.unwrap();
-            assert!(text.plain_text().contains("ที่ ศธ. ๐๒๐๖"), "{:?}", text.plain_text());
-            assert!(!text.find("ศธ. ๐๒๐๖").is_empty(), "{:?}", text.plain_text());
+            let plain = text.plain_text();
+            // The fixture's own "Page 1" line follows the layer's lines.
+            assert_eq!(plain.lines().take(5).collect::<Vec<_>>(), ["ที่ ศธ. ๐๒๐๖", "ที่ ๕", "ณ ที่", "๑ ๒ ๓", "สวัสดีครับ"], "{plain:?}");
+            for phrase in ["ศธ. ๐๒๐๖", "๑ ๒ ๓"] {
+                assert!(!text.find(phrase).is_empty(), "{phrase} in {plain:?}");
+            }
         }
     }
 
