@@ -190,6 +190,17 @@ fn latin_run(text: &str) -> LatinRun {
 
 fn shape_script(text: &str, rtl: bool, kind: ShapedScript) -> Result<Vec<ShapedCluster>, GlyphError> {
     let (font, data) = face(kind).ok_or(GlyphError::NoFont)?;
+    shape_run(font, data, text, rtl, kind)
+}
+
+/// Shape Thai in the face `bytes`, which need not be one a [`ShapedScript`] names (the glyph ids
+/// are that face's; the clusters say [`ShapedScript::Thai`]).
+pub(crate) fn shape_thai_face(bytes: &[u8], text: &str) -> Result<Vec<ShapedCluster>, GlyphError> {
+    let font = FontRef::new(bytes).map_err(|_| GlyphError::NoFont)?;
+    shape_run(&font, &ShaperData::new(&font), text, false, ShapedScript::Thai)
+}
+
+fn shape_run(font: &FontRef, data: &ShaperData, text: &str, rtl: bool, kind: ShapedScript) -> Result<Vec<ShapedCluster>, GlyphError> {
     let shaper = data.shaper(font).build();
     let scale = 1.0 / f64::from(shaper.units_per_em().max(1));
     let mut buffer = UnicodeBuffer::new();
