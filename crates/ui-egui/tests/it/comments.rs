@@ -564,7 +564,7 @@ fn selected_text_shows_actions_and_underlines_without_changing_tools() {
 }
 
 #[test]
-fn selected_text_menu_uses_compact_icon_buttons_for_actions() {
+fn selected_text_menu_uses_icon_buttons_for_actions() {
     let mut h = harness(|_| {});
     h.state_mut().views[0].select_text(0, 4, 8);
     h.run_steps(3);
@@ -572,7 +572,8 @@ fn selected_text_menu_uses_compact_icon_buttons_for_actions() {
     for label in ["Add comment", "Highlight", "Underline", "Strikethrough", "Replace text", "Copy"] {
         let btn = toolbar.get_by_label(label);
         let rect = btn.rect();
-        assert!(rect.width() <= 32.0, "button '{label}' should be a compact icon button, got width {}", rect.width());
+        // An icon button is about square; a button showing its label as text is much wider than tall.
+        assert!(rect.width() <= rect.height() * 1.5, "button '{label}' should be an icon button, got {rect:?}");
     }
     toolbar.get_by_label("Underline").click();
     h.run_steps(3);
@@ -638,10 +639,11 @@ fn selected_text_menu_anchors_to_head_on_backward_same_page_multiline_selection(
         bar_btn.top(),
         anchor_rect.top()
     );
+    // The bar's top edge, not its bottom, so the check holds whatever the bar's height.
     assert!(
-        (bar_btn.bottom() - head_rect.bottom()).abs() < 48.0,
-        "bar bottom {} should be near the head line bottom {}",
-        bar_btn.bottom(),
+        (bar_btn.top() - head_rect.bottom()).abs() < 48.0,
+        "bar top {} should be near the head line bottom {}",
+        bar_btn.top(),
         head_rect.bottom()
     );
 }

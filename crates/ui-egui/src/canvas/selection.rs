@@ -550,7 +550,7 @@ pub(super) fn selection_bar(
     // A comment or a replacement sits on one page: across pages, only markup and Copy.
     let across_pages = selection.pages().start() != selection.pages().end();
     let mut chosen = None;
-    TaskBar::fixed(tl!("Selection"), &anchor).compact(true).show(ui, body.rect, |ui, _| {
+    TaskBar::fixed(tl!("Selection"), &anchor).show(ui, body.rect, |ui, _| {
         for (icon, label, action) in [
             (comments::CommentTool::Note.icon(), tl!("Add comment"), SelectionAction::Note),
             (comments::CommentTool::Highlight.icon(), tl!("Highlight"), SelectionAction::Markup(comments::CommentTool::Highlight)),
