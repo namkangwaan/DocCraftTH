@@ -2919,11 +2919,20 @@ mod tests {
     fn searchable_layer_keeps_the_spaces_between_thai_words() {
         let mut s = Session::new().with_clock(|| 1_700_000_000);
         let id = s.open("src.pdf", None, Arc::new(fixture(1)), None).unwrap();
-        let lines: [&[&str]; 5] = [&["ที่", "ศธ.", "๐๒๐๖"], &["ที่", "๕"], &["ณ", "ที่"], &["๑", "๒", "๓"], &["สวัสดี", "ครับ"]];
+        // Each line with the gap between its words: OpenThai's quarter height, none for touching
+        // words, and 0.3 heights between Chinese words, where extraction leaves out the space on
+        // purpose (Chinese is written without them), so the layer must not force one in.
+        let lines: [(&[&str], f64); 7] = [
+            (&["ที่", "ศธ.", "๐๒๐๖"], 2.5),
+            (&["ที่", "๕"], 2.5),
+            (&["ณ", "ที่"], 2.5),
+            (&["๑", "๒", "๓"], 2.5),
+            (&["สวัสดี", "ครับ"], 0.0),
+            (&["ศธ.", "0206"], 2.5),
+            (&["中文", "文本"], 3.0),
+        ];
         let mut words = Vec::new();
-        for (i, line) in lines.iter().enumerate() {
-            // The last line's words touch; the others have OpenThai's quarter-height gap.
-            let gap = if i == 4 { 0.0 } else { 2.5 };
+        for (i, (line, gap)) in lines.iter().enumerate() {
             let mut x = 20.0;
             for text in *line {
                 let w = 5.0 * text.chars().count() as f64;
@@ -2935,7 +2944,7 @@ mod tests {
                     confidence: None,
                     source: "openthai".into(),
                 });
-                x += w + gap;
+                x += w + *gap;
             }
         }
         s.apply(id, Edit::AddOcrText { page: 0, words }).unwrap();
@@ -2946,9 +2955,13 @@ mod tests {
             let mut r = PageRenderer::new(d.bytes.clone(), RenderConfig::default());
             let text = r.render(RenderRequest { page: 0, kind: RequestKind::Text, scale: 1.0, ..Default::default() }).text.unwrap();
             let plain = text.plain_text();
-            // The fixture's own "Page 1" line follows the layer's lines.
-            assert_eq!(plain.lines().take(5).collect::<Vec<_>>(), ["ที่ ศธ. ๐๒๐๖", "ที่ ๕", "ณ ที่", "๑ ๒ ๓", "สวัสดีครับ"], "{plain:?}");
-            for phrase in ["ศธ. ๐๒๐๖", "๑ ๒ ๓"] {
+            // Leave out the fixture's own "Page 1" line.
+            assert_eq!(
+                plain.lines().filter(|l| *l != "Page 1").collect::<Vec<_>>(),
+                ["ที่ ศธ. ๐๒๐๖", "ที่ ๕", "ณ ที่", "๑ ๒ ๓", "สวัสดีครับ", "ศธ. 0206", "中文文本"],
+                "{plain:?}"
+            );
+            for phrase in ["ศธ. ๐๒๐๖", "๑ ๒ ๓", "ศธ. 0206", "中文文本"] {
                 assert!(!text.find(phrase).is_empty(), "{phrase} in {plain:?}");
             }
         }

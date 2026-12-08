@@ -1,7 +1,9 @@
-//! Word spaces for the Unicode searchable OCR layer. Text extraction infers a space only from a
-//! gap wider than the line's typical gap, so on a short line, where every gap is a word gap
-//! (`ที่ ๕`, `๑ ๒ ๓`), it joins the words. The layer writes the spaces the recogniser read as
-//! glyphs of their own instead.
+//! Word spaces for the Unicode searchable OCR layer, inferred from the gap between two word
+//! boxes on one line. Text extraction infers a space only from a gap wider than the line's
+//! typical gap, so on a short Thai line, where every gap is a word gap (`ที่ ๕`, `๑ ๒ ๓`), it
+//! joins the words; the layer writes a space glyph into such a gap instead. Only next to Thai:
+//! extraction leaves the spaces out of Chinese and Japanese text on purpose, and finds Latin
+//! word gaps by itself.
 
 use pdfcraft_ocr::PlacedWord;
 
@@ -43,9 +45,12 @@ fn line_gap(prev: &PlacedWord, next: &PlacedWord) -> Option<(f64, f64)> {
 }
 
 /// Whether `next` follows `prev` on the same line after a gap of at least [`SPACE_GAP`] line
-/// heights along the reading direction: a word space. Words set touching stay joined.
+/// heights along the reading direction, and either word has Thai in it: a word space. Words set
+/// touching stay joined. Thai anywhere in either word, not only at its edge, so `ศธ.` before
+/// `0206` counts.
 pub(crate) fn gap_needs_space(prev: &PlacedWord, next: &PlacedWord) -> bool {
-    line_gap(prev, next).is_some_and(|(gap, h)| gap >= SPACE_GAP * h && gap < LINE_GAP * h)
+    let thai = |w: &PlacedWord| w.text.chars().any(|c| matches!(c, '\u{0E00}'..='\u{0E7F}'));
+    (thai(prev) || thai(next)) && line_gap(prev, next).is_some_and(|(gap, h)| gap >= SPACE_GAP * h && gap < LINE_GAP * h)
 }
 
 /// The content-stream run that draws glyph `code` of font `font` (one unit wide, on a baseline
