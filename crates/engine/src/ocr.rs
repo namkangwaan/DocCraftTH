@@ -306,8 +306,20 @@ fn covered(word: [f32; 4], text: &[[f32; 4]]) -> f32 {
 }
 
 /// Whether `c` is in the Thai block (letters, vowels, marks and digits).
-fn thai_letter(c: char) -> bool {
+fn in_thai_block(c: char) -> bool {
     matches!(c, '\u{0E01}'..='\u{0E5B}')
+}
+
+/// In a forced Thai reading, a Thai word must also overlap the page's own Thai glyphs by more
+/// than this share to count as already on the page (a neighbour's edge does not).
+const THAI_ALREADY_ON_PAGE: f32 = 0.1;
+
+/// The page's own text boxes a Thai word is compared with in a forced Thai reading.
+struct ForcedThai {
+    /// Every readable glyph, and legacy private-use Thai ones.
+    all: Vec<[f32; 4]>,
+    /// The glyphs holding Thai, legacy private-use Thai included.
+    thai: Vec<[f32; 4]>,
 }
 
 impl Default for OcrSettings {
@@ -976,9 +988,13 @@ impl OcrSteps {
         // Latin or unmapped codes): a Thai word is already on the page only where the page's
         // own glyphs are Thai too, legacy private-use Thai included.
         let existing_thai = (settings.force_ocr && matches!(settings.language.as_str(), "th" | "tha")).then(|| {
-            own.as_ref()
-                .map(|t| t.glyphs.iter().filter(|g| g.text.chars().any(|c| thai_letter(map_thai_pua(c)))).map(|g| g.rect).collect())
-                .unwrap_or_default()
+            let is_thai = |g: &&pdfcraft_render::TextGlyph| g.text.chars().any(|c| in_thai_block(map_thai_pua(c)));
+            let readable = |g: &&pdfcraft_render::TextGlyph| g.text.chars().any(|c| !c.is_whitespace() && !unreadable(c));
+            let glyphs = own.as_ref().map(|t| t.glyphs.as_slice()).unwrap_or_default();
+            ForcedThai {
+                all: glyphs.iter().filter(|g| readable(g) || is_thai(g)).map(|g| g.rect).collect(),
+                thai: glyphs.iter().filter(is_thai).map(|g| g.rect).collect(),
+            }
         });
         // The user confirms replacing unusable text (SRS D11) by reading the page again with
         // `skip_text_pages` off, or with `read_unusable_text`, which reads only such pages.
@@ -1064,9 +1080,8 @@ pub struct OcrShot {
     info: PageInfo,
     /// The boxes of the page's own text, in view space.
     existing: Vec<[f32; 4]>,
-    /// In a forced Thai reading, the boxes of the page's own Thai glyphs: what a Thai word is
-    /// compared with instead of [`Self::existing`].
-    existing_thai: Option<Vec<[f32; 4]>>,
+    /// In a forced Thai reading, what a Thai word is compared with instead of [`Self::existing`].
+    existing_thai: Option<ForcedThai>,
     strategy: MergeStrategy,
     options: pdfcraft_ocr::RecognizeOptions,
     output_mode: OutputMode,
@@ -1263,11 +1278,14 @@ impl OcrShot {
                     bounds
                 },
             );
-            let existing = match &self.existing_thai {
-                Some(thai) if w.text.chars().any(thai_letter) => thai,
-                _ => &self.existing,
-            };
-            covered(bounds, existing) < ALREADY_ON_PAGE
+            match &self.existing_thai {
+                // Mixed tokens (พ.ศ.2569, (ก)) are covered by their dots, brackets and digits as well,
+                // so the whole layer counts; it must also hold Thai, more than a neighbour's edge.
+                Some(f) if w.text.chars().any(in_thai_block) => {
+                    covered(bounds, &f.all) < ALREADY_ON_PAGE || covered(bounds, &f.thai) <= THAI_ALREADY_ON_PAGE
+                }
+                _ => covered(bounds, &self.existing) < ALREADY_ON_PAGE,
+            }
         });
         let words = fresh
             .into_iter()
@@ -3424,8 +3442,8 @@ mod tests {
         assert_eq!(got, vec!["ที่", "ศธ", "๐๒๐๖.๔/ว", "๑๗", "รองรับ", "ISO", "9001", "และ", "UTF-8", "๓๐๐", "จุด", "Windows", "10", "v2.1", "๒๕๖๙"]);
     }
 
-    /// Place one Thai word laid exactly over the page's own text, read with `settings`.
-    fn place_thai_word_over_own_text(s: &mut Session, bytes: Arc<Vec<u8>>, settings: OcrSettings) -> OcrPage {
+    /// Place one word, `text`, laid exactly over the page's own text, read with `settings`.
+    fn place_word_over_own_text(s: &mut Session, bytes: Arc<Vec<u8>>, settings: OcrSettings, text: &str) -> OcrPage {
         let id = s.open("t.pdf", None, bytes, None).unwrap();
         let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
         let shot = steps.next_page().unwrap().unwrap();
@@ -3435,8 +3453,23 @@ mod tests {
         let rect = shot.existing.iter().fold([f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY], |b, g| {
             [b[0].min(g[0] * k), b[1].min(g[1] * k), b[2].max(g[2] * k), b[3].max(g[3] * k)]
         });
-        let lines = vec![pdfcraft_ocr::Line { words: vec![pdfcraft_ocr::Word::new("สวัสดี", rect, "ocrs").with_confidence(95.0)] }];
+        let lines = vec![pdfcraft_ocr::Line { words: vec![pdfcraft_ocr::Word::new(text, rect, "ocrs").with_confidence(95.0)] }];
         shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }))
+    }
+
+    /// A page whose own text is `text`, one word as an earlier recognition writes it: one glyph
+    /// per character, no display font needed.
+    fn page_with_text_layer(s: &mut Session, text: &str) -> Arc<Vec<u8>> {
+        let blank = s.create_blank(612.0, 792.0, 1).unwrap();
+        let id = s.open("t.pdf", None, blank, None).unwrap();
+        let word =
+            PlacedWord { text: text.into(), origin: [72.0, 700.0], across: [120.0, 0.0], up: [0.0, 16.0], confidence: None, source: "ocrs".into() };
+        s.apply(id, Edit::AddOcrText { page: 0, words: vec![word] }).unwrap();
+        s.get(id).unwrap().bytes.clone()
+    }
+
+    fn forced_thai() -> OcrSettings {
+        OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() }
     }
 
     /// Forced re-reading of a Thai page whose own text is Latin garbage: the Thai word read over
@@ -3445,31 +3478,20 @@ mod tests {
     fn forced_thai_reading_adds_words_over_a_garbage_text_layer() {
         let mut s = Session::new();
         let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
-        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
-        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
+        let page = place_word_over_own_text(&mut s, bytes, forced_thai(), "สวัสดี");
         assert_eq!((page.words.len(), page.already_on_page), (1, 0), "{page:?}");
     }
 
-    /// Forced re-reading still leaves out a Thai word that is already on the page in Thai.
+    /// Forced re-reading still leaves out a Thai word that is already on the page in Thai, a
+    /// token mixing Thai with dots and digits included.
     #[test]
     fn forced_thai_reading_still_skips_words_already_there_in_thai() {
-        let mut s = Session::new();
-        let bytes = s.create_from_text("t", " ").unwrap();
-        let id = s.open("t.pdf", None, bytes, None).unwrap();
-        s.apply(
-            id,
-            Edit::AddText {
-                page: 0,
-                text: pdfcraft_edit::AddedText {
-                    rect: [50.0, 60.0, 300.0, 120.0], text: "สวัสดี".into(), size: 14.0, ..Default::default()
-                },
-            },
-        )
-        .unwrap();
-        let bytes = s.get(id).unwrap().bytes.clone();
-        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
-        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
-        assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{page:?}");
+        for text in ["สวัสดี", "พ.ศ.2569"] {
+            let mut s = Session::new();
+            let bytes = page_with_text_layer(&mut s, text);
+            let page = place_word_over_own_text(&mut s, bytes, forced_thai(), text);
+            assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{text}: {page:?}");
+        }
     }
 
     /// Without forcing, a word over the page's own text counts as already there, garbage or not.
@@ -3478,7 +3500,7 @@ mod tests {
         let mut s = Session::new();
         let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
         let settings = OcrSettings { language: "th".into(), skip_text_pages: false, deskew: false, ..Default::default() };
-        let page = place_thai_word_over_own_text(&mut s, bytes, settings);
+        let page = place_word_over_own_text(&mut s, bytes, settings, "สวัสดี");
         assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{page:?}");
     }
 
