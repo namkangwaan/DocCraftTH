@@ -10,6 +10,7 @@ use crate::{
     unrestricted, xfa, xfa_after_data_change,
 };
 
+mod field_defaults;
 mod labels;
 mod run;
 

@@ -300,6 +300,8 @@ pub(crate) struct EditCtx {
     /// What [`Edit::PrepareText`] prepared, repaired and left grouped, for
     /// [`Session::prepare_text`](crate::Session::prepare_text).
     pub(crate) prepared: Option<pdfcraft_edit::text::forms::Preparation>,
+    /// The session's Thai font for new text, which new fields are set in.
+    pub(crate) thai_font: Option<String>,
 }
 
 impl EditCtx {
@@ -355,6 +357,7 @@ impl EditCtx {
             redaction_elsewhere: None,
             redaction_identification: pdfcraft_redact::Identification::default(),
             prepared: None,
+            thai_font: None,
         }
     }
 
@@ -871,7 +874,8 @@ pub(crate) fn run_edit(doc: &mut pdfcraft_cos::Document, edit: &Edit, cx: &mut E
             }
         }
         Edit::AddField { page, rect, kind, name } => {
-            pdfcraft_forms::add_field(doc, *page, *rect, kind, name.as_deref())?;
+            let added = pdfcraft_forms::add_field(doc, *page, *rect, kind, name.as_deref())?;
+            super::field_defaults::apply_new_field_defaults(doc, &added, kind, cx.thai_font.as_deref())?;
             invalidate_form_script_snapshot(cx);
         }
         Edit::SetFieldProps { name, props } => {
