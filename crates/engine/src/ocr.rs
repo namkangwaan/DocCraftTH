@@ -2908,6 +2908,34 @@ mod tests {
         assert!(text.contains("日本語"), "{text}");
     }
 
+    /// Thai words an engine read with spaces between them, laid out with the quarter-height gap
+    /// OpenThai leaves for a space, keep those spaces in the searchable layer's text, so a phrase
+    /// with a space after a period or before digits is found, also after a save.
+    #[test]
+    fn searchable_layer_keeps_the_spaces_between_thai_words() {
+        let mut s = Session::new().with_clock(|| 1_700_000_000);
+        let id = s.open("src.pdf", None, Arc::new(fixture(1)), None).unwrap();
+        let word = |text: &str, x: f64, w: f64| PlacedWord {
+            text: text.into(),
+            origin: [x, 250.0],
+            across: [w, 0.0],
+            up: [0.0, 10.0],
+            confidence: None,
+            source: "openthai".into(),
+        };
+        let words = vec![word("ที่", 20.0, 15.0), word("ศธ.", 37.5, 15.0), word("๐๒๐๖", 55.0, 20.0)];
+        s.apply(id, Edit::AddOcrText { page: 0, words }).unwrap();
+        let saved = s.save_bytes(id).unwrap();
+        let reopened = s.open("searchable.pdf", None, saved, None).unwrap();
+        for doc in [id, reopened] {
+            let d = s.get(doc).unwrap();
+            let mut r = PageRenderer::new(d.bytes.clone(), RenderConfig::default());
+            let text = r.render(RenderRequest { page: 0, kind: RequestKind::Text, scale: 1.0, ..Default::default() }).text.unwrap();
+            assert!(text.plain_text().contains("ที่ ศธ. ๐๒๐๖"), "{:?}", text.plain_text());
+            assert!(!text.find("ศธ. ๐๒๐๖").is_empty(), "{:?}", text.plain_text());
+        }
+    }
+
     /// The fontless searchable layer retains its original pixels, handles multiple code
     /// fonts and supplementary Unicode, and does not replace existing resource names.
     #[test]
