@@ -1224,29 +1224,6 @@ impl OcrShot {
             let [u, v] = info.view_to_user((ox as f32 + offset[0]) / scale, (oy as f32 + offset[1]) / scale);
             [u as f64, v as f64]
         };
-        let thai_context = self.digits == Digits::AsRead && matches!(self.options.language.as_str(), "th" | "tha");
-        let is_thai_char = |c: char| matches!(c, '\u{0E01}'..='\u{0E4E}');
-        let has_latin = |s: &str| s.chars().any(|c| c.is_ascii_alphabetic());
-        let has_bare_latin = |s: &str| has_latin(s) && !s.chars().any(|c| c.is_ascii_digit());
-        let mut restore_thai_words: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        if thai_context {
-            for line in &outcome.lines {
-                let line_has_thai = line.words.iter().any(|w| w.text.chars().any(is_thai_char));
-                let line_has_latin = line.words.iter().any(|w| has_latin(&w.text));
-                // Convert digits when the line has Thai context OR has no Latin/technical words at all
-                // (e.g. standalone table cells or page numbers in a Thai document).
-                if !line_has_thai && line_has_latin {
-                    continue;
-                }
-                for (idx, w) in line.words.iter().enumerate() {
-                    let prev_latin = idx.checked_sub(1).and_then(|p| line.words.get(p)).is_some_and(|pw| has_bare_latin(&pw.text));
-                    let next_latin = line.words.get(idx + 1).is_some_and(|nw| has_bare_latin(&nw.text));
-                    if !has_latin(&w.text) && !prev_latin && !next_latin {
-                        restore_thai_words.insert(std::ptr::from_ref(w) as usize);
-                    }
-                }
-            }
-        }
         // A numbered item's marker (the digit and full stop that start a line) is read with a comma
         // often enough that the comma is a misreading: only a lone comma after digits that start a
         // line is changed.
@@ -1291,11 +1268,7 @@ impl OcrShot {
             .into_iter()
             .map(|w| {
                 let mut placed = PlacedWord::place(w, to_user);
-                placed.text = if thai_context && restore_thai_words.contains(&(std::ptr::from_ref(w) as usize)) {
-                    Digits::Thai.apply(&placed.text)
-                } else {
-                    self.digits.apply(&placed.text)
-                };
+                placed.text = self.digits.apply(&placed.text);
                 if matches!(self.options.language.as_str(), "th" | "tha") {
                     placed.text = normalise_thai_mark_order(&placed.text);
                 }
@@ -3420,26 +3393,49 @@ mod tests {
         assert!(errors * 100 <= want.len(), "{errors} word errors in {} words:\n{read}", want.len());
     }
 
+    /// Thai reading writes digits in the script the recogniser read unless a script is asked for:
+    /// Arabic digits in a Thai line stay Arabic, Thai digits stay Thai.
     #[test]
-    fn thai_digits_are_restored_in_thai_context_while_preserving_tech_tokens() {
-        let mut s = Session::new();
-        let bytes = s.create_from_text("t", " ").unwrap();
-        let id = s.open("t.pdf", None, bytes, None).unwrap();
-        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
-        let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
-        let shot = steps.next_page().unwrap().unwrap();
-        let w = |text: &str, x: f32| pdfcraft_ocr::Word::new(text, [x, 10.0, x + 20.0, 25.0], "ocrs");
-        let lines = vec![
-            pdfcraft_ocr::Line { words: vec![w("ที่", 10.0), w("ศธ", 40.0), w("0206.4/ว", 70.0), w("17", 100.0)] },
-            pdfcraft_ocr::Line {
-                words: vec![w("รองรับ", 10.0), w("ISO", 40.0), w("9001", 70.0), w("และ", 100.0), w("UTF-8", 130.0), w("300", 160.0), w("จุด", 190.0)],
-            },
-            pdfcraft_ocr::Line { words: vec![w("Windows", 10.0), w("10", 40.0), w("v2.1", 70.0)] },
-            pdfcraft_ocr::Line { words: vec![w("2569", 10.0)] },
+    fn thai_reading_keeps_digits_as_read_and_converts_only_on_request() {
+        let read = [
+            vec!["ที่", "ศธ", "0206.4/ว", "17"],
+            vec!["รองรับ", "ISO", "9001", "และ", "UTF-8", "300", "จุด"],
+            vec!["Windows", "10", "v2.1"],
+            vec!["2569"],
+            vec!["วันที่", "๑๗", "ธันวาคม", "๒๕๖๙"],
         ];
-        let page = shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }));
-        let got: Vec<&str> = page.words.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(got, vec!["ที่", "ศธ", "๐๒๐๖.๔/ว", "๑๗", "รองรับ", "ISO", "9001", "และ", "UTF-8", "๓๐๐", "จุด", "Windows", "10", "v2.1", "๒๕๖๙"]);
+        let place = |digits: Digits| -> Vec<String> {
+            let mut s = Session::new();
+            let bytes = s.create_from_text("t", " ").unwrap();
+            let id = s.open("t.pdf", None, bytes, None).unwrap();
+            let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, digits, ..Default::default() };
+            let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
+            let shot = steps.next_page().unwrap().unwrap();
+            let lines = read
+                .iter()
+                .map(|line| pdfcraft_ocr::Line {
+                    words: line
+                        .iter()
+                        .enumerate()
+                        .map(|(i, text)| {
+                            let x = 10.0 + 30.0 * i as f32;
+                            pdfcraft_ocr::Word::new(*text, [x, 10.0, x + 20.0, 25.0], "ocrs")
+                        })
+                        .collect(),
+                })
+                .collect();
+            let page = shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }));
+            page.words.into_iter().map(|w| w.text).collect()
+        };
+        let as_read: Vec<String> = read.iter().flatten().map(|t| (*t).to_string()).collect();
+        let is_thai_digit = |c: char| ('\u{0E50}'..='\u{0E59}').contains(&c);
+        assert_eq!(place(Digits::AsRead), as_read, "as_read keeps every word as the recogniser read it");
+        let thai = place(Digits::Thai);
+        assert!(thai.iter().all(|w| !w.chars().any(|c| c.is_ascii_digit())), "thai leaves no Arabic digit: {thai:?}");
+        assert_eq!(thai, as_read.iter().map(|w| Digits::Thai.apply(w)).collect::<Vec<_>>(), "thai changes only the digits");
+        let arabic = place(Digits::Arabic);
+        assert!(arabic.iter().all(|w| !w.chars().any(is_thai_digit)), "arabic leaves no Thai digit: {arabic:?}");
+        assert_eq!(arabic, as_read.iter().map(|w| Digits::Arabic.apply(w)).collect::<Vec<_>>(), "arabic changes only the digits");
     }
 
     /// Place one word, `text`, laid exactly over the page's own text, read with `settings`.
