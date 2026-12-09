@@ -3163,7 +3163,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	Not replaced: {why}	ไม่ได้แทนที่: {why}
 	Nothing replaced	ไม่ได้แทนที่อะไร
 	Office documents	เอกสารออฟฟิศ
-	Otherwise, ask on the first save after a signature is placed	มิฉะนั้นให้ถามเมื่อบันทึกครั้งแรกหลังวางลายเซ็น
+	Otherwise, ask on the first save after a signature is placed	ถ้าไม่ได้รวมเข้ากับหน้า ให้ถามว่าจะล็อกลายเซ็นหรือไม่ เมื่อบันทึกครั้งแรกหลังวางลายเซ็น
 	Page Setup…	ตั้งค่าหน้ากระดาษ…
 	Page information	ข้อมูลหน้า
 	Page setup dialog is not available on this system.	ระบบนี้ไม่มีกล่องโต้ตอบตั้งค่าหน้ากระดาษ
@@ -3808,3 +3808,56 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	Thai font for new text	แบบอักษรไทยสำหรับข้อความใหม่
 	Thai text you add to a page, a form field or a stamp is written into the PDF with this font.	ข้อความภาษาไทยที่คุณเพิ่มลงในหน้า ช่องฟอร์ม หรือตราประทับ จะถูกเขียนลงใน PDF ด้วยแบบอักษรนี้
 	The Thai font can't be used.	ไม่สามารถใช้แบบอักษรไทยนี้ได้
+
+# oPDF fork: the framework's own words (start screen, Preferences window and its Appearance page). They have
+# no @id rows, so the plain English rows translate them through the host catalogs.
+	New…	ใหม่…
+	Document Tabs	แท็บเอกสาร
+	Screen Mode	โหมดหน้าจอ
+	Files you open show here.	ไฟล์ที่คุณเปิดจะแสดงที่นี่
+	Grid	ตาราง
+	Last Opened	เปิดล่าสุด
+	Created	วันที่สร้าง
+	Pinned Folders	โฟลเดอร์ที่ปักหมุด
+	Pin the folders you open often.	ปักหมุดโฟลเดอร์ที่คุณเปิดบ่อย
+	Looking for files…	กำลังหาไฟล์…
+	Folder unavailable	เปิดโฟลเดอร์นี้ไม่ได้
+	No files	ไม่มีไฟล์
+	Show more	แสดงเพิ่มเติม
+	The newest {shown} of {total}	ไฟล์ใหม่สุด {shown} จาก {total} ไฟล์
+	Unpin {name}	เลิกปักหมุด {name}
+	Pin Folder…	ปักหมุดโฟลเดอร์…
+	Templates	แม่แบบ
+	Recent file	ไฟล์ล่าสุด
+	Pinned folder	โฟลเดอร์ที่ปักหมุด
+	Title Bar	แถบชื่อเรื่อง
+	Unsaved changes	มีการแก้ไขที่ยังไม่ได้บันทึก
+	Search settings	ค้นหาการตั้งค่า
+	{n} match	ตรงกัน {n} รายการ
+	{n} matches	ตรงกัน {n} รายการ
+	No matching settings	ไม่พบการตั้งค่าที่ตรงกัน
+	These settings aren't available yet.	ยังไม่มีการตั้งค่าเหล่านี้ให้ใช้
+	Reset Section	คืนค่าเริ่มต้นของหมวดนี้
+	Hex color	รหัสสีแบบเลขฐานสิบหก
+	These settings can't be applied yet.	ยังนำการตั้งค่าเหล่านี้ไปใช้ไม่ได้
+	Applies at next launch.	มีผลเมื่อเปิดโปรแกรมครั้งถัดไป
+	These settings can't be applied: {error}	นำการตั้งค่าเหล่านี้ไปใช้ไม่ได้: {error}
+	Appearance Mode	โหมดลักษณะที่ปรากฏ
+	Sync with system	ใช้การตั้งค่าของระบบ
+	Light Theme	ธีมสว่าง
+	Dark Theme	ธีมมืด
+	Favorite	รายการโปรด
+	Add to Favorites	เพิ่มในรายการโปรด
+	Remove from Favorites	นำออกจากรายการโปรด
+	Comfortable	สบายตา
+	UI Font Size	ขนาดตัวอักษรของโปรแกรม
+	Tiny	เล็กมาก
+	Small	เล็ก
+	Large	ใหญ่
+	Contrast	ความเปรียบต่าง
+	Motion	การเคลื่อนไหว
+	Full	เต็มรูปแบบ
+	Reduced	ลดลง
+
+# oPDF fork: the menu layout names Help ▸ About with this wording, not with the command's label.
+	About {app}	เกี่ยวกับ {app}

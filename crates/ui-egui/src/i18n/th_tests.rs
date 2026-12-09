@@ -228,3 +228,43 @@ fn thai_leaves_no_unapproved_english_fallbacks() {
     }
     assert!(unchanged.is_empty(), "unapproved English Thai catalog entries: {unchanged:#?}");
 }
+
+/// The words the framework draws itself (the start screen, the Preferences window and its Appearance page) read
+/// through the host's catalogs, as `Words::from_i18n` does for the running app. They have no `@id` rows, so each
+/// needs a plain row; a missing one shows English in a Thai window.
+#[test]
+fn thai_translates_the_frameworks_own_words() {
+    use craft_i18n::WordSet;
+    let catalogs = host_catalogs();
+    let th = catalogs.from_code("th").expect("th registered");
+    let words = craft_i18n::Words::from_i18n(catalogs, th);
+    // Reads the same in Thai: a title with the unsaved mark after it.
+    const SAME: &[&str] = &["{title} *"];
+    let sets = [
+        craft::ui::shell::ShellWords::WORDS,
+        craft::ui::patterns::preferences::PreferencesWords::WORDS,
+        craft::ui::patterns::preferences::SettingsDocumentWords::WORDS,
+        craft::theme_store::ui::AppearanceWords::WORDS,
+    ];
+    let english: std::collections::BTreeSet<_> = sets
+        .iter()
+        .flat_map(|set| set.iter())
+        .filter(|w| !SAME.contains(&w.english) && words.get(**w) == w.english)
+        .map(|w| (w.id, w.english))
+        .collect();
+    assert!(english.is_empty(), "framework words still in English in Thai: {english:#?}");
+}
+
+/// Help ▸ About is relabelled by the menu layout with its own "About {app}" wording, not the command's label, so
+/// that wording needs a Thai row of its own.
+#[test]
+fn thai_names_about_in_the_help_menu() {
+    let th = Lang::from_code("th").expect("th registered");
+    let app = crate::PdfCraftApp::for_unit_tests();
+    let ctx = egui::Context::default();
+    set_current(th);
+    let bar = craft::menu::layout(&app.menu_bar(&ctx), craft::menu::Target::Windows, &crate::menus::layout_options()).bar;
+    set_current(Lang::EN);
+    let about = bar.find(&craft::menu::CommandRef::new("help.about")).map(|item| plain(&item.label));
+    assert_eq!(about.as_deref(), Some("เกี่ยวกับ oPDF"));
+}
