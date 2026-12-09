@@ -563,6 +563,20 @@ fn no_tool_panics_when_the_viewer_sees_fewer_pages_than_the_file_has() {
     assert!(failures.is_empty(), "{} failure(s); the first is: {}", failures.len(), failures.first().map_or("", String::as_str));
 }
 
+/// The sweep varies one argument at a time, so it never pairs the Thai-letter number style with a
+/// huge start number: that pair wrote about 90 million characters per page number. The call must
+/// come back, as a header and footer or as a refusal (no Thai font in this build).
+#[test]
+fn thai_letter_page_numbers_from_a_huge_start_do_not_hang() {
+    let root = tmp("thai-letters");
+    let mut a = Automation::new().with_root(&root).expect("root");
+    let doc = blank_doc(&mut a);
+    let args = json!({ "doc": doc, "footer_center": "<<1>>", "number_style": "thai-letters", "start_number": i64::MAX });
+    let result = guarded(&mut a, "doc_header_footer", &args);
+    let _ = std::fs::remove_dir_all(&root);
+    assert!(result.is_ok(), "{result:?}");
+}
+
 #[test]
 fn hostile_appearance_font_names_do_not_panic_or_escape_root() {
     let base = tmp("hostile-font");
