@@ -43,9 +43,9 @@
 
 - **Embedded Fonts Auto-Detection**: ระบบคอมไพล์ตรวจจับและฝังแบบอักษรจากคลัง `craft-fonts` เข้าสู่ไบนารีโดยตรง:
   - **Noto Sans Thai**: สำหรับข้อความบนหน้าจอ (UI Face) รองรับสระและวรรณยุกต์ครบถ้วน
-  - **Sarabun**: แบบอักษรสารบรรณ (OFL-1.1) สำหรับเนื้อหาเอกสารและตัวอย่างข้อความ
+  - **Sarabun** (`Regular`, `Medium`, `SemiBold`): แบบอักษรสารบรรณ (OFL-1.1) สำหรับเนื้อหาเอกสารและตัวอย่างข้อความ · ฟอนต์ชุดนี้ไม่อยู่ใน repo นี้และไม่อยู่ใน `craft-fonts` ของต้นทางที่ `release.yml`/`nightly.yml` ปักไว้ (`b076417`) แต่อยู่ใน `craft-fonts` ของ fork (branch `dth/sarabun-weights`) ที่ `.cargo/config.toml` ชี้ไป (`../craft-fonts`) ตัวที่สร้างจากเครื่องที่ไม่มี checkout นี้จึงไม่มี Sarabun
   - **THSarabun (4 สไตล์) & FontsGOV (13 ตระกูลฟอนต์ราชการ SIPA/NECTEC)**: ฝัง `THSarabun` (`Regular`, `Bold`, `Italic`, `BoldItalic`) ทั้งบน WinApp และ WebApp พร้อมรองรับใบอนุญาต SIPA/NECTEC และการสร้างข้อความ/แบบฟอร์ม (`PDF-Edit` แบบ `Type0 TrueType` และ `PDF Form` Appearance รวมถึงฟอนต์ `GPOS=False`)
-- **Style Fallback Robustness**: เพิ่มความยืดหยุ่นในการจับคู่ฟอนต์สไตล์ `Regular` เข้ากับอินเทอร์เฟซ `Medium` และรองรับการเลือกสไตล์ `Bold`/`Italic`/`BoldItalic` ใน `thai_faces` ทำให้ระบบสามารถแสดงผลภาษาไทยได้ทันทีโดยไม่ต้องพึ่งพาฟอนต์ที่ติดตั้งในระบบปฏิบัติการ
+- **Style Fallback Robustness**: เพิ่มความยืดหยุ่นในการจับคู่ฟอนต์สไตล์ `Regular` เข้ากับอินเทอร์เฟซ `Medium` และรองรับการเลือกสไตล์ `Bold`/`Italic`/`BoldItalic` ใน `thai_faces` ทำให้ระบบสามารถแสดงผลภาษาไทยได้ทันทีโดยไม่ต้องพึ่งพาฟอนต์ที่ติดตั้งในระบบปฏิบัติการ (เมื่อ build ไม่มี Sarabun `Medium`/`SemiBold` โค้ดใช้ `Regular` แทน: `lead_faces` ใน `crates/ui-egui/src/fonts.rs`; ส่วน `FontsGOV`/`THSarabun` ใน checkout นั้นยังเป็นไฟล์ที่ไม่ได้ commit)
 
 ---
 

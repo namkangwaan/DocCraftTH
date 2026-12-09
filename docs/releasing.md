@@ -67,7 +67,11 @@ date in the AppStream metadata. The binaries don't embed the commit yet.
 **Fonts:** every job checks out [craft-fonts](https://github.com/storytold/craft-fonts) at the commit
 pinned in `release.yml` and builds with `CRAFT_FONTS_DIR` and `CRAFT_FONTS_REQUIRED=1`, so releases
 embed its Japanese fonts and fail rather than ship without them (docs/development.md "Fonts and attribution"). Bump the pin
-deliberately.
+deliberately. Fork note: the pinned `storytold/craft-fonts` commit has no Sarabun or THSarabun
+(Thai UI and form faces); a build that checks out only that pin falls back to Inter and Noto Sans Thai,
+and `lead_faces` (`crates/ui-egui/src/fonts.rs`) uses Sarabun Regular for the Medium and SemiBold
+weights when those are missing. Builds made from `../craft-fonts` (fork branch
+`dth/sarabun-weights`) embed Sarabun Regular, Medium and SemiBold (the files are there; an installer was not inspected).
 
 **OCR models:** desktop packaging stages the Scan & OCR models (#103).
 The packaging scripts call `stage_models` (`packaging/env.sh`; `package.ps1` on Windows), which runs `cargo xtask models` to fetch every `kind = "model"` file in `ATTRIBUTION.toml` and verify its SHA-256.
