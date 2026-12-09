@@ -128,6 +128,8 @@
 
 ---
 
+📘 **คู่มือผู้ใช้ภาษาไทย (สำหรับผู้ใช้ทั่วไป):** [docs/user-guide-th.md](docs/user-guide-th.md)
+
 ## ⚡ คำสั่งใช้งานเบื้องต้น (Quick Start)
 
 ### 1. Build โปรแกรมเดสก์ท็อป (WinApp)
