@@ -62,6 +62,7 @@ mod hotbar;
 mod panels;
 pub mod panes;
 pub mod tab_group;
+mod tool_hint;
 pub use print_ui::{
     DefaultPaperSource, Handling as PrintHandling, OptionsSource, PrintDraft, PrinterPapersSource, PrinterSetup, PrinterSource, Spooler,
     TwoSidedSource, Which as PrintWhich, system_printers, system_two_sided,

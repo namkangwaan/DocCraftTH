@@ -103,6 +103,7 @@ mod stamps;
 mod status_layers;
 mod text_select;
 mod thai_field_lines;
+mod thai_ui;
 mod thai_wrap;
 mod theme;
 mod trust_signer;
