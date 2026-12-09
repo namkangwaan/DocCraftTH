@@ -8655,6 +8655,53 @@ fn thai_headers_footers_and_watermarks_are_drawn_from_the_thai_face() {
     assert_eq!(shared[0], shared[1], "every page draws with the same fonts");
 }
 
+/// `count` blank pages.
+fn blank_pages(count: usize) -> Document {
+    let kids: String = (0..count).map(|i| format!("{} 0 R ", i + 3)).collect();
+    let mut objs =
+        vec!["<< /Type /Catalog /Pages 2 0 R >>".to_string(), format!("<< /Type /Pages /Kids [{kids}] /Count {count} /MediaBox [0 0 600 800] >>")];
+    objs.extend((0..count).map(|_| "<< /Type /Page /Parent 2 0 R >>".to_string()));
+    let mut out = b"%PDF-1.7\n".to_vec();
+    let mut offs = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offs.push(out.len());
+        out.extend_from_slice(format!("{} 0 obj\n{o}\nendobj\n", i + 1).as_bytes());
+    }
+    let x = out.len();
+    out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+    for o in offs {
+        out.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{x}\n%%EOF\n", objs.len() + 1).as_bytes());
+    Document::open(Arc::new(out)).unwrap()
+}
+
+/// A template with no Thai of its own (`<<1>>`) still needs the Thai face when the number style
+/// writes Thai: it printed `?` instead.
+#[test]
+fn thai_page_numbers_need_no_thai_in_the_template() {
+    let twelfth_letter = crate::marks::THAI_CONSONANTS.chars().nth(11).unwrap().to_string();
+    for (style, twelfth) in [(PageNumberStyle::ThaiDigits, "๑๒"), (PageNumberStyle::ThaiLetters, twelfth_letter.as_str())] {
+        let mut hf = HeaderFooter { number_style: style, ..HeaderFooter::default() };
+        hf.text[4] = "<<1>>".into();
+        let mut doc = blank_pages(12);
+        let pages: Vec<usize> = (0..12).collect();
+        let applied = add_header_footer(&mut doc, &pages, &hf, false, &cx());
+        if pdfcraft_fonts::document_thai_font().is_none() {
+            let err = applied.unwrap_err();
+            assert!(matches!(&err, EditError::Invalid(m) if m.contains("Thai") && m.contains("CRAFT_FONTS_DIR")), "{err:?}");
+            assert!(!doc.is_modified(), "nothing is written when the font is missing");
+            continue;
+        }
+        applied.unwrap();
+        let bytes = write_incremental(&doc, &SaveOptions::default()).unwrap();
+        let mut renderer = pdfcraft_render::PageRenderer::new(Arc::new(bytes), pdfcraft_render::RenderConfig::default());
+        let request = pdfcraft_render::RenderRequest { page: 11, kind: pdfcraft_render::RequestKind::Text, ..Default::default() };
+        let text = renderer.render(request).text.unwrap().plain_text();
+        assert!(text.contains(twelfth) && !text.contains('?'), "{style:?}: {text:?}");
+    }
+}
+
 /// #125: page-content tools refuse text the standard fonts can't draw instead of writing `?`,
 /// and leave the document untouched.
 #[test]

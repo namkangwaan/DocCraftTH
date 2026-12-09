@@ -348,9 +348,10 @@ fn add_header_footer_in_place(doc: &mut Document, pages: &[usize], hf: &HeaderFo
     let number_of =
         |k: usize| u32::try_from(u64::from(first_number) + k as u64).map_err(|_| EditError::Invalid("the header page numbers are too large".into()));
     let bates_of = |k: usize| bates0.checked_add(k as u64).ok_or_else(|| EditError::Invalid("the Bates numbers are too large".into()));
-    // Every Thai line drawn on any page (a Bates prefix may join a template's Thai), for its fonts.
+    // Every Thai line drawn on any page (a Bates prefix may join a template's Thai, and a Thai
+    // number style writes Thai into a template that has none), for its fonts.
     let mut thai_lines = std::collections::BTreeSet::new();
-    if hf.text.iter().any(|t| t.chars().any(is_thai)) {
+    if hf.number_style.draws_thai() || hf.text.iter().any(|t| t.chars().any(is_thai)) {
         for k in 0..pages.len() {
             let (number, bates) = (number_of(k)?, bates_of(k)?);
             thai_lines.extend(
