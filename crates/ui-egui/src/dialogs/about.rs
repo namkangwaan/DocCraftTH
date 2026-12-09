@@ -12,7 +12,7 @@ const LOGO: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo.svg");
 /// The ArtCraft wordmark for a dark theme, which the light one would not read on.
 const LOGO_WHITE: &[u8] = include_bytes!("../../../../docs/brand/artcraft-logo-white.svg");
 
-/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the community links.
+/// What the About tab shows: PdfCraft's name, blurb and version, the ArtCraft brand, and the links.
 fn info() -> AboutInfo {
     let info = AboutInfo::new(
         "oPDF (TH Document Craft)",
@@ -22,10 +22,8 @@ fn info() -> AboutInfo {
     .mark(AboutImage::svg("ArtCraft", MARK))
     .part_of(AboutImage::svg("ArtCraft", LOGO).dark(LOGO_WHITE))
     .built_with("Rendering: hayro (bootstrap) · UI: egui · Icons: Lucide (ISC) · Fonts: Inter, JetBrains Mono, Dancing Script (OFL)");
-    info.links(pdfcraft_engine::links::LINKS.iter().enumerate().map(|(i, l)| {
-        let label = if i == 0 { tl!("Join our Discord") } else { tl!(l.label) };
-        AboutLink::new(label.to_string(), l.url).icon(IconId::new(l.icon))
-    }))
+    // oPDF fork: the links table holds no ArtCraft community links.
+    info.links(pdfcraft_engine::links::LINKS.iter().map(|l| AboutLink::new(tl!(l.label).to_string(), l.url).icon(IconId::new(l.icon))))
 }
 
 impl PdfCraftApp {
@@ -53,5 +51,19 @@ mod tests {
             assert_eq!(shown.url, expected.url);
             assert_eq!(shown.icon, Some(craft::behavior::IconId::new(expected.icon)));
         }
+    }
+
+    /// oPDF fork: About names no Discord and links to neither Discord nor getartcraft.com, but keeps the ArtCraft
+    /// mark, the "Part of" logo and the built-with credit line.
+    #[test]
+    fn about_has_no_community_links_but_keeps_the_artcraft_credit() {
+        let info = super::info();
+        for link in info.links.iter().chain(&info.community) {
+            assert!(!link.url.contains("discord.gg") && !link.url.contains("getartcraft.com"), "About links to {}", link.url);
+            assert!(!link.label.as_str().contains("Discord"), "About shows {:?}", link.label);
+        }
+        assert_eq!(info.mark.as_ref().map(|m| m.label.as_str()), Some("ArtCraft"), "the ArtCraft mark stays");
+        assert_eq!(info.part_of.as_ref().map(|m| m.label.as_str()), Some("ArtCraft"), "the ArtCraft logo stays");
+        assert!(!info.built_with.as_str().is_empty(), "the built-with credit stays");
     }
 }
