@@ -1141,10 +1141,10 @@ fn shape_in_one_subset<'a>(candidates: &[(&'a str, &LegacyFace)], text: &str) ->
 
 /// `text` (a run of Thai characters) cut before each character that doesn't attach to the one
 /// before it: a cluster is a base or leading vowel with the vowels and tone marks above and below
-/// it, and Sara Am, whose Nikhahit sits on the base. Legacy presentation forms (U+F700–U+F71A)
-/// are kept with what precedes them.
+/// it, and Sara Am, whose Nikhahit sits on the base. Legacy presentation forms of the vowels and
+/// tone marks are kept with what precedes them; U+F700 and U+F70F are the letters ฐ and ญ.
 fn thai_clusters(text: &str) -> Vec<&str> {
-    let attaches = |c: char| matches!(u32::from(c), 0x0e31 | 0x0e33..=0x0e3a | 0x0e47..=0x0e4e | 0xf700..=0xf71a);
+    let attaches = |c: char| matches!(u32::from(c), 0x0e31 | 0x0e33..=0x0e3a | 0x0e47..=0x0e4e | 0xf701..=0xf70e | 0xf710..=0xf71a);
     let mut starts: Vec<usize> = text.char_indices().filter(|(at, c)| *at == 0 || !attaches(*c)).map(|(at, _)| at).collect();
     starts.push(text.len());
     // Each boundary is a `char_indices` position or the end, strictly increasing: every `get`
@@ -2221,7 +2221,7 @@ pub(crate) fn rewrite_styled_block(
 
 #[cfg(test)]
 mod tests {
-    use super::styled_run_end;
+    use super::{styled_run_end, thai_clusters};
 
     #[test]
     fn styled_runs_stop_at_style_or_font_changes() {
@@ -2232,5 +2232,11 @@ mod tests {
         assert_eq!(styled_run_end(&items, 3), 4);
         assert_eq!(styled_run_end(&items, 4), 4);
         assert_eq!(styled_run_end(&[], 0), 0);
+    }
+
+    #[test]
+    fn legacy_thai_consonant_forms_start_their_own_cluster() {
+        // U+F70A is a tone mark; U+F700 is ฐ, which takes the lowered SARA U (U+F718) itself.
+        assert_eq!(thai_clusters("ก\u{F70A}\u{F700}\u{F718}ก\u{F70F}"), ["ก\u{F70A}", "\u{F700}\u{F718}", "ก", "\u{F70F}"]);
     }
 }

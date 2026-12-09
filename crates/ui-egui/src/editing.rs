@@ -298,6 +298,16 @@ impl PdfCraftApp {
                         pdfcraft_engine::EditNotice::RedactionIdentification(id) => {
                             crate::redact_ui::identification_note(id).unwrap_or_else(|| n.to_string())
                         }
+                        pdfcraft_engine::EditNotice::ThaiFontNotUsed { family, signed } => crate::i18n::fmt(
+                            if *signed {
+                                tl!(
+                                    "The new field uses Helvetica, not {family}: this form is signed, and adding a font would change what was signed."
+                                )
+                            } else {
+                                tl!("The new field uses Helvetica, not {family}: that font can't be embedded in a form.")
+                            },
+                            &[("family", family.as_str())],
+                        ),
                     });
                 }
                 let out = self.session.take_js_output(id);
