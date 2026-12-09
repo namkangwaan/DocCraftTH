@@ -14808,7 +14808,7 @@ fn need_appearances_buttons_are_displayed_from_their_captions() {
 fn private_use_words(w: f64, h: f64) -> Vec<ocr::PlacedWord> {
     (0..10)
         .map(|i| ocr::PlacedWord {
-            text: "\u{F700}\u{F701}\u{F702}\u{F703}".into(),
+            text: "\u{F70A}\u{F70B}\u{F70C}\u{F70D}".into(),
             origin: [0.0, h * 0.1 * i as f64],
             across: [w, 0.0],
             up: [0.0, h * 0.1],
@@ -14830,7 +14830,7 @@ fn a_page_whose_text_maps_to_private_use_is_unusable() {
     let mut r = pdfcraft_render::PageRenderer::new(doc.bytes.clone(), pdfcraft_render::RenderConfig::default());
     let text = r.render(RenderRequestFor::text(0)).text.expect("page has text");
     // Under FR-18, PUA tone marks map to standard Thai on copy, so plain_text() has U+0E48.
-    assert!((text.plain_text().contains('\u{F700}') || text.plain_text().contains('\u{0E48}')) && text.is_unusable(), "{:?}", text.plain_text());
+    assert!((text.plain_text().contains('\u{F70A}') || text.plain_text().contains('\u{0E48}')) && text.is_unusable(), "{:?}", text.plain_text());
 
     let blank = s.create_blank(612.0, 792.0, 1).unwrap();
     let thai = s.open("thai.pdf", None, blank, None).unwrap();

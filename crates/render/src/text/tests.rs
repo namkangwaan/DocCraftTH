@@ -3415,12 +3415,25 @@ fn decomposed_and_composed_sara_am_find_each_other() {
 }
 
 #[test]
+fn thai_pua_forms_map_to_the_characters_they_stand_for() {
+    // Tone marks, vowels, thanthakhat, and ฐ and ญ without their descenders.
+    let forms = [('\u{F70A}', '่'), ('\u{F70B}', '้'), ('\u{F702}', 'ี'), ('\u{F70E}', '์'), ('\u{F712}', '็'), ('\u{F700}', 'ฐ'), ('\u{F70F}', 'ญ')];
+    for (form, base) in forms {
+        assert_eq!(map_thai_pua(form), base, "U+{:04X}", u32::from(form));
+    }
+    // Outside the assigned range nothing changes.
+    for other in ['\u{F6FF}', '\u{F71B}'] {
+        assert_eq!(map_thai_pua(other), other);
+    }
+}
+
+#[test]
 fn thai_pua_marks_map_for_search_and_copy() {
     // Legacy Thai fonts placed shifted tone marks (such as MAI EK on SARA II in ที่)
-    // in PUA code points (e.g. U+F700, U+F713).
-    // Synthetic fixture: ที่ stored with PUA U+F700.
-    let pua_thi = parts(&["ท", "\u{0E35}", "\u{F700}"]);
-    let pua_combined = parts(&["ท\u{0E35}\u{F700}"]);
+    // in PUA code points (e.g. U+F70A, U+F713).
+    // Synthetic fixture: ที่ stored with PUA U+F70A.
+    let pua_thi = parts(&["ท", "\u{0E35}", "\u{F70A}"]);
+    let pua_combined = parts(&["ท\u{0E35}\u{F70A}"]);
 
     // SRS FR-18: search for standard ที่ finds the PUA text in both sensitive and insensitive modes.
     for sensitive in [false, true] {
@@ -3430,15 +3443,15 @@ fn thai_pua_marks_map_for_search_and_copy() {
 
     // Searching with PUA character directly also finds standard text.
     let standard_thi = parts(&["ที่"]);
-    assert_eq!(standard_thi.find("ท\u{0E35}\u{F700}"), vec![0..1]);
+    assert_eq!(standard_thi.find("ท\u{0E35}\u{F70A}"), vec![0..1]);
 
     // SRS FR-18: copy / text extraction maps PUA marks to standard Thai Unicode.
     assert_eq!(pua_thi.plain_text(), "ที่");
     assert_eq!(pua_combined.plain_text(), "ที่");
 
-    // Cut consonants (ญ / ฐ ตัดเชิง) in PUA map to standard characters.
-    assert_eq!(map_thai_pua('\u{F718}'), '\u{0E0D}');
-    assert_eq!(map_thai_pua('\u{F719}'), '\u{0E10}');
+    // The lowered SARA U and SARA UU, set under ฎ and ฏ.
+    assert_eq!(map_thai_pua('\u{F718}'), '\u{0E38}');
+    assert_eq!(map_thai_pua('\u{F719}'), '\u{0E39}');
 }
 
 #[test]

@@ -152,6 +152,13 @@ pub fn recovered_thai_map(doc: &Document, font: &Dict) -> Option<Vec<(u16, char)
 /// assignments of <https://linux.thai.net/~thep/th-otf/shaping.html>).
 const PUA_BASES: [char; 27] = ['ฐ', 'ิ', 'ี', 'ึ', 'ื', '่', '้', '๊', '๋', '์', '่', '้', '๊', '๋', '์', 'ญ', 'ั', 'ํ', '็', '่', '้', '๊', '๋', '์', 'ุ', 'ู', 'ฺ'];
 
+/// The Thai character the legacy presentation form `c` (U+F700–U+F71A) stands for, or `None`
+/// when `c` is not one of those forms.
+pub fn thai_pua_base(c: char) -> Option<char> {
+    let index = usize::try_from(u32::from(c).checked_sub(0xf700)?).ok()?;
+    PUA_BASES.get(index).copied()
+}
+
 /// Whether a Thai character is a vowel or tone mark set above or below its base, with no advance
 /// of its own (U+0E31, U+0E34–U+0E3A, U+0E47–U+0E4E). Sara Am and the other vowels advance.
 fn is_thai_mark(ch: char) -> bool {
