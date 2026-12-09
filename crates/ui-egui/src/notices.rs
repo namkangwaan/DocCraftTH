@@ -131,6 +131,7 @@ pub(crate) fn post_queued(app: &mut PdfCraftApp, ctx: &egui::Context) {
         if posted.contains(&notice) {
             continue;
         }
+        crate::tool_hint::replace_shown(app, ctx, &notice);
         app.notices.post(ctx, &notice, &[]);
         posted.push(notice);
     }

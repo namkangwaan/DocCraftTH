@@ -216,16 +216,23 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
     }
     // Prepare a form: Preview fills the form as a reader would; Edit goes back.
     if g.id == "form" {
-        if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
-            Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
-        }
-        let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
-        let landed = Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
-            .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
-            .show(ui)
-            .events
-            .landed()
-            .cloned();
+        // oPDF fork: the controls above the list keep the side padding of the list's rows, off the panel's edge.
+        let pad = craft::ui::runtime::env::Env::of(ui).tokens.space.pad.control.round() as i8;
+        let landed = egui::Frame::NONE
+            .inner_margin(egui::Margin::symmetric(pad, 0))
+            .show(ui, |ui| {
+                if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
+                    Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
+                }
+                let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
+                Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
+                    .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
+                    .show(ui)
+                    .events
+                    .landed()
+                    .cloned()
+            })
+            .inner;
         if let Some(preview) = landed {
             app.form_preview = preview;
             if preview {

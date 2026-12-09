@@ -971,10 +971,7 @@ impl PdfCraftApp {
                 if let Some(i) = active {
                     self.views[i].session.forms.focus = None;
                 }
-                self.notify_fmt(
-                    "Click on the page to add a {tool}, or drag to set its size",
-                    &[("tool", &crate::i18n::in_sentence(tl!(tool.label())))],
-                );
+                self.notify(crate::tool_hint::text(tool));
             }
             "sign.fill.signature.remove" => self.signature = None,
             "sign.fill.initials.remove" => self.initials = None,
