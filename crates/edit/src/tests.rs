@@ -8702,6 +8702,30 @@ fn thai_page_numbers_need_no_thai_in_the_template() {
     }
 }
 
+/// Thai-letter page numbers repeat one consonant once per 44 pages, so a start near `u32::MAX`
+/// wrote about 90 million characters per page. They are capped like the Latin letter styles:
+/// past `MAX_LABEL_BYTES` the number is left out, and labels up to the cap are unchanged.
+#[test]
+fn thai_letter_page_numbers_stay_within_the_label_cap() {
+    use pdfcraft_cos::page_labels::MAX_LABEL_BYTES;
+    let letters: Vec<char> = crate::marks::THAI_CONSONANTS.chars().collect();
+    let base = letters.len() as u32;
+    let label = |n: u32| crate::marks::expand("<<1>>", n, 1, 0, &cx(), PageNumberStyle::ThaiLetters);
+
+    assert!(label(u32::MAX).len() <= MAX_LABEL_BYTES, "a huge start number gives a label past the cap");
+    // The same rule as the Latin letters, which also repeat one letter per pass of the alphabet.
+    assert_eq!(label(u32::MAX).is_empty(), crate::marks::expand("<<1>>", u32::MAX, 1, 0, &cx(), PageNumberStyle::LatinUpper).is_empty());
+
+    // The longest label that fits is still written in full; one pass of the consonants later it is not.
+    let fits = (MAX_LABEL_BYTES / letters[0].len_utf8()) as u32;
+    let last_fitting = (fits - 1) * base + 1;
+    let longest = label(last_fitting);
+    assert!(!longest.is_empty() && longest.len() <= MAX_LABEL_BYTES, "{} bytes", longest.len());
+    assert_eq!(longest.chars().count() as u32, fits);
+    assert!(longest.chars().all(|c| c == letters[0]));
+    assert!(label(last_fitting + base).is_empty(), "the next pass is over the cap");
+}
+
 /// #125: page-content tools refuse text the standard fonts can't draw instead of writing `?`,
 /// and leave the document untouched.
 #[test]

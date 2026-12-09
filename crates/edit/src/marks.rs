@@ -552,6 +552,8 @@ fn thai_digits(n: u32) -> String {
     n.to_string().chars().map(|c| c.to_digit(10).and_then(|d| THAI_DIGITS.get(d as usize).copied()).unwrap_or(c)).collect()
 }
 
+/// One consonant repeated once per pass of the 44: like the Latin letter styles, a label longer
+/// than `MAX_LABEL_BYTES` is left out (empty) instead of being built.
 fn thai_letters(n: u32) -> String {
     if n == 0 {
         return String::new();
@@ -560,7 +562,10 @@ fn thai_letters(n: u32) -> String {
     let base = chars.len() as u32;
     let n0 = n.saturating_sub(1);
     let repeats = (n0 / base).saturating_add(1) as usize;
-    let ch = chars[(n0 % base) as usize];
+    let Some(&ch) = chars.get((n0 % base) as usize) else { return String::new() };
+    if repeats.saturating_mul(ch.len_utf8()) > pdfcraft_cos::page_labels::MAX_LABEL_BYTES {
+        return String::new();
+    }
     std::iter::repeat_n(ch, repeats).collect()
 }
 
