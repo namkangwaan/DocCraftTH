@@ -735,17 +735,29 @@ fn split_columns(reads: Vec<Read>, median_h: f32) -> Result<(Vec<Read>, Vec<Read
     Ok(reads.into_iter().partition(|r| r.bounds[2] <= split_x))
 }
 
+/// The gap left between two words of one reading, in line heights.
+const WORD_SPACE: f32 = 0.25;
+
 fn line_of(r: &Read) -> Line {
     let [left, top, right, bottom] = r.bounds;
     let parts: Vec<&str> = r.text.split_whitespace().collect();
     let total: usize = parts.iter().map(|p| p.chars().count().max(1)).sum();
+    let width = (right - left).max(0.0);
+    // The space the reading has between two words becomes a gap of WORD_SPACE line heights, so
+    // the words' boxes sit apart as on the page and the searchable layer finds the gap to write
+    // a space into (extraction alone joins the words on a short line, where every gap is a word
+    // gap); the gaps together take at most half the box, so every word keeps a width on a
+    // narrow one.
+    let gaps = parts.len().saturating_sub(1) as f32;
+    let gap = if gaps > 0.0 { (WORD_SPACE * (bottom - top).max(0.0)).min(0.5 * width / gaps) } else { 0.0 };
+    let shared = width - gap * gaps;
     let mut x = left;
     let words = parts
         .iter()
         .map(|p| {
-            let span = (right - left) * (p.chars().count().max(1) as f32 / total.max(1) as f32);
-            let word = Word::new(*p, [x, top, x + span, bottom], "openthai").with_confidence(r.conf * 100.0);
-            x += span;
+            let span = shared * (p.chars().count().max(1) as f32 / total.max(1) as f32);
+            let word = Word::new(*p, [x, top, (x + span).min(right.max(left)), bottom], "openthai").with_confidence(r.conf * 100.0);
+            x += span + gap;
             word
         })
         .collect();
@@ -898,9 +910,42 @@ mod tests {
         let r = Read { text: "ab cdef".into(), conf: 0.9, bounds: [0.0, 0.0, 60.0, 10.0], centre_y: 5.0, left: 0.0 };
         let l = line_of(&r);
         assert_eq!(l.words.len(), 2);
-        assert_eq!(l.words.first().map(|w| w.rect), Some([0.0, 0.0, 20.0, 10.0]));
-        assert_eq!(l.words.get(1).map(|w| w.rect), Some([20.0, 0.0, 60.0, 10.0]));
+        // The space between the words is a gap of a quarter of the 10-high line (2.5); the
+        // words share the other 57.5 by length, 2 : 4.
+        let near = |a: Option<[f32; 4]>, b: [f32; 4]| a.is_some_and(|a| a.iter().zip(b).all(|(x, y)| (x - y).abs() < 1e-3));
+        assert!(near(l.words.first().map(|w| w.rect), [0.0, 0.0, 57.5 / 3.0, 10.0]));
+        assert!(near(l.words.get(1).map(|w| w.rect), [57.5 / 3.0 + 2.5, 0.0, 60.0, 10.0]));
         assert_eq!(l.words.first().and_then(|w| w.confidence), Some(90.0));
+    }
+
+    /// Words split at a space keep a gap of more than 0.15 of the line height, wide enough for the
+    /// searchable layer to write the space into. They stay in order inside the reading's box,
+    /// and a narrow box still gives every word a width.
+    #[test]
+    fn words_split_at_a_space_keep_a_word_gap() {
+        for (text, bounds) in [
+            ("ที่ ศธ. ๐๒๐๖", [10.0, 0.0, 130.0, 20.0]),
+            ("ก ข ค ง จ", [0.0, 0.0, 12.0, 20.0]),
+            ("one", [0.0, 0.0, 30.0, 10.0]),
+            ("", [0.0, 0.0, 30.0, 10.0]),
+            ("a b", [5.0, 0.0, 5.0, 10.0]),
+        ] {
+            let r = Read { text: text.into(), conf: 0.9, bounds, centre_y: 5.0, left: bounds[0] };
+            let l = line_of(&r);
+            let h = bounds[3] - bounds[1];
+            assert_eq!(l.words.len(), text.split_whitespace().count(), "{text}");
+            for w in &l.words {
+                assert!(w.rect[0] >= bounds[0] && w.rect[2] <= bounds[2] + 1e-3 && w.rect[0] <= w.rect[2], "{text}: {:?}", w.rect);
+                assert!(bounds[2] == bounds[0] || w.rect[2] > w.rect[0], "{text}: every word keeps a width");
+            }
+            for pair in l.words.windows(2) {
+                let gap = pair[1].rect[0] - pair[0].rect[2];
+                assert!(gap >= 0.0, "{text}: in order");
+                if bounds[2] - bounds[0] > h * 2.0 {
+                    assert!(gap > 0.15 * h, "{text}: gap {gap} on a line {h} high");
+                }
+            }
+        }
     }
 
     #[test]

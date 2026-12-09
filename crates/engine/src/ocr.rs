@@ -11,7 +11,7 @@ use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::time::{Duration, Instant};
 
-use pdfcraft_render::text::{TextFilter, unreadable};
+use pdfcraft_render::text::{TextFilter, map_thai_pua, unreadable};
 use pdfcraft_render::{PageInfo, PageRenderer, RenderConfig, RenderRequest, RequestKind};
 
 pub use pdfcraft_ocr::deskew::DeskewReport;
@@ -27,6 +27,7 @@ use crate::{DocId, Edit, EditError, Session};
 mod deskew_eval;
 pub mod dictionary;
 pub(crate) mod layer;
+mod layer_spaces;
 
 /// Bound recognition/review inputs before cloning or planning glyphs.
 pub fn validate_ocr_words<'a>(words: impl IntoIterator<Item = &'a PlacedWord>) -> Result<usize, String> {
@@ -302,6 +303,23 @@ fn covered(word: [f32; 4], text: &[[f32; 4]]) -> f32 {
     let inside: f32 =
         text.iter().map(|g| area([word[0].max(g[0]), word[1].max(g[1]), word[2].min(g[2]), word[3].min(g[3])])).filter(|a| a.is_finite()).sum();
     (inside / total).min(1.0)
+}
+
+/// Whether `c` is in the Thai block (letters, vowels, marks and digits).
+fn in_thai_block(c: char) -> bool {
+    matches!(c, '\u{0E01}'..='\u{0E5B}')
+}
+
+/// In a forced Thai reading, a Thai word must also overlap the page's own Thai glyphs by more
+/// than this share to count as already on the page (a neighbour's edge does not).
+const THAI_ALREADY_ON_PAGE: f32 = 0.1;
+
+/// The page's own text boxes a Thai word is compared with in a forced Thai reading.
+struct ForcedThai {
+    /// Every readable glyph, and legacy private-use Thai ones.
+    all: Vec<[f32; 4]>,
+    /// The glyphs holding Thai, legacy private-use Thai included.
+    thai: Vec<[f32; 4]>,
 }
 
 impl Default for OcrSettings {
@@ -963,8 +981,21 @@ impl OcrSteps {
         // words only /ActualText names, so neither is read again. Unreadable glyphs don't count:
         // their boxes would hide the words read over them.
         let existing: Vec<[f32; 4]> = own
+            .as_ref()
             .map(|t| t.glyphs.iter().filter(|g| g.text.chars().any(|c| !c.is_whitespace() && !unreadable(c))).map(|g| g.rect).collect())
             .unwrap_or_default();
+        // A forced Thai reading replaces a garbage layer (a Thai page whose text extracts as
+        // Latin or unmapped codes): a Thai word is already on the page only where the page's
+        // own glyphs are Thai too, legacy private-use Thai included.
+        let existing_thai = (settings.force_ocr && matches!(settings.language.as_str(), "th" | "tha")).then(|| {
+            let is_thai = |g: &&pdfcraft_render::TextGlyph| g.text.chars().any(|c| in_thai_block(map_thai_pua(c)));
+            let readable = |g: &&pdfcraft_render::TextGlyph| g.text.chars().any(|c| !c.is_whitespace() && !unreadable(c));
+            let glyphs = own.as_ref().map(|t| t.glyphs.as_slice()).unwrap_or_default();
+            ForcedThai {
+                all: glyphs.iter().filter(|g| readable(g) || is_thai(g)).map(|g| g.rect).collect(),
+                thai: glyphs.iter().filter(is_thai).map(|g| g.rect).collect(),
+            }
+        });
         // The user confirms replacing unusable text (SRS D11) by reading the page again with
         // `skip_text_pages` off, or with `read_unusable_text`, which reads only such pages.
         let read_over = unusable_text && settings.read_unusable_text;
@@ -1021,6 +1052,7 @@ impl OcrSteps {
             pixels_per_point: shot.width as f32 / info.width.max(1e-3),
             info,
             existing,
+            existing_thai,
             strategy: settings.strategy,
             options: pdfcraft_ocr::RecognizeOptions { language: settings.language.clone() },
             output_mode: settings.output_mode,
@@ -1048,6 +1080,8 @@ pub struct OcrShot {
     info: PageInfo,
     /// The boxes of the page's own text, in view space.
     existing: Vec<[f32; 4]>,
+    /// In a forced Thai reading, what a Thai word is compared with instead of [`Self::existing`].
+    existing_thai: Option<ForcedThai>,
     strategy: MergeStrategy,
     options: pdfcraft_ocr::RecognizeOptions,
     output_mode: OutputMode,
@@ -1190,29 +1224,6 @@ impl OcrShot {
             let [u, v] = info.view_to_user((ox as f32 + offset[0]) / scale, (oy as f32 + offset[1]) / scale);
             [u as f64, v as f64]
         };
-        let thai_context = self.digits == Digits::AsRead && matches!(self.options.language.as_str(), "th" | "tha");
-        let is_thai_char = |c: char| matches!(c, '\u{0E01}'..='\u{0E4E}');
-        let has_latin = |s: &str| s.chars().any(|c| c.is_ascii_alphabetic());
-        let has_bare_latin = |s: &str| has_latin(s) && !s.chars().any(|c| c.is_ascii_digit());
-        let mut restore_thai_words: std::collections::HashSet<usize> = std::collections::HashSet::new();
-        if thai_context {
-            for line in &outcome.lines {
-                let line_has_thai = line.words.iter().any(|w| w.text.chars().any(is_thai_char));
-                let line_has_latin = line.words.iter().any(|w| has_latin(&w.text));
-                // Convert digits when the line has Thai context OR has no Latin/technical words at all
-                // (e.g. standalone table cells or page numbers in a Thai document).
-                if !line_has_thai && line_has_latin {
-                    continue;
-                }
-                for (idx, w) in line.words.iter().enumerate() {
-                    let prev_latin = idx.checked_sub(1).and_then(|p| line.words.get(p)).is_some_and(|pw| has_bare_latin(&pw.text));
-                    let next_latin = line.words.get(idx + 1).is_some_and(|nw| has_bare_latin(&nw.text));
-                    if !has_latin(&w.text) && !prev_latin && !next_latin {
-                        restore_thai_words.insert(std::ptr::from_ref(w) as usize);
-                    }
-                }
-            }
-        }
         // A numbered item's marker (the digit and full stop that start a line) is read with a comma
         // often enough that the comma is a misreading: only a lone comma after digits that start a
         // line is changed.
@@ -1244,17 +1255,20 @@ impl OcrShot {
                     bounds
                 },
             );
-            covered(bounds, &self.existing) < ALREADY_ON_PAGE
+            match &self.existing_thai {
+                // Mixed tokens (พ.ศ.2569, (ก)) are covered by their dots, brackets and digits as well,
+                // so the whole layer counts; it must also hold Thai, more than a neighbour's edge.
+                Some(f) if w.text.chars().any(in_thai_block) => {
+                    covered(bounds, &f.all) < ALREADY_ON_PAGE || covered(bounds, &f.thai) <= THAI_ALREADY_ON_PAGE
+                }
+                _ => covered(bounds, &self.existing) < ALREADY_ON_PAGE,
+            }
         });
         let words = fresh
             .into_iter()
             .map(|w| {
                 let mut placed = PlacedWord::place(w, to_user);
-                placed.text = if thai_context && restore_thai_words.contains(&(std::ptr::from_ref(w) as usize)) {
-                    Digits::Thai.apply(&placed.text)
-                } else {
-                    self.digits.apply(&placed.text)
-                };
+                placed.text = self.digits.apply(&placed.text);
                 if matches!(self.options.language.as_str(), "th" | "tha") {
                     placed.text = normalise_thai_mark_order(&placed.text);
                 }
@@ -2908,6 +2922,64 @@ mod tests {
         assert!(text.contains("日本語"), "{text}");
     }
 
+    /// Thai words an engine read with spaces between them, laid out with the quarter-height gap
+    /// OpenThai leaves for a space, keep exactly one space each in the searchable layer's text, so
+    /// a phrase with a space after a period or before digits is found, also after a save. On a
+    /// short line every gap is a word gap, so the extractor's own inference (a gap wider than the
+    /// line's typical one) cannot find it; the layer writes the space. Words set touching stay
+    /// joined.
+    #[test]
+    fn searchable_layer_keeps_the_spaces_between_thai_words() {
+        let mut s = Session::new().with_clock(|| 1_700_000_000);
+        let id = s.open("src.pdf", None, Arc::new(fixture(1)), None).unwrap();
+        // Each line with the gap between its words: OpenThai's quarter height, none for touching
+        // words, and 0.3 heights between Chinese words, where extraction leaves out the space on
+        // purpose (Chinese is written without them), so the layer must not force one in.
+        let lines: [(&[&str], f64); 7] = [
+            (&["ที่", "ศธ.", "๐๒๐๖"], 2.5),
+            (&["ที่", "๕"], 2.5),
+            (&["ณ", "ที่"], 2.5),
+            (&["๑", "๒", "๓"], 2.5),
+            (&["สวัสดี", "ครับ"], 0.0),
+            (&["ศธ.", "0206"], 2.5),
+            (&["中文", "文本"], 3.0),
+        ];
+        let mut words = Vec::new();
+        for (i, (line, gap)) in lines.iter().enumerate() {
+            let mut x = 20.0;
+            for text in *line {
+                let w = 5.0 * text.chars().count() as f64;
+                words.push(PlacedWord {
+                    text: (*text).into(),
+                    origin: [x, 250.0 - 20.0 * i as f64],
+                    across: [w, 0.0],
+                    up: [0.0, 10.0],
+                    confidence: None,
+                    source: "openthai".into(),
+                });
+                x += w + *gap;
+            }
+        }
+        s.apply(id, Edit::AddOcrText { page: 0, words }).unwrap();
+        let saved = s.save_bytes(id).unwrap();
+        let reopened = s.open("searchable.pdf", None, saved, None).unwrap();
+        for doc in [id, reopened] {
+            let d = s.get(doc).unwrap();
+            let mut r = PageRenderer::new(d.bytes.clone(), RenderConfig::default());
+            let text = r.render(RenderRequest { page: 0, kind: RequestKind::Text, scale: 1.0, ..Default::default() }).text.unwrap();
+            let plain = text.plain_text();
+            // Leave out the fixture's own "Page 1" line.
+            assert_eq!(
+                plain.lines().filter(|l| *l != "Page 1").collect::<Vec<_>>(),
+                ["ที่ ศธ. ๐๒๐๖", "ที่ ๕", "ณ ที่", "๑ ๒ ๓", "สวัสดีครับ", "ศธ. 0206", "中文文本"],
+                "{plain:?}"
+            );
+            for phrase in ["ศธ. ๐๒๐๖", "๑ ๒ ๓", "ศธ. 0206", "中文文本"] {
+                assert!(!text.find(phrase).is_empty(), "{phrase} in {plain:?}");
+            }
+        }
+    }
+
     /// The fontless searchable layer retains its original pixels, handles multiple code
     /// fonts and supplementary Unicode, and does not replace existing resource names.
     #[test]
@@ -3321,26 +3393,111 @@ mod tests {
         assert!(errors * 100 <= want.len(), "{errors} word errors in {} words:\n{read}", want.len());
     }
 
+    /// Thai reading writes digits in the script the recogniser read unless a script is asked for:
+    /// Arabic digits in a Thai line stay Arabic, Thai digits stay Thai.
     #[test]
-    fn thai_digits_are_restored_in_thai_context_while_preserving_tech_tokens() {
-        let mut s = Session::new();
-        let bytes = s.create_from_text("t", " ").unwrap();
+    fn thai_reading_keeps_digits_as_read_and_converts_only_on_request() {
+        let read = [
+            vec!["ที่", "ศธ", "0206.4/ว", "17"],
+            vec!["รองรับ", "ISO", "9001", "และ", "UTF-8", "300", "จุด"],
+            vec!["Windows", "10", "v2.1"],
+            vec!["2569"],
+            vec!["วันที่", "๑๗", "ธันวาคม", "๒๕๖๙"],
+        ];
+        let place = |digits: Digits| -> Vec<String> {
+            let mut s = Session::new();
+            let bytes = s.create_from_text("t", " ").unwrap();
+            let id = s.open("t.pdf", None, bytes, None).unwrap();
+            let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, digits, ..Default::default() };
+            let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
+            let shot = steps.next_page().unwrap().unwrap();
+            let lines = read
+                .iter()
+                .map(|line| pdfcraft_ocr::Line {
+                    words: line
+                        .iter()
+                        .enumerate()
+                        .map(|(i, text)| {
+                            let x = 10.0 + 30.0 * i as f32;
+                            pdfcraft_ocr::Word::new(*text, [x, 10.0, x + 20.0, 25.0], "ocrs")
+                        })
+                        .collect(),
+                })
+                .collect();
+            let page = shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }));
+            page.words.into_iter().map(|w| w.text).collect()
+        };
+        let as_read: Vec<String> = read.iter().flatten().map(|t| (*t).to_string()).collect();
+        let is_thai_digit = |c: char| ('\u{0E50}'..='\u{0E59}').contains(&c);
+        assert_eq!(place(Digits::AsRead), as_read, "as_read keeps every word as the recogniser read it");
+        let thai = place(Digits::Thai);
+        assert!(thai.iter().all(|w| !w.chars().any(|c| c.is_ascii_digit())), "thai leaves no Arabic digit: {thai:?}");
+        assert_eq!(thai, as_read.iter().map(|w| Digits::Thai.apply(w)).collect::<Vec<_>>(), "thai changes only the digits");
+        let arabic = place(Digits::Arabic);
+        assert!(arabic.iter().all(|w| !w.chars().any(is_thai_digit)), "arabic leaves no Thai digit: {arabic:?}");
+        assert_eq!(arabic, as_read.iter().map(|w| Digits::Arabic.apply(w)).collect::<Vec<_>>(), "arabic changes only the digits");
+    }
+
+    /// Place one word, `text`, laid exactly over the page's own text, read with `settings`.
+    fn place_word_over_own_text(s: &mut Session, bytes: Arc<Vec<u8>>, settings: OcrSettings, text: &str) -> OcrPage {
         let id = s.open("t.pdf", None, bytes, None).unwrap();
-        let settings = OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() };
         let mut steps = s.ocr_job(id, &[0], settings).unwrap().steps();
         let shot = steps.next_page().unwrap().unwrap();
-        let w = |text: &str, x: f32| pdfcraft_ocr::Word::new(text, [x, 10.0, x + 20.0, 25.0], "ocrs");
-        let lines = vec![
-            pdfcraft_ocr::Line { words: vec![w("ที่", 10.0), w("ศธ", 40.0), w("0206.4/ว", 70.0), w("17", 100.0)] },
-            pdfcraft_ocr::Line {
-                words: vec![w("รองรับ", 10.0), w("ISO", 40.0), w("9001", 70.0), w("และ", 100.0), w("UTF-8", 130.0), w("300", 160.0), w("จุด", 190.0)],
-            },
-            pdfcraft_ocr::Line { words: vec![w("Windows", 10.0), w("10", 40.0), w("v2.1", 70.0)] },
-            pdfcraft_ocr::Line { words: vec![w("2569", 10.0)] },
-        ];
-        let page = shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }));
-        let got: Vec<&str> = page.words.iter().map(|w| w.text.as_str()).collect();
-        assert_eq!(got, vec!["ที่", "ศธ", "๐๒๐๖.๔/ว", "๑๗", "รองรับ", "ISO", "9001", "และ", "UTF-8", "๓๐๐", "จุด", "Windows", "10", "v2.1", "๒๕๖๙"]);
+        assert!(!shot.existing.is_empty(), "the fixture page has text of its own");
+        // With no deskew and no region, processed pixels are the raster's: view space × pixels per point.
+        let k = shot.pixels_per_point;
+        let rect = shot.existing.iter().fold([f32::INFINITY, f32::INFINITY, f32::NEG_INFINITY, f32::NEG_INFINITY], |b, g| {
+            [b[0].min(g[0] * k), b[1].min(g[1] * k), b[2].max(g[2] * k), b[3].max(g[3] * k)]
+        });
+        let lines = vec![pdfcraft_ocr::Line { words: vec![pdfcraft_ocr::Word::new(text, rect, "ocrs").with_confidence(95.0)] }];
+        shot.place(Ok(pdfcraft_ocr::StrategyOutcome { lines, ..Default::default() }))
+    }
+
+    /// A page whose own text is `text`, one word as an earlier recognition writes it: one glyph
+    /// per character, no display font needed.
+    fn page_with_text_layer(s: &mut Session, text: &str) -> Arc<Vec<u8>> {
+        let blank = s.create_blank(612.0, 792.0, 1).unwrap();
+        let id = s.open("t.pdf", None, blank, None).unwrap();
+        let word =
+            PlacedWord { text: text.into(), origin: [72.0, 700.0], across: [120.0, 0.0], up: [0.0, 16.0], confidence: None, source: "ocrs".into() };
+        s.apply(id, Edit::AddOcrText { page: 0, words: vec![word] }).unwrap();
+        s.get(id).unwrap().bytes.clone()
+    }
+
+    fn forced_thai() -> OcrSettings {
+        OcrSettings { language: "th".into(), force_ocr: true, deskew: false, ..Default::default() }
+    }
+
+    /// Forced re-reading of a Thai page whose own text is Latin garbage: the Thai word read over
+    /// the garbage is added, not counted as already on the page.
+    #[test]
+    fn forced_thai_reading_adds_words_over_a_garbage_text_layer() {
+        let mut s = Session::new();
+        let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
+        let page = place_word_over_own_text(&mut s, bytes, forced_thai(), "สวัสดี");
+        assert_eq!((page.words.len(), page.already_on_page), (1, 0), "{page:?}");
+    }
+
+    /// Forced re-reading still leaves out a Thai word that is already on the page in Thai, a
+    /// token mixing Thai with dots and digits included.
+    #[test]
+    fn forced_thai_reading_still_skips_words_already_there_in_thai() {
+        for text in ["สวัสดี", "พ.ศ.2569"] {
+            let mut s = Session::new();
+            let bytes = page_with_text_layer(&mut s, text);
+            let page = place_word_over_own_text(&mut s, bytes, forced_thai(), text);
+            assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{text}: {page:?}");
+        }
+    }
+
+    /// Without forcing, a word over the page's own text counts as already there, garbage or not.
+    #[test]
+    fn unforced_thai_reading_still_skips_words_over_any_text() {
+        let mut s = Session::new();
+        let bytes = s.create_from_text("t", "Xq3Zp#").unwrap();
+        let settings = OcrSettings { language: "th".into(), skip_text_pages: false, deskew: false, ..Default::default() };
+        let page = place_word_over_own_text(&mut s, bytes, settings, "สวัสดี");
+        assert_eq!((page.words.len(), page.already_on_page), (0, 1), "{page:?}");
     }
 
     #[test]
