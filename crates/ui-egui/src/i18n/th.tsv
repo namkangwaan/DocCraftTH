@@ -3808,3 +3808,5 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	Thai font for new text	แบบอักษรไทยสำหรับข้อความใหม่
 	Thai text you add to a page, a form field or a stamp is written into the PDF with this font.	ข้อความภาษาไทยที่คุณเพิ่มลงในหน้า ช่องฟอร์ม หรือตราประทับ จะถูกเขียนลงใน PDF ด้วยแบบอักษรนี้
 	The Thai font can't be used.	ไม่สามารถใช้แบบอักษรไทยนี้ได้
+	The new field uses Helvetica, not {family}: that font can't be embedded in a form.	ช่องใหม่ใช้ Helvetica แทน {family}: ฝังแบบอักษรนั้นในแบบฟอร์มไม่ได้
+	The new field uses Helvetica, not {family}: this form is signed, and adding a font would change what was signed.	ช่องใหม่ใช้ Helvetica แทน {family}: แบบฟอร์มนี้มีลายเซ็นแล้ว การเพิ่มแบบอักษรจะเปลี่ยนสิ่งที่ลงนามไว้

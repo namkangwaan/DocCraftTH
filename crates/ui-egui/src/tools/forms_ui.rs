@@ -28,6 +28,7 @@ use crate::canvas::{DocView, PageGeometry, PageSession, PageXform};
 mod calendar;
 mod choice_list;
 pub(crate) mod editor;
+mod field_lines;
 
 use calendar::calendar;
 use choice_list::choice_list;
@@ -790,13 +791,14 @@ pub fn field_text_size(painter: &egui::Painter, f: &FormField, w: &FormWidget, t
         if f.is_comb() {
             return pdfcraft_engine::field_comb_auto_text_size(height);
         }
-        let font = |size: f64| egui::FontId::proportional(size as f32);
         let line_width = |size: f64| {
             bounded_line_width(size, |at| painter.layout_no_wrap(text.to_string(), egui::FontId::proportional(at), Color32::BLACK).size().x)
         };
         // Wrapped as the editor and the page preview wrap it.
         let wrap = width.max(1.0) as f32;
-        let wrapped_height = |size: f64| f64::from(painter.layout(text.to_string(), font(size), Color32::BLACK, wrap).size().y);
+        let wrapped_height = |size: f64| {
+            f64::from(painter.layout_job(field_lines::field_text_job(painter.ctx(), w, true, text.to_string(), size as f32, wrap)).size().y)
+        };
         pdfcraft_engine::field_auto_text_size_by(width, height, f.has(field_flags::MULTILINE), line_width, wrapped_height)
     });
     size as f32
@@ -850,7 +852,7 @@ fn paint_unbaked_widget(
                 // Multiline fields wrap at the box, as their page appearance does.
                 // At the width the size was fitted to: the box less 3 pt each side, scaled.
                 let wrap = if f.has(field_flags::MULTILINE) { (b.width() - 6.0 * zoom).max(1.0) } else { f32::INFINITY };
-                let galley = p.layout(display_text, egui::FontId::proportional(font_size), Color32::BLACK, wrap);
+                let galley = p.layout_job(field_lines::field_text_job(p.ctx(), w, f.has(field_flags::MULTILINE), display_text, font_size, wrap));
                 frame.paint_galley(&p, align.anchor_size(pos, galley.size()).min, galley, Color32::BLACK);
             }
         }

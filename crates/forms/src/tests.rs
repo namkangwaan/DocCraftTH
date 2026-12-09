@@ -8892,3 +8892,6 @@ fn a_transparent_borderless_multiline_field_pastes_onto_another_page_as_it_was()
     assert_ne!(sa, ca);
     assert_eq!(doc.get(sa), doc.get(ca), "the source's appearance, not a redrawn one");
 }
+
+#[path = "appearance_leading_tests.rs"]
+mod appearance_leading_tests;

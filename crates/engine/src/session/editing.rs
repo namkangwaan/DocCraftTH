@@ -167,6 +167,7 @@ impl Session {
         let highlight = self.field_highlight;
         let xfa_time_scale = self.xfa_time_scale.unwrap_or(1);
         let xfa_answers = self.xfa_answers.take().unwrap_or_default();
+        let thai_font = self.thai_font.clone();
         let doc = self.doc_mut(id)?;
         // A script of an XFA click run on a worker ran away: the form's scripts go off, whether
         // or not the click was kept.
@@ -192,6 +193,7 @@ impl Session {
         cx.pages = doc.info.pages.len();
         cx.highlight = highlight;
         cx.today = today;
+        cx.thai_font = thai_font;
         let reason = doc.read_only_reason.clone().unwrap_or_default();
         let signed = doc.is_signed();
         let editor = doc.editor.as_mut().ok_or(EditError::ReadOnly(reason))?;
@@ -399,6 +401,7 @@ impl Session {
         if cx.redaction_identification != pdfcraft_redact::Identification::default() {
             notices.push(EditNotice::RedactionIdentification(cx.redaction_identification));
         }
+        notices.extend(cx.field_font_notice.clone());
         let previous = std::mem::replace(&mut editor.cos, next);
         let keys = keys_after(&edit).unwrap_or_else(|| editor.keys.clone());
         let previous_keys = std::mem::replace(&mut editor.keys, keys);

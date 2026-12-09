@@ -104,6 +104,10 @@ pub enum EditNotice {
     /// said the file conforms to PDF/A or PDF/UA: each claim was written back in a packet of its
     /// own, or lost (see [`RedactionIdentification`](crate::RedactionIdentification)).
     RedactionIdentification(pdfcraft_redact::Identification),
+    /// A new field was left in Helvetica although `family` is the Thai font chosen for new text:
+    /// no bundled face of that family can be embedded, or (`signed`) the form is signed and its
+    /// fonts must stay as signed.
+    ThaiFontNotUsed { family: String, signed: bool },
 }
 
 /// The standards whose identification `id` has as `claim`: "PDF/A", "PDF/UA" or both, joined.
@@ -125,6 +129,15 @@ impl std::fmt::Display for EditNotice {
                 )
             }
             EditNotice::RedactionElsewhere(e) => elsewhere_text(e, f),
+            EditNotice::ThaiFontNotUsed { family, signed: true } => {
+                write!(
+                    f,
+                    "the new field uses Helvetica, not the Thai font {family}: this form is signed, and adding a font would change what was signed"
+                )
+            }
+            EditNotice::ThaiFontNotUsed { family, signed: false } => {
+                write!(f, "the new field uses Helvetica, not the Thai font {family}: that font can't be embedded in a form")
+            }
             EditNotice::RedactionIdentification(id) => {
                 use pdfcraft_redact::Claim;
                 write!(f, "the document's XMP metadata held the redacted text and was removed")?;
