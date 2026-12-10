@@ -18,15 +18,15 @@ PDF ภาษาไทยที่ได้จากการสแกนค้�
 
 ### 1.1 งานที่ทำอยู่
 
-| ขั้น | สถานะ (17 ต.ค. 2569) | หลักฐาน |
+| ขั้น | สถานะ (อัปเดต 10 ธ.ค. 2569 ตาม `main` 0.23.6+dth.1) | หลักฐาน |
 |---|---|---|
 | **Recognize text ภาษาละติน** | มีแล้วใน upstream: คำสั่ง `ocr.recognize`, เครื่องมือ `ocr_recognize` / `ocr_recognize_files` / `ocr_status`, dialog `crates/ui-egui/src/ocr_ui.rs` | parity `ocr.recognize-text` = shipped |
 | **Task 9 ชุดวัด CER** | เสร็จ `f383f964` | `crates/engine/tests/thai_ocr.rs` |
 | **Task 10 โมเดลไทย (path B)** | เสร็จ CER เฉลี่ย **0.0136** จาก 5 ประโยคสังเคราะห์ที่ 300 dpi | `docs/thai-ocr-model.md` |
-| **Task 11 recognizer แยกภาษา** | เสร็จ `001f8756` · `pdfcraft-ocr` 15/15 · `thai_ocr` 1/1 · engine ocr 4/4 · automation ocr 5/5 | board §3 |
-| **Task 12 text layer แบบ Unicode** | เสร็จ `f60f38c8` · Type 3 ที่ไม่วาดอะไร + ToUnicode CMap | board §3 |
-| **Task 13 dialog · batch · เอกสาร** | ยังไม่เริ่ม | board §3 "Remaining" |
-| **รวมเข้า branch หลักของ fork** | ยังไม่รวม: `feat/thai-ocr` แยกจาก `feat/thai-language` | board "Branches" |
+| **Task 11 recognizer แยกภาษา** | เสร็จ `001f8756` (อยู่ใน `main` แล้ว) · `pdfcraft-ocr` 15/15 · `thai_ocr` 1/1 · engine ocr 4/4 · automation ocr 5/5 (ตัวเลข ณ 17 ต.ค. ไม่ได้รันซ้ำ) | board §3 · `git merge-base --is-ancestor 001f8756 origin/main` |
+| **Task 12 text layer แบบ Unicode** | เสร็จ `f60f38c8` (อยู่ใน `main` แล้ว) · Type 3 ที่ไม่วาดอะไร + ToUnicode CMap | board §3 · `git merge-base --is-ancestor f60f38c8 origin/main` |
+| **Task 13 dialog · batch · เอกสาร** | อยู่ใน `main` แล้ว: batch ที่อ่านหน้าซึ่งข้อความใช้ไม่ได้ (FR-17, PR #23) · dialog `crates/ui-egui/src/workflows/ocr_ui.rs` · ข้อความ `NoLanguageModel` เป็นไทย (`crates/ui-egui/src/i18n/th_tests.rs`, FR-05) · เครื่องมือ `ocr_recognize_files` · ต่อยอด: deskew PR #40, OCR ไทยบนเว็บ PR #42, ข้อความแก้ไขได้ PR #78 และ #85, ชุดแก้ Phase 1 PR #89 (ยังไม่ได้ตรวจรายข้อ FR ว่าครบทุกข้อ) | `git log origin/main --grep` |
+| **รวมเข้า branch หลักของ fork** | รวมแล้ว: `feat/thai-language` เข้า `main` ด้วย PR #1 และ `001f8756`/`f60f38c8` เป็นบรรพบุรุษของ `main` | `git log origin/main --merges` |
 
 ### 1.2 Pain point ของวิธีปัจจุบัน
 
@@ -38,10 +38,10 @@ PDF ภาษาไทยที่ได้จากการสแกนค้�
 | P4 | **dialog ไม่ตั้งภาษาไทยให้เอง** เมื่อหน้าจอเป็นภาษาไทย และข้อความ `NoLanguageModel` ยังไม่ได้แปล | board §3 Task 13 |
 | P5 | **รู้คุณภาพจากหน้าสังเคราะห์เท่านั้น:** 5 ประโยคที่โปรแกรม render เอง ยังไม่รู้ผลกับสแกนจริงที่เอียง มีจุดรบกวน หรือ dpi ต่ำ | ตาราง CER ใน `docs/thai-ocr-model.md` |
 | P6 | **เอกสารและ comment ล้าสมัย:** parity ยังเขียนว่าอ่านได้แค่ละติน · comment ของ `OcrSettings.language` เขียนว่า "the models read the Latin alphabet, whatever this says" | `parity/acrobat-features.toml` `ocr.ocr-languages` · `crates/engine/src/ocr.rs:21` |
-| P7 | **build ภาษาไทยยังไม่มี OCR ไทย:** งาน OCR อยู่บน branch แยก | board "Branches": `feat/thai-ocr` `001f8756` ไม่อยู่ใน `feat/thai-language` |
+| P7 | **(แก้แล้ว) build ภาษาไทยยังไม่มี OCR ไทย:** งาน OCR อยู่บน branch แยก ณ 17 ต.ค. ปัจจุบันรวมใน `main` แล้ว (PR #1) | board "Branches": `feat/thai-ocr` `001f8756` ไม่อยู่ใน `feat/thai-language` |
 | P8 | **การค้นหาไม่ normalise Unicode:** `fold_case` แปลงแค่ตัวพิมพ์ ดังนั้น `ำ` (U+0E33) กับ `ํ`+`า` (U+0E4D U+0E32) ถือเป็นคนละข้อความ | `crates/render/src/text.rs:64` · `text_find` บอกว่าเป็น "case-insensitive, whitespace-normalised" เท่านั้น |
 | P9 | **OCR ข้ามหน้าที่มีข้อความอยู่แล้ว** แม้ข้อความนั้นจะดึงออกมาใช้ไม่ได้ จึงซ่อม PDF ไทยที่ text layer เสียด้วย OCR ไม่ได้ ถ้าไม่ปิดตัวเลือกเอง | `crates/engine/src/ocr.rs:140` (`skip_text_pages` ค่าเริ่มต้น `true`) |
-| P10 | **ไม่มีการจัดการรหัส PUA ของฟอนต์ไทย** ตอนดึงข้อความ ฟอนต์ไทยรุ่นเก่าวางวรรณยุกต์ที่เลื่อนตำแหน่งไว้ในช่วง Private Use Area ถ้าไฟล์ map ไปที่ PUA การค้นหาและคัดลอกจะได้อักขระที่ใช้ไม่ได้ | grep `PUA`/`F70x` ใน `crates/render/src` ไม่พบ · **ยังไม่ได้ยืนยันว่าเกิดกับไฟล์จริง** (รอ PR-7) |
+| P10 | **(แก้แล้วในโค้ด) ไม่มีการจัดการรหัส PUA ของฟอนต์ไทย** ตอนดึงข้อความ ฟอนต์ไทยรุ่นเก่าวางวรรณยุกต์ที่เลื่อนตำแหน่งไว้ในช่วง Private Use Area ถ้าไฟล์ map ไปที่ PUA การค้นหาและคัดลอกจะได้อักขระที่ใช้ไม่ได้ | ณ 17 ต.ค. grep `PUA`/`F70x` ใน `crates/render/src` ไม่พบ · ปัจจุบันมี `map_thai_pua` (`crates/render/src/text.rs`) และ test `thai_pua_forms_map_to_the_characters_they_stand_for` / `thai_pua_marks_map_for_search_and_copy` (PR #25, #86) · **ยังไม่ได้ยืนยันกับไฟล์จริง** |
 
 ### 1.3 ความเสี่ยงใหม่ที่ระบบนำเข้ามา
 

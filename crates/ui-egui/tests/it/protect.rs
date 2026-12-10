@@ -180,3 +180,19 @@ fn effective_empty_password_is_rejected_for_both_viewing_and_editing() {
     h.run_steps(2);
     assert!(h.query_by(|n| n.label().as_deref() == Some("Apply") && n.is_disabled()).is_some(), "Apply is disabled for Editing role");
 }
+
+/// The Compatibility list offers AES and 128-bit RC4, but not the trivially breakable 40-bit RC4.
+#[test]
+fn compatibility_list_does_not_offer_40_bit_rc4() {
+    let mut h = harness();
+    assert!(h.execute("protect.password"));
+    h.run_steps(2);
+    h.get_by_role_and_label(egui::accesskit::Role::Button, "Advanced Options").click();
+    h.run_steps(2);
+    h.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Compatibility").click();
+    h.run_steps(2);
+    h.get_by_label("Acrobat X and later (256-bit AES)");
+    h.get_by_label("Acrobat 7.0 and later (128-bit AES)");
+    h.get_by_label("Acrobat 5.0 and later (128-bit RC4)");
+    assert!(h.query_by(|n| n.label().is_some_and(|l| l.contains("40-bit"))).is_none(), "40-bit RC4 is not offered");
+}

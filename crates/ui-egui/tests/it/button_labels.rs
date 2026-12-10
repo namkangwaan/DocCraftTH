@@ -1,4 +1,4 @@
-//! Buttons with room to spare show their whole label ("Discord", not "Disco…"). The framework elides by drawing a
+//! Buttons with room to spare show their whole label ("Open…", not "Op…"). The framework elides by drawing a
 //! shortened string, so this reads the text actually painted.
 
 use egui_kittest::Harness;
@@ -21,25 +21,29 @@ fn home_screen_buttons_are_not_cut_in_a_wide_window() {
                 crate::support::install_runtime(&cc.egui_ctx);
                 let mut app = crate::control::new_app();
                 app.set_option(&cc.egui_ctx, "language", "en").unwrap();
-                // The community card is hidden by default in this fork; shown here, its long buttons are checked too.
+                // oPDF fork: even with the community card's flag open, Home shows no community card.
                 app.community_card_closed = false;
                 app
             });
         h.run_steps(6);
         let mut painted = Vec::new();
         h.output().shapes.iter().for_each(|clipped| texts(&clipped.shape, &mut painted));
-        for want in ["Discord", "Open…", "Join our Discord", "Find tools and commands"] {
+        for want in ["Open…", "Find tools and commands"] {
             if !painted.iter().any(|t| t == want) {
                 let near: Vec<&String> = painted.iter().filter(|t| t.ends_with('…') || t.ends_with("...")).collect();
                 cut.push(format!("@{scale}: {want:?} not painted whole; shortened texts: {near:?}"));
             }
+        }
+        // oPDF fork: no Discord button in the title bar and no Discord button on Home.
+        for gone in ["Discord", "Join our Discord"] {
+            assert!(!painted.iter().any(|t| t.contains(gone)), "@{scale}: {gone:?} is painted");
         }
     }
     let mut h: Harness<'_, PdfCraftApp> = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).build_eframe(move |cc| {
         crate::support::install_runtime(&cc.egui_ctx);
         let mut app = crate::control::new_app();
         app.set_option(&cc.egui_ctx, "language", "th").unwrap();
-        // The community card is hidden by default in this fork; shown here, its long buttons are checked too.
+        // oPDF fork: even with the community card's flag open, Home shows no community card.
         app.community_card_closed = false;
         app
     });
@@ -51,6 +55,7 @@ fn home_screen_buttons_are_not_cut_in_a_wide_window() {
         painted.iter().filter(|t| t.ends_with('…') && (t.contains("Disco") || t.contains("DTH") || t.contains("Git"))).map(|t| format!("th: {t:?}")),
     );
     eprintln!("th shortened or ellipsis texts: {:?}", painted.iter().filter(|t| t.ends_with('…')).collect::<Vec<_>>());
+    assert!(!painted.iter().any(|t| t.contains("Discord")), "th: a Discord label is painted");
     assert!(cut.is_empty(), "cut labels: {cut:#?}");
 }
 

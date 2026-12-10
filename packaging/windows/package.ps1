@@ -26,6 +26,8 @@ param(
   # craft-fonts faces. Without CRAFT_FONTS_DIR this assertion is required: package.ps1 cannot
   # otherwise know whether the binaries need the fonts' OFL notices.
   [switch] $BuiltWithoutCraftFonts,
+  # Build even when the craft-fonts folder lacks the Thai faces a release must embed (Sarabun, THSarabun).
+  [switch] $AllowMissingThaiFonts,
   [switch] $Nightly,
   [switch] $BuildOnly
 )
@@ -45,6 +47,13 @@ if (-not $env:CRAFT_FONTS_DIR) {
 }
 if ($env:CRAFT_FONTS_DIR) {
   Write-Output "Craft fonts: $env:CRAFT_FONTS_DIR"
+}
+
+# A release must carry the Thai fonts; a build without them still runs, so check before spending an hour compiling.
+if (-not $Nightly -and -not $BuiltWithoutCraftFonts -and -not $AllowMissingThaiFonts) {
+  . (Join-Path $PSScriptRoot 'require-thai-fonts.ps1')
+  if (-not $env:CRAFT_FONTS_DIR) { throw 'Thai font check: CRAFT_FONTS_DIR is not set and no craft-fonts folder was found next to the repository. Pass -AllowMissingThaiFonts to build without the Thai fonts.' }
+  Assert-RequiredThaiFonts $env:CRAFT_FONTS_DIR
 }
 
 if ($BuiltWithoutCraftFonts -and -not $SkipBuild) {

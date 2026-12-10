@@ -2,8 +2,7 @@
 
 <p align="center">
   <b>การทดลองและวิจัยเชิงวิศวกรรมสำหรับงานเอกสารภาษาไทย (Thai Document Workbench Research)</b><br>
-  พัฒนาต่อยอดแบบอิสระจากโครงการต้นฉบับโอเพนซอร์ส <a href="https://github.com/storytold/pdfcraft">PdfCraft by Storytold / ArtCraft</a><br>
-  💬 <a href="https://discord.gg/JsTyFGvNK">เข้าร่วมชุมชน Discord ของ oPDF</a>
+  พัฒนาต่อยอดแบบอิสระจากโครงการต้นฉบับโอเพนซอร์ส <a href="https://github.com/storytold/pdfcraft">PdfCraft by Storytold / ArtCraft</a>
 </p>
 
 ---
@@ -14,7 +13,7 @@
 > **1. การชี้แจงความเป็นอิสระและไม่มีส่วนเกี่ยวข้องกับโครงการต้นฉบับ (Independent Fork & Non-Affiliation):**
 > - โครงการ **oPDF** (**TH Document Craft**, ชื่อเดิม DTHFrame จนถึงรุ่น 0.23.2) เป็นโปรเจกต์อิสระที่แยกสาขาออกมาพัฒนาต่อยอด (Independent Downstream Fork) เพื่อศึกษาวิจัยและพัฒนาเชิงวิศวกรรมสำหรับภาษาไทย
 > - **เราไม่ได้มีเจตนาแอบอ้าง หรือเป็นส่วนหนึ่ง หรือได้รับการรับรอง สนับสนุน หรือมีส่วนเกี่ยวข้องใด ๆ กับโครงการต้นฉบับ `PdfCraft`, บริษัท Storytold หรือทีมพัฒนา `ArtCraft` แต่อย่างใดทั้งสิ้น**
-> - เพื่อปฏิบัติตามข้อกำหนดสิทธิ์การใช้งานเครื่องหมายการค้า ([LICENSE-brand.txt](docs/brand/LICENSE-brand.txt)) ทางโครงการได้เปลี่ยนชื่อระบบและถอดเครื่องหมายการค้า/โลโก้ของ ArtCraft ทั้งหมดออกจากโปรแกรมแล้ว
+> - เพื่อปฏิบัติตามข้อกำหนดสิทธิ์การใช้งานเครื่องหมายการค้า ([LICENSE-brand.txt](docs/brand/LICENSE-brand.txt)) ทางโครงการได้เปลี่ยนชื่อระบบและถอดเครื่องหมายการค้า/โลโก้ของ ArtCraft ออกจากหน้าจอโปรแกรมแล้ว หน้า About แสดงเพียงข้อความ "Based on PdfCraft by the ArtCraft team" (ไฟล์เครื่องหมายใน `docs/brand/` ยังอยู่ในคลังโค้ดตามต้นฉบับ แต่โปรแกรมไม่ได้นำมาแสดง)
 > - โค้ดต้นฉบับดั้งเดิมยังคงเป็นลิขสิทธิ์ของ: Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors (เว็บไซต์ต้นฉบับ: [getartcraft.com](https://getartcraft.com/) | คลังต้นฉบับ: [`storytold/pdfcraft`](https://github.com/storytold/pdfcraft)) ภายใต้สัญญาอนุญาตแบบ Dual License ([MIT](https://opensource.org/licenses/MIT) / [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0))
 >
 > **2. ประกาศสถานะและข้อจำกัดของฟีเจอร์ภาษาไทยตามความเป็นจริง (Current Status & Experimental Limitations):**
@@ -43,9 +42,9 @@
 
 - **Embedded Fonts Auto-Detection**: ระบบคอมไพล์ตรวจจับและฝังแบบอักษรจากคลัง `craft-fonts` เข้าสู่ไบนารีโดยตรง:
   - **Noto Sans Thai**: สำหรับข้อความบนหน้าจอ (UI Face) รองรับสระและวรรณยุกต์ครบถ้วน
-  - **Sarabun**: แบบอักษรสารบรรณ (OFL-1.1) สำหรับเนื้อหาเอกสารและตัวอย่างข้อความ
+  - **Sarabun** (`Regular`, `Medium`, `SemiBold`): แบบอักษรสารบรรณ (OFL-1.1) สำหรับเนื้อหาเอกสารและตัวอย่างข้อความ · ฟอนต์ชุดนี้ไม่อยู่ใน repo นี้และไม่อยู่ใน `craft-fonts` ของต้นทางที่ `release.yml`/`nightly.yml` ปักไว้ (`b076417`) แต่อยู่ใน `craft-fonts` ของ fork (branch `dth/sarabun-weights`) ที่ `.cargo/config.toml` ชี้ไป (`../craft-fonts`) ตัวที่สร้างจากเครื่องที่ไม่มี checkout นี้จึงไม่มี Sarabun
   - **THSarabun (4 สไตล์) & FontsGOV (13 ตระกูลฟอนต์ราชการ SIPA/NECTEC)**: ฝัง `THSarabun` (`Regular`, `Bold`, `Italic`, `BoldItalic`) ทั้งบน WinApp และ WebApp พร้อมรองรับใบอนุญาต SIPA/NECTEC และการสร้างข้อความ/แบบฟอร์ม (`PDF-Edit` แบบ `Type0 TrueType` และ `PDF Form` Appearance รวมถึงฟอนต์ `GPOS=False`)
-- **Style Fallback Robustness**: เพิ่มความยืดหยุ่นในการจับคู่ฟอนต์สไตล์ `Regular` เข้ากับอินเทอร์เฟซ `Medium` และรองรับการเลือกสไตล์ `Bold`/`Italic`/`BoldItalic` ใน `thai_faces` ทำให้ระบบสามารถแสดงผลภาษาไทยได้ทันทีโดยไม่ต้องพึ่งพาฟอนต์ที่ติดตั้งในระบบปฏิบัติการ
+- **Style Fallback Robustness**: เพิ่มความยืดหยุ่นในการจับคู่ฟอนต์สไตล์ `Regular` เข้ากับอินเทอร์เฟซ `Medium` และรองรับการเลือกสไตล์ `Bold`/`Italic`/`BoldItalic` ใน `thai_faces` ทำให้ระบบสามารถแสดงผลภาษาไทยได้ทันทีโดยไม่ต้องพึ่งพาฟอนต์ที่ติดตั้งในระบบปฏิบัติการ (เมื่อ build ไม่มี Sarabun `Medium`/`SemiBold` โค้ดใช้ `Regular` แทน: `lead_faces` ใน `crates/ui-egui/src/fonts.rs`; ส่วน `FontsGOV`/`THSarabun` ใน checkout นั้นยังเป็นไฟล์ที่ไม่ได้ commit)
 
 ---
 
@@ -127,6 +126,8 @@
 - **Windows Installer (`0.22.0`):** ปรับ `packaging/windows/font-notices.ps1` ให้รองรับแถว `SIPA-NECTEC` ใน `manifest.txt` และแพ็ก `dthframe-0.22.0-windows-x64.msi` / `portable.zip` พร้อม `THSarabun` ครบ 4 สไตล์
 
 ---
+
+📘 **คู่มือผู้ใช้ภาษาไทย (สำหรับผู้ใช้ทั่วไป):** [docs/user-guide-th.md](docs/user-guide-th.md)
 
 ## ⚡ คำสั่งใช้งานเบื้องต้น (Quick Start)
 

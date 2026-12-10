@@ -1115,9 +1115,11 @@ mod cursor_tests {
 
         let expected = Some(craft::behavior::Cursor::System(craft::behavior::CursorIcon::PointingHand));
 
-        h.get_by_label("Discord").hover();
+        // oPDF fork: the title bar has no Discord button; Open… is its text button.
+        assert!(h.query_by_label("Discord").is_none(), "the title bar has no Discord button");
+        h.get_by_label("Open…").hover();
         h.run_steps(2);
-        assert_eq!(craft::ui::runtime::cursor::current(&h.ctx), expected, "Discord button should show PointingHand cursor");
+        assert_eq!(craft::ui::runtime::cursor::current(&h.ctx), expected, "Open… button should show PointingHand cursor");
 
         h.get_by_label("Close All tools").hover();
         h.run_steps(2);
