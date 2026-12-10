@@ -181,6 +181,9 @@ neither the MSI nor the portable zip needs the Visual C++ redistributable.
   (required when `CRAFT_FONTS_REQUIRED` is set). Missing or empty family notices fail packaging;
   one family's notice cannot cover another. The check conservatively includes declared faces
   omitted by build-time size caps. `test-font-notices.ps1` exercises these failures in CI.
+  `package.ps1` also refuses to build when the craft-fonts folder lacks Sarabun (Regular, Medium, SemiBold)
+  or THSarabun (four styles), so a release cannot silently lose the Thai fonts; `-AllowMissingThaiFonts`
+  overrides it and `test-require-thai-fonts.ps1` covers the check.
   The supplied checkout must match the existing binaries when using `-SkipBuild`.
   That presence check does not establish byte-for-byte payload or installation coverage;
   final package qualification still checks all notices against the staged files.
