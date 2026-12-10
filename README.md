@@ -116,18 +116,24 @@
 
 ---
 
-## 📝 บันทึกการอัปเดตล่าสุด (Recent Updates — 2026-11-27 / v0.22.0)
+## 📝 บันทึกการอัปเดตล่าสุด (Recent Updates — 2026-12-10 / v0.23.8+dth.1)
 
-- **PR #55 (`5a9794f80`) — Thai Form Appearance:** รองรับฟอนต์ไทย (`Sarabun` และฟอนต์ไทยบนระบบ) ในการสร้าง Appearance ของ PDF Form และปรับปรุงชุดข้อความภาษาไทยใน `th.tsv`
-- **PR #56 (`cd1aa3eb1`) — FontsGOV Support for PDF-Edit & PDF Form:**
-  - ฝัง **THSarabun** 4 สไตล์ (`Regular`, `Bold`, `Italic`, `BoldItalic`) จากคลัง `FontsGOV` และรองรับใบอนุญาต SIPA/NECTEC (`validate_document_input`)
-  - รองรับการเลือกสไตล์ `Bold`/`Italic`/`BoldItalic` (`resolve_style`) และ shaping ฟอนต์ `FontsGOV` ที่ไม่มีตาราง `GPOS` (`shape_validated_thai`)
-  - เพิ่ม `Family::Thai(FaceId)` ใน **PDF-Edit** (`crates/edit/src/added/`) เพื่อฝังฟอนต์แบบ `Type0 TrueType` สำหรับทั้งภาษาไทยและละติน/ตัวเลข พร้อมเชื่อมเข้าหน้าจอ Edit Text และ `crates/automation`
-- **Windows Installer (`0.22.0`):** ปรับ `packaging/windows/font-notices.ps1` ให้รองรับแถว `SIPA-NECTEC` ใน `manifest.txt` และแพ็ก `dthframe-0.22.0-windows-x64.msi` / `portable.zip` พร้อม `THSarabun` ครบ 4 สไตล์
+- **รุ่น `0.23.8+dth.1` (Phase 3 — ส่งใช้งานระดับแผนก, PR #100):**
+  - เพิ่มสวิตช์ปิดการตรวจรุ่นใหม่อัตโนมัติระดับเครื่องสำหรับฝ่าย IT (`OPDF_UPDATE_CHECK=off`, Registry `HKLM\Software\DTHFrame\UpdateCheck`, หรือพารามิเตอร์ MSI `UPDATECHECK=0`)
+  - เพิ่มนโยบายรับแจ้งปัญหา/ความปลอดภัย [SECURITY.md](SECURITY.md) (ช่องทางภายในหน่วยงานก่อนเปิด issue สาธารณะ) และแนวทางปฏิบัติระดับแผนก [docs/department-rollout.md](docs/department-rollout.md) (รอบออกรุ่นปกติรายไตรมาส + แพตช์ความปลอดภัยเร่งด่วน, ใช้ MSI แบบไม่มีลายเซ็นพร้อม `SHA256SUMS.txt`)
+  - แนวทางต่อยอดถัดไป (เช่น RAG / เชื่อมโยงเอกสารข้ามไฟล์) ให้แยกเป็น crate หรือเครื่องมือย่อยที่เรียกใช้ `opdf-cli` / `opdf-cli mcp` เพื่อลดขนาด build และรอบ CI
+- **รุ่น `0.23.7+dth.1` (Phase 2 — พร้อมส่งให้กลุ่ม, PR #93–#99):**
+  - ถอดปุ่ม Discord และลิงก์ชุมชน ArtCraft ออกจากหน้าจอ คงเฉพาะเครดิตข้อความต้นทางและชี้ "oPDF on GitHub" มายัง `namkangwaan/DocCraftTH`
+  - เพิ่มการป้องกันไฟล์ PDF จากภายนอก (ถามยืนยันก่อนเปิดลิงก์ไฟล์ในเครื่อง, ไม่ซ่อนเมนู/แถบเครื่องมืออัตโนมัติโดยแจ้งให้กด `F8`, และไม่เปิดไฟล์ฝังใน PDF Portfolio เอง)
+  - ตัดตัวเลือก `40-bit RC4` ออกจากหน้าสร้างรหัสผ่านใหม่, เพิ่มด่านตรวจฟอนต์ไทยใน `package.ps1`, ปรับปรุงเอกสารที่ล้าสมัย, และเพิ่มคู่มือผู้ใช้ภาษาไทย [docs/user-guide-th.md](docs/user-guide-th.md)
+- **รุ่น `0.23.6+dth.1` (Phase 1 — แก้ไขงานภาษาไทย, PR #86–#92):**
+  - แก้การแปลงรหัส PUA ไทย, เลขหน้าเลขไทย/อักษรไทย, ระยะบรรทัดและฟอนต์ไทยในช่องแบบฟอร์ม, ช่องว่างคำในชั้นข้อความ OCR, และการแปลหน้าจอภาษาไทย
 
 ---
 
 📘 **คู่มือผู้ใช้ภาษาไทย (สำหรับผู้ใช้ทั่วไป):** [docs/user-guide-th.md](docs/user-guide-th.md)
+🛡️ **นโยบายความปลอดภัยและการแจ้งปัญหา:** [SECURITY.md](SECURITY.md)
+🏢 **นโยบายการส่งใช้งานระดับแผนก (Phase 3):** [docs/department-rollout.md](docs/department-rollout.md)
 
 ## ⚡ คำสั่งใช้งานเบื้องต้น (Quick Start)
 
