@@ -4,12 +4,12 @@
 use icu_properties::props::Script;
 use std::path::{Path, PathBuf};
 
-/// The app's name in ArtCraft URLs (`getartcraft.com/apps/{APP}`, `github.com/storytold/{APP}`).
+/// The app's name in upstream ArtCraft URLs (`getartcraft.com/apps/{APP}`).
 pub const APP: &str = "pdfcraft";
 
 /// The upstream app page, reported only as the MCP server's `websiteUrl`; oPDF shows no link to it.
 pub const APP_PAGE: &str = "https://getartcraft.com/apps/pdfcraft";
-pub const GITHUB: &str = "https://github.com/storytold/pdfcraft";
+pub const GITHUB: &str = "https://github.com/namkangwaan/DocCraftTH";
 
 /// A link and the registry command that opens it.
 #[derive(Clone, Copy, Debug)]

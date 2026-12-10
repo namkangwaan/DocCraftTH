@@ -96,7 +96,7 @@ opdf-cli run    --script steps.json [--root DIR] [--report]
     "\
 opdf-cli ui     --control PORT (--control-token-file FILE | --control-token TOKEN) <method> [key=value …] [--out shot.png]
                                                            drive a running app started with --control PORT
-Source: https://github.com/storytold/pdfcraft"
+Source: https://github.com/namkangwaan/DocCraftTH"
 );
 
 fn main() -> ExitCode {

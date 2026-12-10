@@ -59,13 +59,16 @@ fn help_menu_has_no_community_links() {
 }
 
 #[test]
-fn about_shows_no_community_links_but_keeps_the_artcraft_credit() {
+fn about_shows_no_community_links_or_artcraft_marks_but_keeps_the_credit() {
     let mut h = harness(|app| app.set_option(&egui::Context::default(), "dialog", "about").unwrap());
     settled(&mut h, "Contributors");
     shows_no_community_links(&h, "About");
-    // The ArtCraft mark and the "Part of" ArtCraft logo stay (upstream credit).
-    assert!(h.query_all_by_label("ArtCraft").count() >= 1, "About keeps the ArtCraft mark");
+    // oPDF fork (docs/brand/LICENSE-brand.txt): no ArtCraft mark or wordmark picture, a plain-text credit instead.
+    assert!(h.query_all_by_label("ArtCraft").next().is_none(), "About draws an ArtCraft mark or wordmark");
+    assert!(h.query_all_by_label_contains("Based on PdfCraft by the ArtCraft team").next().is_some(), "About credits PdfCraft in text");
     assert!(h.query_all_by_label_contains("Rendering: hayro").next().is_some(), "About keeps the built-with credit");
+    assert!(h.query_all_by_label_contains("MIT OR Apache-2.0").next().is_some(), "About keeps the licence");
+    assert!(h.query_all_by_label("oPDF on GitHub").next().is_some(), "About keeps the source link");
 }
 
 /// Runs frames until the node labelled `label` exists and has stopped moving, then returns it. A table row is named by
