@@ -26,7 +26,13 @@ impl PdfCraftApp {
     /// updater's status is not idle ([`Self::update_logic`]).
     pub fn check_for_updates(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
-        self.updater.check_now();
+        {
+            if super::fork_update::update_check_disabled_by_policy() {
+                self.notify_tr("Updates are managed by your administrator.");
+                return;
+            }
+            self.updater.check_now();
+        }
         #[cfg(target_arch = "wasm32")]
         self.open_url(RELEASES_PAGE);
     }
@@ -37,7 +43,7 @@ impl PdfCraftApp {
     pub(crate) fn update_logic(&mut self, ctx: &egui::Context) {
         self.updater.tick(ctx);
         // Settled on the first frame: a preference turned on later waits for the next start.
-        if std::mem::take(&mut self.startup_check) && self.update_check_at_start {
+        if std::mem::take(&mut self.startup_check) && self.update_check_at_start && !super::fork_update::update_check_disabled_by_policy() {
             self.updater.check_at_start();
         }
         // Answer any closed check-result dialog before `show_update_check`, so dismissing or
