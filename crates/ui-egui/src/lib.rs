@@ -93,7 +93,6 @@ pub use workflows::js_dialogs::JsDialog;
 pub use workflows::ocr_verify::{OcrVerify, Phase};
 
 mod app;
-pub(crate) mod brand;
 pub(crate) mod colour_picker;
 pub(crate) mod credits_data;
 pub mod fonts;
@@ -805,7 +804,7 @@ pub struct PdfCraftApp {
     /// host's file), held while a prompt, dialog or open is under way so that they don't take its
     /// place.
     pub(crate) startup_files: Vec<(String, std::sync::Arc<[u8]>)>,
-    /// The home screen's community card was closed; it comes back next launch (not remembered).
+    /// The home screen's community card was closed. oPDF fork: Home has no community card, so this changes nothing.
     pub community_card_closed: bool,
     /// Embedded mode (web iframe with `?embedded`): hides external community links (#2490).
     pub embedded: bool,

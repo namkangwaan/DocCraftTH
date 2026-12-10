@@ -2,8 +2,7 @@
 
 <p align="center">
   <b>การทดลองและวิจัยเชิงวิศวกรรมสำหรับงานเอกสารภาษาไทย (Thai Document Workbench Research)</b><br>
-  พัฒนาต่อยอดแบบอิสระจากโครงการต้นฉบับโอเพนซอร์ส <a href="https://github.com/storytold/pdfcraft">PdfCraft by Storytold / ArtCraft</a><br>
-  💬 <a href="https://discord.gg/JsTyFGvNK">เข้าร่วมชุมชน Discord ของ oPDF</a>
+  พัฒนาต่อยอดแบบอิสระจากโครงการต้นฉบับโอเพนซอร์ส <a href="https://github.com/storytold/pdfcraft">PdfCraft by Storytold / ArtCraft</a>
 </p>
 
 ---
@@ -14,7 +13,7 @@
 > **1. การชี้แจงความเป็นอิสระและไม่มีส่วนเกี่ยวข้องกับโครงการต้นฉบับ (Independent Fork & Non-Affiliation):**
 > - โครงการ **oPDF** (**TH Document Craft**, ชื่อเดิม DTHFrame จนถึงรุ่น 0.23.2) เป็นโปรเจกต์อิสระที่แยกสาขาออกมาพัฒนาต่อยอด (Independent Downstream Fork) เพื่อศึกษาวิจัยและพัฒนาเชิงวิศวกรรมสำหรับภาษาไทย
 > - **เราไม่ได้มีเจตนาแอบอ้าง หรือเป็นส่วนหนึ่ง หรือได้รับการรับรอง สนับสนุน หรือมีส่วนเกี่ยวข้องใด ๆ กับโครงการต้นฉบับ `PdfCraft`, บริษัท Storytold หรือทีมพัฒนา `ArtCraft` แต่อย่างใดทั้งสิ้น**
-> - เพื่อปฏิบัติตามข้อกำหนดสิทธิ์การใช้งานเครื่องหมายการค้า ([LICENSE-brand.txt](docs/brand/LICENSE-brand.txt)) ทางโครงการได้เปลี่ยนชื่อระบบและถอดเครื่องหมายการค้า/โลโก้ของ ArtCraft ทั้งหมดออกจากโปรแกรมแล้ว
+> - เพื่อปฏิบัติตามข้อกำหนดสิทธิ์การใช้งานเครื่องหมายการค้า ([LICENSE-brand.txt](docs/brand/LICENSE-brand.txt)) ทางโครงการได้เปลี่ยนชื่อระบบและถอดเครื่องหมายการค้า/โลโก้ของ ArtCraft ออกจากหน้าจอโปรแกรมแล้ว หน้า About แสดงเพียงข้อความ "Based on PdfCraft by the ArtCraft team" (ไฟล์เครื่องหมายใน `docs/brand/` ยังอยู่ในคลังโค้ดตามต้นฉบับ แต่โปรแกรมไม่ได้นำมาแสดง)
 > - โค้ดต้นฉบับดั้งเดิมยังคงเป็นลิขสิทธิ์ของ: Copyright (c) 2026 ArtCraft Team and the PdfCraft contributors (เว็บไซต์ต้นฉบับ: [getartcraft.com](https://getartcraft.com/) | คลังต้นฉบับ: [`storytold/pdfcraft`](https://github.com/storytold/pdfcraft)) ภายใต้สัญญาอนุญาตแบบ Dual License ([MIT](https://opensource.org/licenses/MIT) / [Apache-2.0](https://www.apache.org/licenses/LICENSE-2.0))
 >
 > **2. ประกาศสถานะและข้อจำกัดของฟีเจอร์ภาษาไทยตามความเป็นจริง (Current Status & Experimental Limitations):**

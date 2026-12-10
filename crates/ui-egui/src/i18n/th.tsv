@@ -91,7 +91,6 @@
 	Side panels	แผงด้านข้าง
 	Enable Acrobat JavaScript	เปิดใช้ Acrobat JavaScript
 	OK	ตกลง
-	Join our Discord	เข้าร่วม Discord ของเรา
 	Close	ปิด
 	Next / previous match	ผลลัพธ์ถัดไป / ก่อนหน้า
 	Copy selected text	คัดลอกข้อความที่เลือก
@@ -161,8 +160,6 @@
 	Current page — type a page number or label (such as iv) and press Enter	หน้าปัจจุบัน — พิมพ์เลขหน้าหรือป้ายหน้า (เช่น iv) แล้วกด Enter
 	Welcome to PdfCraft	ยินดีต้อนรับสู่ oPDF
 	An open-source PDF workbench — local, private, and scriptable.	โต๊ะทำงาน PDF แบบโอเพนซอร์ส — ทำงานในเครื่อง เป็นส่วนตัว และเขียนสคริปต์ได้
-	Join the ArtCraft community	เข้าร่วมชุมชน ArtCraft
-	Get help, share feedback and follow development on Discord.	ขอความช่วยเหลือ ส่งความคิดเห็น และติดตามการพัฒนาได้ที่ Discord
 	Recommended tools	เครื่องมือแนะนำ
 	Use now	ใช้ตอนนี้
 	Open file	เปิดไฟล์
@@ -316,10 +313,7 @@
 	Split document…	แบ่งเอกสาร…
 	Number pages…	ใส่เลขหน้า…
 	Keyboard shortcuts	แป้นพิมพ์ลัด
-	Join the ArtCraft Discord	เข้าร่วม Discord ของ ArtCraft
-	PdfCraft web page	หน้าเว็บ PdfCraft
 	PdfCraft on GitHub	PdfCraft บน GitHub
-	ArtCraft website	เว็บไซต์ ArtCraft
 	Check for updates…	ตรวจหาการอัปเดต…
 	About PdfCraft	เกี่ยวกับ oPDF
 	Export a PDF	ส่งออก PDF
@@ -3254,7 +3248,6 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	{name} can't be embedded in a form. The field will use Sarabun.	ไม่สามารถฝังฟอนต์ {name} ลงในแบบฟอร์มได้ ช่องนี้จะใช้ฟอนต์ Sarabun แทน
 	No Thai font is built in. Thai text uses a font installed on this computer on screen only.	ไม่มีฟอนต์ไทยติดมากับโปรแกรม ข้อความภาษาไทยจะใช้ฟอนต์ที่ติดตั้งบนเครื่องนี้สำหรับการแสดงผลบนหน้าจอเท่านั้น
 	Files you open in oPDF appear here	ไฟล์ที่คุณเปิดใน oPDF จะแสดงที่นี่
-	oPDF web page	หน้าเว็บ oPDF
 
 # Fork UI literals not yet in craft-i18n (thai_covers_ui_literals).
 	A form field has text that can't be kept yet.	ช่องฟอร์มมีข้อความที่ยังเก็บไว้ไม่ได้
@@ -3863,3 +3856,4 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	About {app}	เกี่ยวกับ {app}
 	The new field uses Helvetica, not {family}: that font can't be embedded in a form.	ช่องใหม่ใช้ Helvetica แทน {family}: ฝังแบบอักษรนั้นในแบบฟอร์มไม่ได้
 	The new field uses Helvetica, not {family}: this form is signed, and adding a font would change what was signed.	ช่องใหม่ใช้ Helvetica แทน {family}: แบบฟอร์มนี้มีลายเซ็นแล้ว การเพิ่มแบบอักษรจะเปลี่ยนสิ่งที่ลงนามไว้
+	Based on {upstream} by the ArtCraft team	พัฒนาต่อจาก {upstream} โดยทีม ArtCraft

@@ -468,11 +468,8 @@ pub const COMMANDS: &[CommandSpec] = &[
     c("page.properties", "Page properties…", PAGES, None, Modification, "info"),
     c("help.user_guide", "User guide", HELP, None, Nothing, "book-open"),
     c("help.shortcuts", "Keyboard shortcuts", HELP, None, Nothing, "circle-help"),
-    // Chrome / link-row only (not Help menu bar) — same as origin/main.
-    c("help.discord", "Join the ArtCraft Discord", None, None, Nothing, "messages-square"),
-    c("help.app_page", "PdfCraft web page", None, None, Nothing, "globe"),
+    // oPDF fork: no ArtCraft Discord, website or app page commands.
     c("help.github", "oPDF on GitHub", HELP, None, Nothing, "code-xml"),
-    c("help.website", "ArtCraft website", None, None, Nothing, "open"),
     c("help.check_updates", "Check for updates…", None, None, Nothing, "cloud"),
     c("help.about", "About oPDF", HELP, None, Nothing, "info"),
 ];

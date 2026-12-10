@@ -19,24 +19,56 @@ fn harness(setup: impl FnOnce(&mut PdfCraftApp) + 'static) -> Harness<'static, P
     h
 }
 
+/// Labels of the ArtCraft community links this fork took off the screen.
+const COMMUNITY_LABELS: [&str; 7] = [
+    "Join the ArtCraft community",
+    "Join our Discord",
+    "Join the ArtCraft Discord",
+    "Discord",
+    "ArtCraft website",
+    "PdfCraft web page",
+    "oPDF web page",
+];
+
+fn shows_no_community_links(h: &Harness<'static, PdfCraftApp>, place: &str) {
+    for label in COMMUNITY_LABELS {
+        assert!(h.query_all_by_label(label).next().is_none(), "{place} shows {label:?}");
+    }
+    assert!(h.query_all_by_label_contains("Discord").next().is_none(), "{place} names Discord");
+}
+
 #[test]
-fn home_community_card_closes_for_this_run() {
-    // oPDF fork: the card starts closed; opened here, it still closes.
-    let mut h = harness(|app| app.community_card_closed = false);
-    let card = h.get_by_role_and_label(egui::accesskit::Role::Group, "Join the ArtCraft community");
-    let close = card.get_by_label("Close");
-    let close_rect = close.rect();
-    let end_gap = card.rect().right() - close_rect.right();
-    assert!(end_gap >= 0.0 && end_gap < close_rect.width(), "Close sits just inside the card's trailing edge");
-    close.click();
-    h.run_steps(2);
-    assert!(h.state().community_card_closed);
-    assert!(h.query_by_label("Join the ArtCraft community").is_none());
-    assert!(h.query_by_label("Join our Discord").is_none());
-    // oPDF fork: a fresh app doesn't show the card.
-    assert!(crate::control::new_app().community_card_closed);
+fn home_shows_no_community_card() {
+    // oPDF fork: Home has no ArtCraft community card, even with the card's flag open.
+    let h = harness(|app| app.community_card_closed = false);
+    shows_no_community_links(&h, "Home");
     let fresh = harness(|_| {});
-    assert!(fresh.query_by_label("Join the ArtCraft community").is_none());
+    shows_no_community_links(&fresh, "a fresh Home");
+}
+
+#[test]
+fn help_menu_has_no_community_links() {
+    let app = crate::control::new_app();
+    let bar = app.menu_bar(&egui::Context::default());
+    for item in bar.items() {
+        let id = item.command.id.as_str();
+        assert!(!["help.discord", "help.website", "help.app_page"].contains(&id), "the menus list {id}");
+        let label = format!("{:?}", item.label);
+        assert!(!label.contains("Discord") && !label.contains("ArtCraft website"), "the menus show {label}");
+    }
+}
+
+#[test]
+fn about_shows_no_community_links_or_artcraft_marks_but_keeps_the_credit() {
+    let mut h = harness(|app| app.set_option(&egui::Context::default(), "dialog", "about").unwrap());
+    settled(&mut h, "Contributors");
+    shows_no_community_links(&h, "About");
+    // oPDF fork (docs/brand/LICENSE-brand.txt): no ArtCraft mark or wordmark picture, a plain-text credit instead.
+    assert!(h.query_all_by_label("ArtCraft").next().is_none(), "About draws an ArtCraft mark or wordmark");
+    assert!(h.query_all_by_label_contains("Based on PdfCraft by the ArtCraft team").next().is_some(), "About credits PdfCraft in text");
+    assert!(h.query_all_by_label_contains("Rendering: hayro").next().is_some(), "About keeps the built-with credit");
+    assert!(h.query_all_by_label_contains("MIT OR Apache-2.0").next().is_some(), "About keeps the licence");
+    assert!(h.query_all_by_label("oPDF on GitHub").next().is_some(), "About keeps the source link");
 }
 
 /// Runs frames until the node labelled `label` exists and has stopped moving, then returns it. A table row is named by
@@ -80,12 +112,8 @@ fn embedded_mode_hides_community_links_and_discord_button() {
     let h = harness(|app| {
         app.embedded = true;
     });
-    assert!(h.query_by_label("Join the ArtCraft community").is_none());
-    assert!(h.query_by_label("Join our Discord").is_none());
-    assert!(h.query_by_label("PdfCraft web page").is_none());
-    assert!(h.query_by_label("PdfCraft on GitHub").is_none());
-    assert!(h.query_by_label("ArtCraft website").is_none());
-    assert!(h.query_by_label("Discord").is_none());
+    shows_no_community_links(&h, "embedded mode");
+    assert!(h.query_by_label("oPDF on GitHub").is_none());
 }
 
 #[test]

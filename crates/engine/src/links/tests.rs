@@ -112,12 +112,30 @@ fn remote_document_paths_to_other_computers_and_devices_are_refused() {
 
 #[test]
 fn urls_follow_the_artcraft_scheme() {
-    assert_eq!(super::APP_PAGE, format!("{}/apps/{}", super::WEBSITE, super::APP));
-    assert_eq!(super::GITHUB, format!("https://github.com/storytold/{}", super::APP));
+    assert!(super::APP_PAGE.ends_with(&format!("/apps/{}", super::APP)), "{}", super::APP_PAGE);
+    assert_eq!(super::GITHUB, "https://github.com/namkangwaan/DocCraftTH");
     for l in super::LINKS {
         assert!(l.url.starts_with("https://"), "{}", l.url);
         assert!(crate::commands::command(l.command).is_some(), "{} is a registered command", l.command);
     }
+}
+
+/// oPDF fork: no link or command sends people to the ArtCraft Discord or website, so the Help menu, About, Home and
+/// the title bar have nothing of theirs to show.
+#[test]
+fn no_link_or_command_leads_to_the_artcraft_community() {
+    let community = |url: &str| url.contains("discord.gg") || url.contains("getartcraft.com");
+    for l in super::LINKS {
+        assert!(!community(l.url), "{} links to {}", l.command, l.url);
+        assert!(!l.label.contains("Discord"), "{} is labelled {}", l.command, l.label);
+    }
+    for id in ["help.discord", "help.website", "help.app_page"] {
+        assert!(crate::commands::command(id).is_none(), "{id} is still a command");
+    }
+    for c in crate::commands::COMMANDS {
+        assert!(!c.label.contains("Discord") && !c.label.contains("ArtCraft"), "{} is labelled {}", c.id, c.label);
+    }
+    assert!(super::LINKS.iter().any(|l| l.command == "help.github"), "the source link stays");
 }
 
 #[test]
