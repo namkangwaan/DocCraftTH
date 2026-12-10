@@ -1,6 +1,6 @@
-//! Viewer preferences applied when a document opens (ISO 32000-2 §12.2, Table 147): hiding the
-//! toolbars, menu and window controls in its tab, with F8 to bring them back; fitting and
-//! centring the window; and the zoom a one-page-at-a-time layout opens at.
+//! Viewer preferences applied when a document opens (ISO 32000-2 §12.2, Table 147): the toolbars,
+//! menu and window controls it asks to hide stay until F8 hides them in its tab, and F8 brings
+//! them back; fitting and centring the window; and the zoom a one-page-at-a-time layout opens at.
 
 use crate::support::AppHarness as _;
 use egui_kittest::Harness;
@@ -73,9 +73,17 @@ fn shown(h: &Harness<'static, PdfCraftApp>) -> (bool, bool, bool) {
     )
 }
 
+/// Press F8 and let the frame settle: the user agrees to hide what the document asked.
+fn press_f8(h: &mut Harness<'static, PdfCraftApp>) {
+    h.key_press(egui::Key::F8);
+    h.run_steps(3);
+}
+
 #[test]
-fn a_document_that_hides_the_interface_opens_without_it_and_f8_brings_it_back() {
+fn a_document_that_hides_the_interface_hides_it_with_f8_and_f8_brings_it_back() {
     let mut h = harness(|_| {}, &["", HIDE_ALL]);
+    assert_eq!(shown(&h), (true, true, true), "nothing is hidden when it opens");
+    press_f8(&mut h);
     assert_eq!(shown(&h), (false, false, false), "the toolbar, menu and rail are hidden");
     assert_eq!(h.state().hidden_interface(), HiddenInterface::ALL);
     // The floating tool rail stays on the pages, as in production.
@@ -117,6 +125,9 @@ fn a_reloaded_document_keeps_its_interface() {
         h.run_steps(3);
     };
     reload(&mut h);
+    assert_eq!(shown(&h), (true, true, true), "a reload hides nothing either");
+    press_f8(&mut h);
+    reload(&mut h);
     assert_eq!(shown(&h), (false, true, true), "still hidden after the reload");
     h.key_press(egui::Key::F8);
     h.run_steps(3);
@@ -131,18 +142,23 @@ fn a_reloaded_document_keeps_its_interface() {
 #[test]
 fn each_preference_hides_its_own_part() {
     let top = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].viewport_rect().top();
-    let mut h = harness(|_| {}, &["/ViewerPreferences << /HideToolbar true >>"]);
+    // Each document opens with everything shown; F8 hides what it asked for.
+    let hidden_by_f8 = |catalog: &'static str| {
+        let mut h = harness(|_| {}, std::slice::from_ref(Box::leak(Box::new(catalog))));
+        assert_eq!(shown(&h), (true, true, true), "{catalog}");
+        press_f8(&mut h);
+        h
+    };
+    let mut h = hidden_by_f8("/ViewerPreferences << /HideToolbar true >>");
     assert_eq!(shown(&h), (false, true, true), "HideToolbar");
     // Shown and hidden again, F8 hides only what the document asked for.
-    h.key_press(egui::Key::F8);
-    h.run_steps(3);
+    press_f8(&mut h);
     assert_eq!(shown(&h), (true, true, true));
-    h.key_press(egui::Key::F8);
-    h.run_steps(3);
+    press_f8(&mut h);
     assert_eq!(shown(&h), (false, true, true));
-    let h = harness(|_| {}, &["/ViewerPreferences << /HideMenubar true >>"]);
+    let h = hidden_by_f8("/ViewerPreferences << /HideMenubar true >>");
     assert_eq!(shown(&h), (true, false, true), "HideMenubar");
-    let h = harness(|_| {}, &["/ViewerPreferences << /HideWindowUI true >>"]);
+    let h = hidden_by_f8("/ViewerPreferences << /HideWindowUI true >>");
     assert_eq!(shown(&h), (true, true, false), "HideWindowUI");
     assert!(h.state().hidden_interface().window_ui);
     // False is the default, and is nothing to hide.
@@ -150,16 +166,20 @@ fn each_preference_hides_its_own_part() {
     assert_eq!(shown(&h), (true, true, true));
     let with_bar = top(&h);
     // With both the tools and the menu hidden, the mode bar goes and the document moves up.
-    let h = harness(|_| {}, &["/ViewerPreferences << /HideToolbar true /HideMenubar true >>"]);
+    let h = hidden_by_f8("/ViewerPreferences << /HideToolbar true /HideMenubar true >>");
     assert_eq!(shown(&h), (false, false, true));
     assert!(top(&h) < with_bar, "{} against {with_bar}", top(&h));
 }
 
 #[test]
 fn hiding_the_window_controls_leaves_the_document_the_whole_width() {
-    // The document also asks for the page thumbnails panel, which is hidden with the rest.
+    // The document also asks for the page thumbnails panel, which stays shown until F8 hides what it asked for.
     let mut h = harness(|_| {}, &["/PageMode /UseThumbs /ViewerPreferences << /HideWindowUI true >>"]);
     let width = |h: &Harness<'static, PdfCraftApp>| h.state().views[0].viewport_rect().width();
+    // The rail and the Pages panel start beside the document.
+    assert!(width(&h) < 1400.0 - 48.0 - 200.0, "{}", width(&h));
+    press_f8(&mut h);
+    settle(&mut h);
     assert!(width(&h) > 1390.0, "{}", width(&h));
     h.key_press(egui::Key::F8);
     settle(&mut h);
@@ -167,9 +187,27 @@ fn hiding_the_window_controls_leaves_the_document_the_whole_width() {
     assert!(width(&h) < 1400.0 - 48.0 - 200.0, "{}", width(&h));
 }
 
+/// A document that asks to hide the toolbars, menu and window controls doesn't take them away: it
+/// opens with them shown, the user is told the key that hides what it asked, and that key gives them
+/// back again.
+#[test]
+fn a_document_cannot_hide_the_interface_until_the_user_presses_f8() {
+    let mut h = harness(|_| {}, &[HIDE_ALL]);
+    assert_eq!(shown(&h), (true, true, true), "the toolbar, menu and rail stay");
+    assert_eq!(h.state().hidden_interface(), HiddenInterface::NONE);
+    h.get_by_label_contains("Press F8 to hide them");
+    h.key_press(egui::Key::F8);
+    h.run_steps(3);
+    assert_eq!(shown(&h), (false, false, false), "F8 hides what the document asked");
+    h.key_press(egui::Key::F8);
+    h.run_steps(3);
+    assert_eq!(shown(&h), (true, true, true), "and F8 brings it back");
+}
+
 #[test]
 fn document_hiding_window_ui_keeps_the_floating_quick_tools() {
-    let h = harness(|_| {}, &["/ViewerPreferences << /HideWindowUI true >>"]);
+    let mut h = harness(|_| {}, &["/ViewerPreferences << /HideWindowUI true >>"]);
+    press_f8(&mut h);
     assert!(h.query_by_label("Select").is_some(), "the floating toolbar remains available");
 }
 
@@ -375,6 +413,8 @@ fn a_maximized_window_or_a_second_tab_is_left_alone() {
 fn the_user_is_told_which_key_brings_the_interface_back() {
     let mut h = windowed(&[HIDE_ALL]);
     h.run_steps(3);
+    h.get_by_label_contains("This document asks to hide the toolbars and panels. Press F8 to hide them.");
+    press_f8(&mut h);
     h.get_by_label_contains("This document hides the toolbars and panels. Press F8 to show them.");
     // Not when nothing is hidden.
     let mut h = windowed(&["/ViewerPreferences << /HideToolbar false /HideMenubar false /HideWindowUI false >>"]);

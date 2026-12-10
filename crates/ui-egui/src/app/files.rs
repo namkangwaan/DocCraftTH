@@ -604,18 +604,17 @@ impl PdfCraftApp {
         }
     }
 
-    /// A PDF portfolio (ISO 32000-2 §7.11.6) shows its documents, not the cover sheet that its
-    /// pages are. The document a portfolio that just opened presents first (`/D`) opens in a
-    /// tab of its own, and a portfolio's tab shows its file list, the Attachments panel, even
+    /// A PDF portfolio (ISO 32000-2 §7.11.6) shows its file list, the Attachments panel, even
     /// with the right panel closed, unless the portfolio keeps the list hidden (`/View /H`).
-    /// Leaving the tab gives back the panel the list replaced, unless the reader changed panels
-    /// meanwhile. Called every frame.
-    pub(crate) fn present_portfolios(&mut self, ctx: &egui::Context) {
+    /// When `/D` names an initial document, the reader is told its name instead of opening an
+    /// embedded file automatically. Leaving the tab gives back the panel the list replaced, unless
+    /// the reader changed panels meanwhile. Called every frame.
+    pub(crate) fn present_portfolios(&mut self, _ctx: &egui::Context) {
         // A prompt or picker over the window belongs to the document it was raised for (the
-        // password of a file opened together with the portfolio, say): the initial document
-        // waits for its answer, and opening it then would close the prompt. A file still
-        // opening in the background (in the open worker, or a browser read of a drop or a
-        // picked file) comes to the front when it arrives, so it is waited for too.
+        // password of a file opened together with the portfolio, say): the suggested file notice
+        // waits for its answer so it isn't lost behind the prompt. A file still opening in the
+        // background (in the open worker, or a browser read of a drop or a picked file) comes to
+        // the front when it arrives, so it is waited for too.
         // On the web a drop or pick arrives as bytes and opens at once, so nothing is in flight.
         #[cfg(not(target_arch = "wasm32"))]
         let busy = self.modal_open() || self.picks_pending() || self.pending_opens.iter().any(|p| p.activate);
@@ -626,9 +625,9 @@ impl PdfCraftApp {
             && self.active_ids().is_some_and(|(_, id)| id == doc)
             && let Some(index) = self.portfolio_attachment(doc, &key)
         {
-            self.open_portfolio_initial(ctx, doc, index);
-            // A portfolio inside the portfolio waits until the reader opens it, so a nested
-            // file can't open tab after tab on its own.
+            if let Some(name) = self.session.get(doc).and_then(|d| d.info.attachments.get(index)).map(|a| a.name.clone()) {
+                self.notify_fmt("This portfolio suggests {name}. Open it from the Attachments panel.", &[("name", &name)]);
+            }
             self.portfolio_initial = None;
         }
         let active = self.active_ids().map(|(_, id)| id);
@@ -669,20 +668,6 @@ impl PdfCraftApp {
             .attachments
             .iter()
             .position(|a| matches!(&a.source, pdfcraft_render::AttachmentSource::Document { key: k } if k == key))
-    }
-
-    /// Open portfolio `doc`'s attachment `index` in a tab of its own when its bytes are a PDF,
-    /// whatever its name. A file of another kind, or one that can't be read, stays in the list.
-    fn open_portfolio_initial(&mut self, ctx: &egui::Context, doc: DocId, index: usize) {
-        let Some(d) = self.session.get(doc) else { return };
-        let Some(att) = d.info.attachments.get(index).cloned() else { return };
-        let Ok(bytes) = pdfcraft_render::attachment_data(&d.bytes, d.password.as_deref(), &att) else { return };
-        if pdfcraft_engine::source_kind(&att.name, &bytes) != Some(pdfcraft_engine::SourceKind::Pdf) {
-            return;
-        }
-        if let Err(e) = self.open_bytes(ctx, &safe_file_name(&att.name, "attachment"), None, bytes) {
-            self.notify_fmt("Couldn't open {name}: {e}", &[("name", &att.name), ("e", &e.to_string())]);
-        }
     }
 
     /// Leave a portfolio's tab: the panel its file list replaced comes back, unless the reader

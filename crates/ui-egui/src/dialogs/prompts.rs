@@ -115,7 +115,7 @@ impl PdfCraftApp {
         self.prompts.link = Some(self.dialogs.open(prompt));
     }
 
-    /// Absolute document-controlled local paths require consent before any filesystem access.
+    /// A local path a document names, relative or absolute, requires consent before the file is read.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn ask_remote_link(&mut self) {
         let Some(pending) = self.pending_remote_link.as_ref() else { return };
