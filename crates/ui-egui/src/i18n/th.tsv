@@ -1385,7 +1385,6 @@
 	Acrobat X and later (256-bit AES)	Acrobat X ขึ้นไป (AES 256 บิต)
 	Acrobat 7.0 and later (128-bit AES)	Acrobat 7.0 ขึ้นไป (AES 128 บิต)
 	Acrobat 5.0 and later (128-bit RC4)	Acrobat 5.0 ขึ้นไป (RC4 128 บิต)
-	Acrobat 3.0 and later (40-bit RC4)	Acrobat 3.0 ขึ้นไป (RC4 40 บิต)
 	Encrypt	เข้ารหัส
 	All document contents	เนื้อหาทั้งหมดของเอกสาร
 	All document contents except metadata	เนื้อหาทั้งหมดของเอกสาร ยกเว้นเมทาดาทา

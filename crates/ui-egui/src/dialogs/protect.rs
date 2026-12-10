@@ -179,7 +179,6 @@ fn advanced_rows(ui: &mut Ui, d: &mut ProtectDraft) {
         Entry::new(A::Aes256, text("Acrobat X and later (256-bit AES)")),
         Entry::new(A::Aes128, text("Acrobat 7.0 and later (128-bit AES)")),
         Entry::new(A::Rc4_128, text("Acrobat 5.0 and later (128-bit RC4)")),
-        Entry::new(A::Rc4_40, text("Acrobat 3.0 and later (40-bit RC4)")),
     ];
     let label = text("Compatibility");
     Field::new(label.clone()).show(ui, |ui, _| {
@@ -188,7 +187,7 @@ fn advanced_rows(ui: &mut Ui, d: &mut ProtectDraft) {
         }
     });
     // Unencrypted metadata needs crypt filters (Acrobat 6.0 and later), which RC4 lacks.
-    let rc4 = d.protection.algorithm == A::Rc4_40 || d.protection.algorithm == A::Rc4_128;
+    let rc4 = d.protection.algorithm == A::Rc4_128;
     if rc4 {
         d.protection.encrypt_metadata = true;
     }
@@ -257,9 +256,6 @@ fn advanced_rows(ui: &mut Ui, d: &mut ProtectDraft) {
     });
     Checkbox::new(Bind::bound(&mut p.copy)).label(text("Enable copying of text, images, and other content")).show(ui);
     Checkbox::new(Bind::bound(&mut p.accessibility)).label(text("Enable text access for screen reader devices for the visually impaired")).show(ui);
-    if p.algorithm == A::Rc4_40 && p.printing == Printing::Low {
-        p.printing = Printing::None;
-    }
 }
 
 impl StackDialog for ProtectDialog {
