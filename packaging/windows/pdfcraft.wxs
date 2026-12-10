@@ -76,6 +76,8 @@
     <Property Id="EXISTINGIMAGECONTEXTMENU" Secure="yes">
       </Property>
     <SetProperty Id="INSTALLIMAGECONTEXTMENU" Value="1" After="CraftLoadOption2U" Sequence="first" Condition="NOT INSTALLIMAGECONTEXTMENU AND (NOT IMAGECONTEXTMENURELEASE OR EXISTINGIMAGECONTEXTMENU)" />
+    <!-- Department IT installs can set UPDATECHECK=0 on msiexec to disable automatic and manual update checks. -->
+    <Property Id="UPDATECHECK" Value="1" Secure="yes" />
     <UIRef Id="PdfcraftInstallerUI" />
 
     <StandardDirectory Id="ProgramFiles6432Folder">
@@ -141,6 +143,10 @@
         <RegistryValue Root="HKMU" Key="Software\DTHFrame\Capabilities\FileAssociations" Name=".pdf" Value="DTHFrame.Document" Type="string" />
         <RegistryValue Root="HKMU" Key="Software\RegisteredApplications" Name="DTHFrame" Value="Software\DTHFrame\Capabilities" Type="string" />
       <RegistryValue Root="HKMU" Key="Software\DTHFrame" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
+      </Component>
+
+      <Component Id="PdfcraftUpdatePolicy" Guid="B83F6592-47A1-4938-9E19-8385C3A5E2E8" Condition="UPDATECHECK = 0">
+        <RegistryValue Root="HKMU" Key="Software\DTHFrame" Name="UpdateCheck" Type="string" Value="0" KeyPath="yes" />
       </Component>
 
       <!-- Shortcuts (#143) are plain links to opdf.exe, not advertised MSI shortcuts: advertised

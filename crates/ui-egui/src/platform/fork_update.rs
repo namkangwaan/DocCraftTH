@@ -62,6 +62,45 @@ fn msi_link(release: &Release) -> Option<String> {
     Some(asset.url.clone())
 }
 
+/// Parse an administrator policy flag (`OPDF_UPDATE_CHECK` or `HKLM\Software\DTHFrame\UpdateCheck`).
+/// Returns `Some(true)` when updates are disabled, `Some(false)` when explicitly enabled.
+fn parse_policy_disabled(raw: &str) -> Option<bool> {
+    match raw.trim().to_ascii_lowercase().as_str() {
+        "0" | "false" | "off" | "no" => Some(true),
+        "1" | "true" | "on" | "yes" => Some(false),
+        _ => None,
+    }
+}
+
+#[cfg(target_os = "windows")]
+fn registry_update_check_disabled() -> bool {
+    let Ok(key) = winsafe::HKEY::LOCAL_MACHINE.RegOpenKeyEx(Some("Software\\DTHFrame"), winsafe::co::REG_OPTION::NoValue, winsafe::co::KEY::READ)
+    else {
+        return false;
+    };
+    match key.RegQueryValueEx(Some("UpdateCheck")) {
+        Ok(winsafe::RegistryValue::Dword(0)) => true,
+        Ok(winsafe::RegistryValue::Sz(s)) => parse_policy_disabled(&s).unwrap_or(false),
+        _ => false,
+    }
+}
+
+/// Whether machine policy (`OPDF_UPDATE_CHECK` env var, or `HKLM\Software\DTHFrame\UpdateCheck` on
+/// Windows) disables update checks for this installation.
+pub(crate) fn update_check_disabled_by_policy() -> bool {
+    if let Ok(val) = std::env::var("OPDF_UPDATE_CHECK")
+        && let Some(disabled) = parse_policy_disabled(&val)
+    {
+        return disabled;
+    }
+    #[cfg(target_os = "windows")]
+    {
+        return registry_update_check_disabled();
+    }
+    #[cfg(not(target_os = "windows"))]
+    false
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -112,5 +151,17 @@ mod tests {
         assert_eq!(msi_link(&elsewhere), None);
         assert_eq!(download_url(Some(&elsewhere), page), page, "a link that fails the check opens the release page");
         assert_eq!(download_url(None, page), page);
+    }
+
+    #[test]
+    fn policy_value_parses_off_and_on_cases() {
+        for off in ["0", "off", "OFF", "false", "no", " off "] {
+            assert_eq!(parse_policy_disabled(off), Some(true), "{off:?}");
+        }
+        for on in ["1", "on", "ON", "true", "yes"] {
+            assert_eq!(parse_policy_disabled(on), Some(false), "{on:?}");
+        }
+        assert_eq!(parse_policy_disabled(""), None);
+        assert_eq!(parse_policy_disabled("maybe"), None);
     }
 }
