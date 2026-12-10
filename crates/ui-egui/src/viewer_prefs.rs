@@ -1,15 +1,15 @@
 //! Viewer preferences that change the window and its interface when a document opens
-//! (ISO 32000-2 §12.2, Table 147): `HideToolbar`, `HideMenubar` and `HideWindowUI` hide parts of
-//! the interface for that document's tab, and `FitWindow` and `CenterWindow` size and place the
-//! window around its first page.
+//! (ISO 32000-2 §12.2, Table 147): `HideToolbar`, `HideMenubar` and `HideWindowUI` name parts of
+//! the interface the document would hide in its tab, and `FitWindow` and `CenterWindow` size and
+//! place the window around its first page.
 //!
-//! The hidden interface is the tab's own and is never saved: another tab shows the usual
-//! interface, and the command [`TOGGLE`] (F8) brings it back, so a document can't leave the user
-//! without the toolbar, menu or panels.
+//! A document from anywhere can't take the toolbar, menu or panels away: its tab opens with them
+//! shown, and the user is told that the command [`TOGGLE`] (F8) hides what it asked. The hidden
+//! interface is the tab's own and is never saved, and the same command brings it back.
 
 use egui::{Pos2, Rect, Vec2, ViewportCommand, vec2};
 
-/// The command that shows the interface a document hid, and hides it again.
+/// The command that hides the interface (what a document asked to hide, or all of it) and shows it again.
 pub const TOGGLE: &str = "view.toggle_interface";
 
 /// Which parts of the interface are hidden in a document's tab.
@@ -58,10 +58,10 @@ pub struct TabInterface {
 }
 
 impl TabInterface {
-    /// The interface a document opens with: what it asks to hide, unless the user's preference
-    /// is to open every document their own way.
+    /// The interface a document opens with: all of it shown. What it asks to hide is kept for
+    /// [`TOGGLE`], unless the user's preference is to open every document their own way.
     pub fn opening(asked: HiddenInterface, ignore_document: bool) -> Self {
-        if ignore_document { Self::default() } else { Self { asked, hidden: asked } }
+        if ignore_document { Self::default() } else { Self { asked, hidden: HiddenInterface::NONE } }
     }
 
     /// [`TOGGLE`]: show everything that is hidden; with nothing hidden, hide what the document
@@ -178,9 +178,9 @@ impl crate::PdfCraftApp {
     /// The window and interface preferences of the document opening in tab `index`
     /// ([`Self::apply_initial_view`] has applied its navigation, layout, zoom and page).
     ///
-    /// - `HideToolbar`, `HideMenubar`, `HideWindowUI` hide those parts of the interface in its tab,
-    ///   unless Always use my default zoom and page layout is on, with a notice of the key that
-    ///   brings them back.
+    /// - `HideToolbar`, `HideMenubar`, `HideWindowUI` hide nothing when it opens: a notice names
+    ///   the key that hides those parts of the interface in its tab, unless Always use my default
+    ///   zoom and page layout is on.
     /// - A document that shows one page or one spread at a time (`/PageLayout /SinglePage`,
     ///   `/TwoPageLeft`, `/TwoPageRight`) and names no zoom opens at fit page instead of the
     ///   default zoom. ISO 32000-2 doesn't say which zoom such a layout opens at.
@@ -196,9 +196,10 @@ impl crate::PdfCraftApp {
         if !own_view && v.magnification == M::Default && matches!(v.layout, L::SinglePage | L::TwoUp | L::TwoUpCoverPage) {
             view.view.fit = crate::canvas::Fit::Page;
         }
-        let (doc, hidden) = (view.id, view.interface.hidden.any());
-        if activate && hidden {
-            self.notify_interface_hidden();
+        let (doc, asked) = (view.id, view.interface.asked.any());
+        if activate && asked {
+            let key = Self::toggle_key();
+            self.notify_fmt("This document asks to hide the toolbars and panels. Press {key} to hide them.", &[("key", &key)]);
         }
         // A browser page can't resize or move its window.
         if !cfg!(target_arch = "wasm32") && activate && only_document && !self.full_screen() && (v.fit_window || v.center_window) {
@@ -219,11 +220,16 @@ impl crate::PdfCraftApp {
         }
     }
 
-    fn notify_interface_hidden(&mut self) {
-        let key = pdfcraft_engine::commands::command(TOGGLE)
+    /// The key of [`TOGGLE`], as the user reads it.
+    fn toggle_key() -> String {
+        pdfcraft_engine::commands::command(TOGGLE)
             .and_then(|c| c.shortcut_for(cfg!(target_os = "macos")))
             .map(|s| s.label(cfg!(target_os = "macos")))
-            .unwrap_or_default();
+            .unwrap_or_default()
+    }
+
+    fn notify_interface_hidden(&mut self) {
+        let key = Self::toggle_key();
         self.notify_fmt("This document hides the toolbars and panels. Press {key} to show them.", &[("key", &key)]);
     }
 
@@ -345,7 +351,10 @@ mod tests {
     #[test]
     fn toggling_restores_and_rehides() {
         let asked = HiddenInterface { toolbar: true, ..HiddenInterface::NONE };
+        // A document's request hides nothing when it opens; the toggle hides what it asked.
         let mut tab = TabInterface::opening(asked, false);
+        assert_eq!(tab.hidden, HiddenInterface::NONE);
+        assert!(tab.toggle());
         assert_eq!(tab.hidden, asked);
         assert!(!tab.toggle());
         assert_eq!(tab.hidden, HiddenInterface::NONE);

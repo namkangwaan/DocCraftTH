@@ -1,6 +1,6 @@
-//! A PDF portfolio (`/Collection`, ISO 32000-2 §7.11.6) opens on its documents, not on the cover
-//! sheet its pages are (#1652): the document `/D` names opens in a tab of its own, and the
-//! portfolio's tab shows its file list even with the right panel closed.
+//! A PDF portfolio (`/Collection`, ISO 32000-2 §7.11.6) shows its file list in its tab even
+//! with the right panel closed, and tells the reader what `/D` suggests instead of opening an
+//! embedded file automatically. The reader opens any file from the Attachments panel.
 
 use std::sync::{Arc, Mutex};
 
@@ -142,12 +142,20 @@ fn answer_password(h: &mut Harness<'static, PdfCraftApp>, password: Option<&str>
     h.run_steps(2);
 }
 
-/// The initial document opens in front, and the portfolio's tab lists its files whatever the
-/// reader's panel preference, giving the panel back when left.
+/// Opening a portfolio shows its file list and names the suggested `/D` file instead of opening it;
+/// opening the suggested file manually shows it with the reader's own panels, and leaving the
+/// portfolio's tab gives back the panel the file list replaced.
 #[test]
 fn a_portfolio_opens_its_initial_document_and_shows_its_files_with_the_panel_closed() {
     let mut h = opened(portfolio("/Collection << /D (form.pdf) /View /T >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]), true);
-    // The document `/D` names is presented, in a tab of its own, with the reader's own panels.
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
+    // The reader opens `form.pdf` from the Attachments panel, in a tab of its own, with the reader's own panels.
+    let (ctx, doc) = (h.ctx.clone(), h.state().views[0].id);
+    let index = h.state().session.get(doc).unwrap().info.attachments.iter().position(|a| a.name == "form.pdf").unwrap();
+    h.state_mut().attachment_action(&ctx, doc, index, true);
+    h.run_steps(2);
     assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "form.pdf".into()], Some("form.pdf".into())));
     assert!(!panel_shown(&h, RightPanel::Attachments));
     // The portfolio's tab shows its files, without changing the reader's preference.
@@ -170,13 +178,20 @@ fn a_portfolio_opens_its_initial_document_and_shows_its_files_with_the_panel_clo
     assert!(panel_shown(&h, RightPanel::Bookmarks));
 }
 
-/// The initial document opens on its own panels, not on the portfolio's file list.
+/// Opening a document from the portfolio uses that document's own panels, not the portfolio's file list.
 #[test]
 fn the_initial_document_opens_without_the_portfolios_file_list() {
     // The portfolio asks for the Attachments panel too (`/PageMode /UseAttachments`), and the
-    // reader keeps the right panel open: the document it presents opens with the panels any other
-    // would, here on its comments, not with the portfolio's file list.
+    // reader keeps the right panel open: when the reader opens `form.pdf`, it opens with the panels
+    // any other document would, here on its comments, not with the portfolio's file list.
     let mut h = opened(portfolio("/PageMode /UseAttachments /Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", NOTED)]), false);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
+    let (ctx, doc) = (h.ctx.clone(), h.state().views[0].id);
+    let index = h.state().session.get(doc).unwrap().info.attachments.iter().position(|a| a.name == "form.pdf").unwrap();
+    h.state_mut().attachment_action(&ctx, doc, index, true);
+    h.run_steps(2);
     assert_eq!(tabs(&h).1.as_deref(), Some("form.pdf"));
     assert!(panel_shown(&h, RightPanel::Comments));
     select(&mut h, 0);
@@ -200,9 +215,9 @@ fn a_file_opened_after_the_portfolio_keeps_the_front() {
     assert!(panel_shown(&h, RightPanel::Attachments));
 }
 
-/// A password asked for a file opened together with the portfolio stays asked: the initial
-/// document waits for the answer, then gives way to that file, or opens once the prompt is
-/// cancelled.
+/// A password asked for a file opened together with the portfolio stays asked: the suggested
+/// file notice waits for the answer, then gives way to that file, or shows once the prompt is
+/// cancelled without opening any embedded file automatically.
 #[test]
 fn a_password_asked_for_a_file_opened_with_the_portfolio_stays_asked() {
     for answer in [Some("pw"), None] {
@@ -213,18 +228,27 @@ fn a_password_asked_for_a_file_opened_with_the_portfolio_stays_asked() {
         });
         assert!(h.query_all_by_label("Password").next().is_some(), "the prompt for locked.pdf is still up");
         assert_eq!(tabs(&h).0, ["portfolio.pdf"]);
-        let opened = if answer.is_some() { "locked.pdf" } else { "form.pdf" };
+        assert!(crate::support::shown_notice(&h).is_none(), "no suggestion notice while prompt is up");
         answer_password(&mut h, answer);
-        // The answered file opens through the queue.
-        jobs.run_all();
-        crate::support::wait_until(&mut h, "a second tab", |app| app.views.len() == 2);
-        h.run_steps(4);
-        assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), opened.into()], Some(opened.into())));
+        if answer.is_some() {
+            // The answered file opens through the queue.
+            jobs.run_all();
+            crate::support::wait_until(&mut h, "a second tab", |app| app.views.len() == 2);
+            h.run_steps(4);
+            assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "locked.pdf".into()], Some("locked.pdf".into())));
+            assert!(!crate::support::shown_notice(&h).as_deref().is_some_and(|t| t.contains("form.pdf")));
+        } else {
+            h.run_steps(4);
+            assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+            assert!(panel_shown(&h, RightPanel::Attachments));
+            assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
+        }
     }
 }
 
-/// An attachment deleted while the initial document waits (here for a password asked for a file
-/// opened with the portfolio) doesn't change which document opens.
+/// An attachment deleted while the suggestion waits (here for a password asked for a file opened
+/// with the portfolio) doesn't change which document is suggested, and deleting the suggested
+/// document suppresses its notice.
 #[test]
 fn a_deleted_attachment_doesnt_change_which_document_opens() {
     let pdf = portfolio("/Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]);
@@ -236,7 +260,20 @@ fn a_deleted_attachment_doesnt_change_which_document_opens() {
     assert!(h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::DeleteAttachment { key: "intro.pdf".into() }));
     answer_password(&mut h, None);
     h.run_steps(4);
-    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "form.pdf".into()], Some("form.pdf".into())));
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
+
+    let pdf = portfolio("/Collection << /D (form.pdf) >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]);
+    let (mut h, _jobs) = harness_with(move |app| {
+        app.open_bytes(&egui::Context::default(), "portfolio.pdf", None, pdf).unwrap();
+        app.open_bytes(&egui::Context::default(), "locked.pdf", None, locked()).unwrap();
+    });
+    let ctx_h = h.ctx.clone();
+    assert!(h.state_mut().apply_edit(&ctx_h, pdfcraft_engine::Edit::DeleteAttachment { key: "form.pdf".into() }));
+    answer_password(&mut h, None);
+    h.run_steps(4);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(!crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
 }
 
 /// Leaving the portfolio's tab in Read mode: Read mode gives back the panel the file list
@@ -273,13 +310,14 @@ fn a_panel_picked_in_read_mode_stays_when_the_tab_changes() {
     assert!(panel_shown(&h, RightPanel::Attachments));
 }
 
-/// `/View /H` presents the initial document but leaves the file list to the reader.
+/// `/View /H` leaves the file list hidden to the reader and still names the suggested `/D` file without opening it.
 #[test]
 fn a_portfolio_that_keeps_its_list_hidden_still_presents_its_initial_document() {
     let mut h = opened(portfolio("/Collection << /D (form.pdf) /View /H >>", &[("intro.pdf", PAGE), ("form.pdf", PAGE)]), true);
-    assert_eq!(tabs(&h).1.as_deref(), Some("form.pdf"));
-    select(&mut h, 0);
+    h.run_steps(4);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
     assert!(!panel_shown(&h, RightPanel::Attachments), "/View /H: the list shows when the reader asks for it");
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("form.pdf")));
 }
 
 /// Without a PDF to present, the portfolio stays in front with its files listed.
@@ -294,14 +332,98 @@ fn a_portfolio_without_an_initial_document_shows_its_files_over_the_cover() {
     }
 }
 
-/// A portfolio nested in the initial document doesn't open a chain of tabs.
+/// A portfolio from anywhere opens nothing by itself: its tab shows its file list, the file its
+/// `/D` suggests is named, and the reader opens a file from the list.
+#[test]
+fn a_portfolio_lists_its_files_and_opens_none_by_itself() {
+    let files: &[(&str, &[u8])] = &[("intro.pdf", PAGE), ("form.pdf", PAGE), ("notes.pdf", NOTED)];
+    let mut h = opened(portfolio("/Collection << /D (form.pdf) /View /T >>", files), true);
+    h.run_steps(4);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())), "no embedded file opens unasked");
+    assert!(panel_shown(&h, RightPanel::Attachments), "the file list shows instead");
+    let notice = crate::support::shown_notice(&h);
+    assert!(notice.as_deref().is_some_and(|text| text.contains("form.pdf")), "the suggested file is named: {notice:?}");
+    // The reader opens it from the list.
+    let (ctx, doc) = (h.ctx.clone(), h.state().views[0].id);
+    let index = h.state().session.get(doc).unwrap().info.attachments.iter().position(|a| a.name == "form.pdf").unwrap();
+    h.state_mut().attachment_action(&ctx, doc, index, true);
+    h.run_steps(2);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "form.pdf".into()], Some("form.pdf".into())));
+}
+
+/// A portfolio of a thousand files lists them all without reading them: all but the one its `/D`
+/// suggests are streams that can't be decoded, and none is reported, as none is read; nor does
+/// the suggested one open.
+#[test]
+fn a_portfolio_of_a_thousand_files_lists_them_without_reading_them() {
+    const N: usize = 1000;
+    let name = |i: usize| format!("f{i:04}.pdf");
+    let names: String = (0..N).map(|i| format!("({}) {} 0 R ", name(i), 5 + 2 * i)).collect();
+    let mut objs: Vec<Vec<u8>> = vec![
+        format!("<< /Type /Catalog /Pages 2 0 R /Collection << /D ({}) /View /D >> /Names << /EmbeddedFiles << /Names [{names}] >> >> >>", name(0))
+            .into_bytes(),
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_vec(),
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Resources << >> >>".to_vec(),
+    ];
+    let garbage = b"not a deflate stream";
+    for i in 0..N {
+        let stream = if i == 0 {
+            [format!("<< /Type /EmbeddedFile /Length {} >>\nstream\n", PAGE.len()).as_bytes(), PAGE, b"\nendstream"].concat()
+        } else {
+            [
+                format!("<< /Type /EmbeddedFile /Filter /FlateDecode /Params << /Size 5 >> /Length {} >>\nstream\n", garbage.len()).as_bytes(),
+                garbage,
+                b"\nendstream",
+            ]
+            .concat()
+        };
+        objs.push(stream);
+        objs.push(format!("<< /Type /Filespec /F ({0}) /UF ({0}) /EF << /F {1} 0 R >> >>", name(i), 4 + 2 * i).into_bytes());
+    }
+    let mut pdf = b"%PDF-1.7\n".to_vec();
+    let mut offsets = Vec::new();
+    for (i, o) in objs.iter().enumerate() {
+        offsets.push(pdf.len());
+        pdf.extend_from_slice(format!("{} 0 obj\n", i + 1).as_bytes());
+        pdf.extend_from_slice(o);
+        pdf.extend_from_slice(b"\nendobj\n");
+    }
+    let xref = pdf.len();
+    pdf.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objs.len() + 1).as_bytes());
+    for o in offsets {
+        pdf.extend_from_slice(format!("{o:010} 00000 n \n").as_bytes());
+    }
+    pdf.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objs.len() + 1).as_bytes());
+
+    let mut h = opened(pdf, true);
+    h.run_steps(4);
+    assert_eq!(tabs(&h).0, ["portfolio.pdf"], "the suggested file doesn't open by itself");
+    let doc = h.state().views[0].id;
+    let listed = h.state().session.get(doc).unwrap().info.attachments.len();
+    assert_eq!(listed, N, "every file is listed");
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    let notice = crate::support::shown_notice(&h);
+    assert!(!notice.as_deref().is_some_and(|text| text.contains("Couldn't")), "no file was read: {notice:?}");
+}
+
+/// A portfolio nested in a portfolio doesn't open a chain of tabs either when opened manually.
 #[test]
 fn a_portfolio_inside_the_initial_document_waits_for_the_reader() {
-    // The initial document is itself a portfolio presenting a third file: opening the outer
-    // one opens one tab, not a chain of them.
+    // Opening the outer portfolio opens only its tab and names `inner.pdf`; opening `inner.pdf`
+    // manually opens only `inner.pdf` (not `deep.pdf`), shows its file list, and names `deep.pdf`.
     let inner = portfolio("/Collection << /D (deep.pdf) >>", &[("deep.pdf", PAGE)]);
     let mut h = opened(portfolio("/Collection << /D (inner.pdf) >>", &[("inner.pdf", &inner)]), true);
+    h.run_steps(4);
+    assert_eq!(tabs(&h), (vec!["portfolio.pdf".into()], Some("portfolio.pdf".into())));
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("inner.pdf")));
+    let (ctx, doc) = (h.ctx.clone(), h.state().views[0].id);
+    let index = h.state().session.get(doc).unwrap().info.attachments.iter().position(|a| a.name == "inner.pdf").unwrap();
+    h.state_mut().attachment_action(&ctx, doc, index, true);
+    h.run_steps(4);
     assert_eq!(tabs(&h), (vec!["portfolio.pdf".into(), "inner.pdf".into()], Some("inner.pdf".into())));
+    assert!(panel_shown(&h, RightPanel::Attachments));
+    assert!(crate::support::shown_notice(&h).as_deref().is_some_and(|text| text.contains("deep.pdf")));
     // Its own tab still shows its files.
     select(&mut h, 0);
     assert!(panel_shown(&h, RightPanel::Attachments));

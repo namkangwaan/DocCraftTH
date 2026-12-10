@@ -17,11 +17,11 @@ impl PdfCraftApp {
                 return;
             }
         };
-        if pdfcraft_engine::remote_document_path_is_absolute(&file) {
-            self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
-            return;
-        }
-        self.open_resolved_remote_link(path, destination);
+        // Every local file waits for the user, relative or absolute: `../` climbs out of the
+        // document's folder, and a symbolic link or junction can lead anywhere. The question names
+        // the real file, so a link is not shown by its own name.
+        let path = real_path(path);
+        self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
     }
 
     /// Take a pending request exactly once. Closing its source invalidates the request.
@@ -226,6 +226,25 @@ impl PdfCraftApp {
         {
             self.open_url(&p.url);
         }
+    }
+}
+
+/// `path` with its symbolic links and junctions followed, as people read it (without Windows'
+/// `\\?\` prefix). Only the file system's names are read, never the file. A path that doesn't
+/// resolve (a file not there yet) stays as it is.
+#[cfg(not(target_arch = "wasm32"))]
+fn real_path(path: std::path::PathBuf) -> std::path::PathBuf {
+    let Ok(real) = std::fs::canonicalize(&path) else { return path };
+    if !cfg!(windows) {
+        return real;
+    }
+    let text = real.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return std::path::PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) => std::path::PathBuf::from(rest),
+        None => real,
     }
 }
 

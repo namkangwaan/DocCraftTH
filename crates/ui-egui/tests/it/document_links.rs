@@ -146,6 +146,12 @@ fn click_link_at(h: &mut Harness<'static, PdfCraftApp>, y: f32) {
     click_at(h, at);
 }
 
+/// Answer Allow to the question every local file a link names waits for.
+fn allow_local_file(h: &mut Harness<'static, PdfCraftApp>) {
+    h.get_by_label("Allow").click();
+    h.run_steps(2);
+}
+
 fn click_remote_link(h: &mut Harness<'static, PdfCraftApp>) {
     click_link(h);
 }
@@ -271,6 +277,7 @@ fn a_bookmark_to_another_pdf_opens_it_instead_of_moving_here() {
     std::fs::write(dir.join("target.pdf"), linked_pages(2, None)).unwrap();
     let mut h = bookmark_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()));
     click_bookmark(&mut h, "Chapter in target");
+    allow_local_file(&mut h);
     support::wait_until(&mut h, "remote document", |app| app.views.len() == 2);
     assert_eq!(h.state().views[0].current(), 0, "the source stays on its page");
     assert_eq!(h.state().active, Some(1));
@@ -340,6 +347,7 @@ fn a_local_gotor_link_opens_in_a_tab_and_applies_its_destination() {
     std::fs::write(dir.join("target.pdf"), linked_pages(2, None)).unwrap();
     let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", "[1 /FitH 200]");
     click_remote_link(&mut h);
+    allow_local_file(&mut h);
     support::wait_until(&mut h, "remote document", |app| app.views.len() == 2);
     assert_eq!(h.state().views.len(), 2);
     assert_eq!(h.state().active, Some(1));
@@ -381,6 +389,7 @@ fn a_gotor_link_to_a_named_destination_opens_at_its_page() {
     for (destination, page) in [("/there", 2), ("(here)", 1)] {
         let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", destination);
         click_remote_link(&mut h);
+        allow_local_file(&mut h);
         // The name is looked up off the UI thread, so the tab may open before it moves there.
         support::wait_until(&mut h, "remote document at its destination", |app| app.views.len() == 2 && app.views[1].current() == page);
         assert!(support::shown_notice(&h).is_none(), "{destination}: applied, so nothing to warn about");
@@ -388,6 +397,7 @@ fn a_gotor_link_to_a_named_destination_opens_at_its_page() {
     // A name the target doesn't define opens it at its first page, with the warning.
     let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", "/elsewhere");
     click_remote_link(&mut h);
+    allow_local_file(&mut h);
     assert!(support::step_until(&mut h, |h| h.state().views.len() == 2 && support::shown_notice(h).is_some()), "remote document and the warning");
     assert_eq!(h.state().views[1].current(), 0);
     let notice = support::shown_notice(&h);
@@ -404,6 +414,7 @@ fn a_remote_destination_survives_password_retries_and_cancel_opens_no_tab() {
 
     let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", "[1 /Fit]");
     click_remote_link(&mut h);
+    allow_local_file(&mut h);
     support::wait_until(&mut h, "remote password prompt", |app| app.password_prompt.as_ref().is_some_and(|p| p.name == "target.pdf"));
     assert!(h.state().password_prompt.is_some());
     assert_eq!(h.state().views.len(), 1);
@@ -419,6 +430,7 @@ fn a_remote_destination_survives_password_retries_and_cancel_opens_no_tab() {
 
     let mut cancelled = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), "target.pdf", "[1 /Fit]");
     click_remote_link(&mut cancelled);
+    allow_local_file(&mut cancelled);
     support::wait_until(&mut cancelled, "cancelled target password prompt", |app| {
         app.password_prompt.as_ref().is_some_and(|p| p.name == "target.pdf")
     });
@@ -445,6 +457,7 @@ fn a_gotor_link_to_a_directory_or_device_is_refused_without_reading_it() {
     for target in targets {
         let mut h = remote_harness(Some(dir.join("source.pdf").to_string_lossy().into_owned()), target, "[0 /Fit]");
         click_remote_link(&mut h);
+        allow_local_file(&mut h);
         assert!(support::step_until(&mut h, |h| support::shown_notice(h).is_some()), "relative invalid target refusal");
         assert_eq!(h.state().views.len(), 1, "{target} opens no tab");
         let toast = support::shown_notice(&h).unwrap().to_string();
@@ -655,6 +668,64 @@ fn an_absolute_gotor_waits_for_consent_and_keeps_its_destination_across_tabs() {
     assert!(!h.state().session.get(source).unwrap().dirty);
     assert!(support::step_collecting_urls(&mut h, 1).is_empty());
     std::fs::remove_dir_all(dir).unwrap();
+}
+
+/// A relative link that climbs out of the document's folder waits for the same question as an
+/// absolute one: the file isn't read (here it isn't there yet) until the user allows it.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_relative_gotor_out_of_the_folder_waits_for_consent_before_the_file_is_read() {
+    let _gpu = gpu();
+    let dir = std::env::temp_dir().join(format!("pdfcraft-ui-gotor-relative-consent-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("inbox")).unwrap();
+    std::fs::create_dir_all(dir.join("other")).unwrap();
+    let mut h = remote_harness(Some(dir.join("inbox/source.pdf").to_string_lossy().into_owned()), "../other/secret.pdf", "[1 /Fit]");
+    click_remote_link(&mut h);
+    let asked = h.state().pending_remote_link.as_ref().map(|p| p.path.clone());
+    assert!(asked.as_ref().is_some_and(|p| p.ends_with("other/secret.pdf") && !p.starts_with(dir.join("inbox"))), "{asked:?}");
+    h.get_by_label("Allow");
+    h.run_steps(3);
+    assert_eq!(h.state().views.len(), 1, "nothing opens before the user answers");
+    assert!(support::shown_notice(&h).is_none(), "the missing target is not looked at before consent");
+    std::fs::write(dir.join("other/secret.pdf"), linked_pages(2, None)).unwrap();
+    h.get_by_label("Allow").click();
+    support::wait_until(&mut h, "approved relative target", |app| app.views.len() == 2);
+    assert_eq!(h.state().views[1].current(), 1, "the destination survives the question");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// A folder link (a symbolic link, or a junction on Windows) inside the document's folder that
+/// leads elsewhere is not shown by its own name: the question names the real file, and nothing is
+/// read before the answer.
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn a_gotor_through_a_folder_link_names_the_real_file_and_waits() {
+    let _gpu = gpu();
+    let dir = std::env::temp_dir().join(format!("pdfcraft-ui-gotor-folder-link-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(dir.join("inbox")).unwrap();
+    std::fs::create_dir_all(dir.join("other")).unwrap();
+    std::fs::write(dir.join("other/secret.pdf"), linked_pages(1, None)).unwrap();
+    // Joined part by part: `mklink` doesn't take `/` as a separator.
+    let alias = dir.join("inbox").join("alias");
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(dir.join("other"), &alias).unwrap();
+    // A junction needs no administrator rights, unlike a symbolic link.
+    #[cfg(windows)]
+    assert!(
+        std::process::Command::new("cmd").arg("/C").arg("mklink").arg("/J").arg(&alias).arg(dir.join("other")).output().unwrap().status.success(),
+        "junction"
+    );
+    let mut h = remote_harness(Some(dir.join("inbox/source.pdf").to_string_lossy().into_owned()), "alias/secret.pdf", "[0 /Fit]");
+    click_remote_link(&mut h);
+    let asked = h.state().pending_remote_link.as_ref().map(|p| p.path.clone());
+    let real = std::fs::canonicalize(dir.join("other/secret.pdf")).unwrap();
+    let real_name = real.to_string_lossy().trim_start_matches(r"\\?\").to_string();
+    assert_eq!(asked.as_ref().map(|p| p.to_string_lossy().into_owned()), Some(real_name.clone()), "the link's own name isn't shown");
+    h.get_by_label_contains(&real_name);
+    assert_eq!(h.state().views.len(), 1, "nothing opens before the user answers");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[cfg(not(target_arch = "wasm32"))]

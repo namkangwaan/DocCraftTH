@@ -3856,3 +3856,5 @@ review-suggestion	Replacement text	ข้อความแทนที่
 	The new field uses Helvetica, not {family}: that font can't be embedded in a form.	ช่องใหม่ใช้ Helvetica แทน {family}: ฝังแบบอักษรนั้นในแบบฟอร์มไม่ได้
 	The new field uses Helvetica, not {family}: this form is signed, and adding a font would change what was signed.	ช่องใหม่ใช้ Helvetica แทน {family}: แบบฟอร์มนี้มีลายเซ็นแล้ว การเพิ่มแบบอักษรจะเปลี่ยนสิ่งที่ลงนามไว้
 	Based on {upstream} by the ArtCraft team	พัฒนาต่อจาก {upstream} โดยทีม ArtCraft
+	This document asks to hide the toolbars and panels. Press {key} to hide them.	เอกสารนี้ขอซ่อนแถบเครื่องมือและแผง กด {key} เพื่อซ่อน
+	This portfolio suggests {name}. Open it from the Attachments panel.	แฟ้มรวมเอกสารนี้แนะนำไฟล์ {name} เปิดได้จากแผงไฟล์แนบ
