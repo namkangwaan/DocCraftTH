@@ -228,7 +228,7 @@ impl crate::PdfCraftApp {
 
     fn notify_interface_kept(&mut self) {
         let key = Self::interface_toggle_key();
-        self.notify_fmt("Safe mode kept the menu and toolbars visible. Press {key} to hide or show them.", &[("key", &key)]);
+        self.notify_fmt("Safe mode kept the menu visible. Press {key} to show the menu.", &[("key", &key)]);
     }
 
     fn notify_interface_hidden(&mut self) {
@@ -290,6 +290,18 @@ mod tests {
     }
 
     const FITTED: PageNow = PageNow { size: vec2(200.0, 300.0), margins: vec2(140.0, 56.0), zoom: None };
+
+    #[test]
+    fn a_hide_request_tells_the_user_to_press_the_key_to_show_the_menu() {
+        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/security/repro/hide-chrome-launch-pdf.pdf");
+        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+        let ctx = egui::Context::default();
+        let mut app = crate::PdfCraftApp::for_unit_tests();
+        app.open_bytes(&ctx, "hide-chrome-launch-pdf.pdf", None, bytes).unwrap();
+        let said = crate::notices::texts(&mut app, &ctx).join("\n");
+        assert!(said.contains("Press") && said.contains("to show the menu"), "the notice tells how to show the menu: {said}");
+        assert!(!app.hidden_interface().menubar && !app.hidden_interface().toolbar);
+    }
 
     #[test]
     fn a_document_cannot_hide_the_menu_or_toolbar_and_the_user_can_bring_them_back() {
