@@ -120,7 +120,7 @@ impl Host {
 /// A click or the console is the user asking. Page open, calculate, format, validate, keystroke,
 /// focus and timers run because the file said so.
 fn user_asked(event: &str) -> bool {
-    matches!(event, "Mouse Up" | "Mouse Down" | "Console")
+    matches!(event, "Mouse Up" | "Mouse Down" | "Console" | "click")
 }
 
 /// Safe mode's notice for a request that would leave the document, and a console line.
@@ -146,6 +146,45 @@ fn blocked_outbound(request: &Request) -> Option<(&'static str, String)> {
         _ => alert.to_string(),
     };
     Some((alert, console))
+}
+
+/// What [`admit_outbound`] kept after [`Host::request`].
+pub struct Admitted {
+    pub requests: Vec<Request>,
+    pub alerts: Vec<Message>,
+    pub console: Vec<String>,
+}
+
+/// Run `request` through [`Host::request`]. Callers that turn another script effect into a
+/// [`Request`] (XFA included) use this so there is no second copy of the safe-mode rule.
+pub fn admit_outbound(document_safe: bool, event_name: &str, request: Request) -> Admitted {
+    let mut host = Host {
+        event_name: event_name.to_string(),
+        fields: Arc::new(Vec::new()),
+        icons: Vec::new(),
+        objects: Default::default(),
+        field_keys: Default::default(),
+        changed: BTreeSet::new(),
+        formatted: BTreeSet::new(),
+        alerts: Vec::new(),
+        console: Vec::new(),
+        requests: Vec::new(),
+        doc: DocInfo { document_safe, ..DocInfo::default() },
+        calculations: Vec::new(),
+        calculate_depth: 0,
+        calculation_evaluations: 0,
+        calculation_limit_exceeded: false,
+        calculation_work: 0,
+        current_event: JsValue::undefined(),
+        reset_calls: 0,
+        reset_limit_exceeded: false,
+        kept: 0,
+        retained: 0,
+        dropped: 0,
+        layers_changed: BTreeSet::new(),
+    };
+    host.request(request);
+    Admitted { requests: host.requests, alerts: host.alerts, console: host.console }
 }
 
 pub(crate) type Shared = RefCell<Host>;

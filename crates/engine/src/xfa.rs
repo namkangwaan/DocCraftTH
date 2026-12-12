@@ -50,10 +50,7 @@ fn timeout_for(activity: &str) -> std::time::Duration {
 /// Requests only a click may make (anything else asking is noted and ignored).
 fn click_only(e: &XfaEffect) -> Option<&'static str> {
     match e {
-        XfaEffect::Print => Some("print"),
         XfaEffect::SaveAs => Some("save"),
-        XfaEffect::LaunchUrl(_) => Some("open a link"),
-        XfaEffect::OpenAttachment { .. } => Some("open an attached file"),
         XfaEffect::ShowPanel(_) => Some("show a side panel"),
         XfaEffect::SetFocus(_) => Some("move the focus"),
         _ => None,
@@ -636,6 +633,18 @@ impl<'a, 'b> Runner<'a, 'b> {
         }
     }
 
+    /// Turn an XFA effect into a viewer [`Request`] through [`pdfcraft_js::admit_outbound`],
+    /// which calls `Host::request`. A click may still ask; anything else is a notice.
+    fn admit(&mut self, ev: &ScriptEvent, request: Request) {
+        let event = if ev.activity == "click" { "click" } else { ev.activity.as_str() };
+        let admitted = pdfcraft_js::admit_outbound(true, event, request);
+        self.run.out.requests.extend(admitted.requests);
+        for message in admitted.alerts {
+            self.alert(message);
+        }
+        self.console(admitted.console);
+    }
+
     /// Show message `m`, up to [`MAX_ALERTS_PER_EVENT`] for one event; the rest are counted.
     fn alert(&mut self, m: crate::js::Message) {
         if self.run.out.alerts.len() < MAX_ALERTS_PER_EVENT {
@@ -946,10 +955,12 @@ impl<'a, 'b> Runner<'a, 'b> {
                         self.reset(run.names())?;
                     }
                 }
-                XfaEffect::Print => self.run.out.requests.push(Request::Print),
+                // Print, links and attached files go through `Host::request` (safe mode). Save As
+                // stays a click-only viewer action and is not one of those.
+                XfaEffect::Print => self.admit(ev, Request::Print),
                 XfaEffect::SaveAs => self.run.out.requests.push(Request::SaveAs),
-                XfaEffect::LaunchUrl(u) => self.run.out.requests.push(Request::LaunchUrl(u.clone())),
-                XfaEffect::OpenAttachment { name, open } => self.run.out.requests.push(Request::OpenAttachment { name: name.clone(), open: *open }),
+                XfaEffect::LaunchUrl(u) => self.admit(ev, Request::LaunchUrl(u.clone())),
+                XfaEffect::OpenAttachment { name, open } => self.admit(ev, Request::OpenAttachment { name: name.clone(), open: *open }),
                 XfaEffect::ShowPanel(p) => self.run.out.requests.push(Request::ShowPanel(*p)),
                 XfaEffect::SetFocus(som) => {
                     self.focus_requests.push((self.run.out.requests.len(), Some(som.clone())));
