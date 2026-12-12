@@ -10,16 +10,15 @@ impl PdfCraftApp {
         }
         let Some(source_doc) = self.session.get(source) else { return };
         let source_path = source_doc.path.clone();
-        let path = match pdfcraft_engine::resolve_remote_document_path(source_path.as_deref().map(std::path::Path::new), &file) {
+        let path = match pdfcraft_engine::remote_link_dialog_path(source_path.as_deref().map(std::path::Path::new), &file) {
             Ok(path) => path,
             Err(e) => {
                 self.notify_fmt("Couldn't follow linked PDF: {reason}", &[("reason", &e.to_string())]);
                 return;
             }
         };
-        // Relative and absolute targets both wait. Canonicalize first so the confirm dialog
-        // names the real file, including when the link is a symlink.
-        let path = std::fs::canonicalize(&path).unwrap_or(path);
+        // Relative and absolute targets both wait. The dialog path is already the real path
+        // when the file is local, and the share path when it names another computer.
         self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
     }
 
@@ -234,6 +233,28 @@ mod remote_link_tests {
         assert_eq!(shown.as_deref(), Some(real.as_path()), "a relative path waits and names the real file: {shown:?}");
         assert_eq!(app.pending_opens.len(), before, "nothing is queued until the user allows it");
         let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn windows_paths_wait_and_name_the_resolved_path() {
+        let ctx = egui::Context::default();
+        let mut app = PdfCraftApp::for_unit_tests();
+        app.open_bytes(&ctx, "gotor-parent.pdf", Some(r"C:\inbox\gotor-parent.pdf".into()), repro()).unwrap();
+        let id = app.views[0].id;
+        let before = app.pending_opens.len();
+        let shown =
+            |app: &PdfCraftApp| app.pending_remote_link.as_ref().map(|pending| pending.path.to_string_lossy().replace('/', "\\")).unwrap_or_default();
+        app.open_remote_link(id, r"..\other\secret.pdf".into(), pdfcraft_render::RemoteDestination::Default);
+        assert_eq!(shown(&app), r"C:\other\secret.pdf", "dotdot is folded in the dialog");
+        assert_eq!(app.pending_opens.len(), before);
+        app.pending_remote_link = None;
+        app.open_remote_link(id, r"\\server\share\x.pdf".into(), pdfcraft_render::RemoteDestination::Default);
+        assert_eq!(shown(&app), r"\\server\share\x.pdf", "a UNC path is shown, not opened");
+        assert_eq!(app.pending_opens.len(), before);
+        app.pending_remote_link = None;
+        app.open_remote_link(id, "C:x.pdf".into(), pdfcraft_render::RemoteDestination::Default);
+        assert_eq!(shown(&app), r"C:\inbox\x.pdf", "a drive-relative path joins the source folder");
+        assert_eq!(app.pending_opens.len(), before);
     }
 
     #[cfg(unix)]
