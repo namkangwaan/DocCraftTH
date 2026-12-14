@@ -603,7 +603,7 @@ mod review13_ui_tests {
                 assert_eq!(reopened.get(id).unwrap().info.pages.len(), 2, "the saved file is the two-page source, not the one-page active file");
             } else if request == "print();" {
                 assert_eq!(app.active_ids().unwrap().1, old, "Print must retain its source as the active document");
-                assert!(app.dialogs.is_open::<craft::print::ui::HostedPrint>());
+                assert!(app.dialogs.is_open::<crate::print_ui::HostedPrint>());
                 assert_eq!(app.print_draft.current_page, 1);
                 assert!(files.file(&saved).is_none());
             } else {

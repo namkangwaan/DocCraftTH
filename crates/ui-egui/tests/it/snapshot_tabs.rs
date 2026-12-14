@@ -79,7 +79,7 @@ fn the_area_stays_after_print_area() {
     snapshot_in(&mut h, 0, area);
     h.get_by_label("Print area…").click();
     h.run_steps(4);
-    assert!(h.state().dialogs.is_open::<craft::print::ui::HostedPrint>());
+    assert!(h.state().dialogs.is_open::<pdfcraft_ui_egui::HostedPrint>());
     assert_eq!(h.state().views[0].session.area_pick, Some((0, area)));
 }
 

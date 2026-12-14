@@ -4,11 +4,9 @@
 //! The draft is the model; the fields are what the rows edit. The shared job settings (printer,
 //! copies, collate, grayscale, two-sided) live in the dialog's `State`, not in the fields.
 
-use craft::print::ui::PrintSection;
-use craft_ui::buttons::Button;
-use craft_ui::choice::Segmented;
-use craft_ui::contract::{Bind, Entry, Props as _, Show as _, ShowContainer as _, clicked};
-use craft_ui::layout_components::Row;
+use super::view::PrintSection;
+use craft_ui::buttons::{Button, ToggleButton};
+use craft_ui::contract::{Bind, Props as _, Show as _, clicked};
 use craft_ui::patterns::form_dialogs::{DialogFields, Param, ParamKind};
 use craft_ui::runtime::env::{Label, UnitKind};
 use pdfcraft_engine::print::{self, Binding, BookletSubset, Content, Orientation, PageOrder, Subset, spool};
@@ -94,7 +92,7 @@ fn number(key: &str, label: Label, (lo, hi): (f64, f64), value: f64, step: f64, 
 }
 
 fn note(key: &str, text: impl AsRef<str>) -> Param {
-    Param::read_only_text(key, Label::default(), lbl(text))
+    Param::read_only_text(key, Label::default(), lbl(text)).full_width()
 }
 
 fn unit_kind(unit: Unit) -> UnitKind {
@@ -111,7 +109,8 @@ fn unit_kind(unit: Unit) -> UnitKind {
 fn button_row(key: &str, label: Label, buttons: Vec<(&'static str, Label, bool, Option<Label>)>) -> Param {
     Param::custom(key, label, move |ui, _, cx| {
         let mut last = None;
-        Row::new().show(ui, |ui, _| {
+        ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(6.0, 6.0);
             for (id, text, enabled, tip) in &buttons {
                 let mut button = Button::new(text.clone()).enabled(*enabled).id_salt(*id);
                 if let Some(tip) = tip {
@@ -121,10 +120,10 @@ fn button_row(key: &str, label: Label, buttons: Vec<(&'static str, Label, bool, 
                 if clicked(&shown) {
                     cx.request_action(*id);
                 }
-                last = Some(shown);
+                last = Some(shown.response);
             }
         });
-        last.map_or_else(|| ui.response(), |b| b.response)
+        last.unwrap_or_else(|| ui.response())
     })
     .full_width()
 }
@@ -141,17 +140,23 @@ fn handling_tabs(d: &PrintDraft) -> Param {
         (Handling::Label, lbl(tl!("Label"))),
     ];
     let name = lbl(tl!("Page Sizing & Handling"));
-    Param::custom("handling", name.clone(), move |ui, fields, _| {
+    Param::custom("handling", name, move |ui, fields, _| {
         let now = fields.text("handling").unwrap_or("size").to_owned();
-        let entries: Vec<Entry<String>> =
-            tabs.iter().map(|(h, text)| Entry::new(id_of(&HANDLING, *h).to_owned(), text.clone()).enabled(!area || *h == Handling::Size)).collect();
-        let shown = Segmented::new(name.clone(), Bind::given(now.clone()), &entries).show(ui);
-        if let Some(picked) = shown.value().cloned()
-            && picked != now
-        {
-            fields.set("handling", picked);
-        }
-        shown.response
+        let mut last = None;
+        let group = ui.horizontal_wrapped(|ui| {
+            ui.spacing_mut().item_spacing = egui::vec2(4.0, 4.0);
+            for (h, text) in &tabs {
+                let id = id_of(&HANDLING, *h);
+                let active = now == id;
+                let enabled = !area || *h == Handling::Size;
+                let shown = ToggleButton::new(text.clone(), Bind::given(active)).enabled(enabled).id_salt(id).show(ui);
+                if shown.value().copied() == Some(true) && !active {
+                    fields.set("handling", id.to_owned());
+                }
+                last = Some(shown.response);
+            }
+        });
+        last.unwrap_or(group.response)
     })
     .full_width()
 }
@@ -182,7 +187,7 @@ fn content_row(d: &PrintDraft) -> Param {
             (Content::FormFieldsOnly, lbl(tl!("Form fields only"))),
         ],
     );
-    choice("content", lbl(tl!("Comments & Forms")), opts, id_of(&CONTENT, d.content))
+    choice("content", lbl(tl!("Show")), opts, id_of(&CONTENT, d.content))
 }
 
 fn paper_section(d: &PrintDraft, sizes: &[(f64, f64)], units: Unit, no_printers: bool) -> PrintSection {
@@ -327,10 +332,12 @@ fn pages_section(d: &PrintDraft, count: usize, units: Unit, has_area: bool) -> P
         &SUBSET,
         vec![(Subset::All, lbl(tl!("All pages in range"))), (Subset::Odd, lbl(tl!("Odd pages only"))), (Subset::Even, lbl(tl!("Even pages only")))],
     );
+    let which_param = radio("which", lbl(tl!("Pages to Print")), options(&WHICH, which), id_of(&WHICH, d.which));
+    let which_param = if has_area || !d.selected.is_empty() { which_param.stacked_options() } else { which_param.options_in_row() };
     PrintSection::new(
         lbl(tl!("Pages to Print")),
         vec![
-            radio("which", lbl(tl!("Pages to Print")), options(&WHICH, which), id_of(&WHICH, d.which)),
+            which_param,
             // Typed text, not a from-to range: it reads page labels ("iii", "1-4").
             Param::new("range", lbl(tl!("Pages")), ParamKind::text(d.range.clone())).hint(lbl(format!("1-{count}"))).enabled_when("which", "range"),
             choice("subset", row_label(tl!("More options:")), subset, id_of(&SUBSET, d.subset)),
@@ -350,10 +357,12 @@ fn sizing_section(d: &PrintDraft) -> PrintSection {
         ("shrink".to_owned(), lbl(tl!("Shrink oversized pages"))),
         ("custom".to_owned(), row_label(tl!("Custom scale:"))),
     ];
-    params.push(size(radio("size", lbl(tl!("Size")), sizing, print::names::size_mode(d.size))));
+    params.push(size(radio("size", lbl(tl!("Size")), sizing, print::names::size_mode(d.size)).stacked_options()));
     let scale = (*CUSTOM_SCALE.start(), *CUSTOM_SCALE.end());
     params.push(size(
-        number("custom_scale", lbl(tl!("Custom scale")), scale, d.custom_scale, 1.0, 0, UnitKind::Percent).enabled_when("size", "custom"),
+        number("custom_scale", lbl(tl!("Custom scale")), scale, d.custom_scale, 1.0, 0, UnitKind::Percent)
+            .under_option("custom")
+            .enabled_when("size", "custom"),
     ));
 
     params.push(label(note(

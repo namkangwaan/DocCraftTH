@@ -1,6 +1,7 @@
 //! Opening the Print dialog and running it each pass: the draft is the model, `HostedPrint` is the dialog over it.
 
-use craft::print::ui::{Destination, DriverControls, Duplex as UiDuplex, HostedPrint, PrintLayout, Settings, State};
+use super::view::HostedPrint;
+use craft::print::ui::{Destination, DriverControls, Duplex as UiDuplex, PrintLayout, Settings, State};
 use craft_ui::patterns::form_dialogs::PagerStep;
 use craft_ui::primitives::{ThumbnailOptions, Thumbnails};
 use craft_ui::runtime::env::Label;

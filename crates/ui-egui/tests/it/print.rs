@@ -7,12 +7,13 @@
 
 use crate::support::AppHarness as _;
 use craft::host::{ManualJobs, Picked, ScriptedFiles};
-use craft::print::ui::{Destination, HostedPrint};
+use craft::print::ui::Destination;
 use craft_ui::dialog::{DialogId, HeldOk};
 use egui::accesskit::Role;
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use pdfcraft_engine::print::spool;
+use pdfcraft_ui_egui::HostedPrint;
 use pdfcraft_ui_egui::PdfCraftApp;
 use serde_json::json;
 use std::path::{Path, PathBuf};
@@ -1878,4 +1879,54 @@ fn each_printer_keeps_whether_it_prints_the_pages_reversed() {
     r.pick(Some("Stacker"));
     r.settle();
     assert_eq!(reversed(&r), (to("Stacker"), true));
+}
+
+fn collect_painted_texts(shape: &egui::Shape, out: &mut Vec<String>) {
+    match shape {
+        egui::Shape::Text(text) => {
+            let s: String = text.galley.rows.iter().flat_map(|row| row.row.glyphs.iter().map(|g| g.chr)).filter(|&c| c != '\u{200b}').collect();
+            out.push(s);
+        }
+        egui::Shape::Vec(shapes) => shapes.iter().for_each(|s| collect_painted_texts(s, out)),
+        _ => {}
+    }
+}
+
+#[test]
+fn print_dialog_section_headings_are_never_truncated_in_en_and_th() {
+    let cases = [
+        ("en", vec!["Pages to Print", "Page Sizing & Handling", "Comments & Forms", "Advanced", "Label"]),
+        ("th", vec!["หน้าที่จะพิมพ์", "การปรับขนาดและจัดการหน้า", "ความคิดเห็นและแบบฟอร์ม", "ขั้นสูง", "ป้ายชื่อ"]),
+    ];
+    for (lang, headings) in cases {
+        for size in [egui::vec2(1280.0, 800.0), egui::vec2(1400.0, 900.0)] {
+            let jobs = Arc::new(ManualJobs::new());
+            let files = Arc::new(saves(1));
+            let (host_jobs, host_files) = (jobs.clone(), files.clone());
+            let mut h = Harness::builder().with_size(size).build_eframe(move |cc| {
+                crate::support::install_runtime_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows));
+                let mut app = crate::support::test_app(crate::support::host_with(host_jobs, host_files));
+                app.set_option(&cc.egui_ctx, "language", lang).unwrap();
+                app.open_bytes(&cc.egui_ctx, "form.pdf", None, include_bytes!("../data/form.pdf").to_vec()).unwrap();
+                app
+            });
+            h.run_steps(4);
+            assert!(h.execute("print.dialog"));
+            h.run_steps(6);
+            let mut painted = Vec::new();
+            h.output().shapes.iter().for_each(|clipped| collect_painted_texts(&clipped.shape, &mut painted));
+            for heading in &headings {
+                assert!(painted.iter().any(|t| t == heading), "{lang}@{size:?}: heading {heading:?} was not painted whole; painted={painted:?}");
+            }
+        }
+    }
+}
+
+#[test]
+fn print_dialog_preview_fills_viewer_stage() {
+    let mut h = harness();
+    h.open();
+    h.settle();
+    let px = h.hosted().preview_size_px().expect("preview paper size recorded");
+    assert!(px[1] >= 420, "preview paper height ({}) should fill the large viewer stage (>= 420 px)", px[1]);
 }
