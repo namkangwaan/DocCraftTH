@@ -64,8 +64,8 @@ pub mod panes;
 pub mod tab_group;
 mod tool_hint;
 pub use print_ui::{
-    DefaultPaperSource, Handling as PrintHandling, OptionsSource, PrintDraft, PrinterPapersSource, PrinterSetup, PrinterSource, Spooler,
-    TwoSidedSource, Which as PrintWhich, system_printers, system_two_sided,
+    DefaultPaperSource, Handling as PrintHandling, HostedPrint, OptionsSource, PrintAnswer, PrintDraft, PrinterPapersSource, PrinterSetup,
+    PrinterSource, Spooler, TwoSidedSource, Which as PrintWhich, system_printers, system_two_sided,
 };
 pub use redact_ui::{HiddenDraft, RedactPrefs, SearchDraft as RedactSearchDraft, SearchMode as RedactSearchMode};
 pub use tab_group::{TabGroup, TabGroupColor, TabGroupId};

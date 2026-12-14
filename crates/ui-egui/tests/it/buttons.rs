@@ -1,6 +1,6 @@
 //! Push buttons run their actions (Reset form, Named, …) without a JavaScript engine.
 
-use craft::print::ui::HostedPrint;
+use pdfcraft_ui_egui::HostedPrint;
 use egui_kittest::Harness;
 use egui_kittest::kittest::Queryable;
 use pdfcraft_ui_egui::PdfCraftApp;

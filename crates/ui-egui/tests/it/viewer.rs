@@ -1206,7 +1206,7 @@ fn marquee_zoom_and_snapshot() {
 /// Print area… opens Print on just that area (Fit to paper), and Save as image… writes a PNG.
 #[test]
 fn a_snapshot_area_prints_alone_or_saves_as_an_image() {
-    use craft::print::ui::HostedPrint;
+    use pdfcraft_ui_egui::HostedPrint;
     use pdfcraft_ui_egui::PrintWhich;
     let dir = std::env::temp_dir().join(format!("pdfcraft-area-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
