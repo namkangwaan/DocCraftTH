@@ -208,6 +208,9 @@ pub fn remote_link_dialog_path(source: Option<&Path>, raw: &str) -> Result<PathB
     let trimmed = raw.trim();
     // A leading double slash is a share or a device path. Shares are shown and not touched.
     // Device paths stay refused, with no filesystem access.
+    if is_device_path(trimmed) {
+        return Err(RemoteDocumentPathError::NotLocal(craft_docpath::Refused::Device));
+    }
     if trimmed.starts_with(r"\\") || trimmed.starts_with("//") {
         return match unc_dialog_path(trimmed) {
             Some(path) => Ok(path),
@@ -221,10 +224,14 @@ pub fn remote_link_dialog_path(source: Option<&Path>, raw: &str) -> Result<PathB
     Ok(canonicalize_local(&path))
 }
 
+fn is_device_path(trimmed: &str) -> bool {
+    trimmed.starts_with(r"\\?\") || trimmed.starts_with(r"\\.\") || trimmed.starts_with(r"\??\") || trimmed.starts_with("/??/")
+}
+
 /// `\\server\share\...` or `//server/share/...`. Device paths (`\\?\`, `\\.`, `\??\`) are not UNC shares.
 fn unc_dialog_path(raw: &str) -> Option<PathBuf> {
     let trimmed = raw.trim();
-    if trimmed.starts_with(r"\\?\") || trimmed.starts_with(r"\\.\") || trimmed.starts_with(r"\??\") || trimmed.starts_with("/??/") {
+    if is_device_path(trimmed) {
         return None;
     }
     let slashed = trimmed.starts_with(r"\\") || trimmed.starts_with("//");

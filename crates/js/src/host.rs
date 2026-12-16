@@ -143,6 +143,7 @@ fn blocked_outbound(request: &Request) -> Option<(&'static str, String)> {
         Request::OpenAttachment { name, .. } => format!(
             "Safe mode blocked opening an attached file. A field script asked to open the attached file {name}; only a button may open an attached file"
         ),
+        Request::LaunchUrl(address) | Request::Submit(address) | Request::Mail(address) => format!("{alert} It asked for {address}"),
         _ => alert.to_string(),
     };
     Some((alert, console))
