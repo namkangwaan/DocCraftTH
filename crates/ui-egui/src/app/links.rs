@@ -270,6 +270,7 @@ mod remote_link_tests {
         app.open_remote_link(id, "../other/secret.pdf".into(), pdfcraft_render::RemoteDestination::Default);
         let secret = root.join("other/secret.pdf");
         let real = std::fs::canonicalize(&secret).unwrap();
+        let real = PathBuf::from(real.to_string_lossy().trim_start_matches(r"\\?\"));
         let shown = app.pending_remote_link.as_ref().map(|pending| pending.path.clone());
         assert_eq!(shown.as_deref(), Some(real.as_path()), "a relative path waits and names the real file: {shown:?}");
         assert_eq!(app.pending_opens.len(), before, "nothing is queued until the user allows it");
