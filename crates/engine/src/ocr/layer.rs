@@ -44,7 +44,8 @@ pub(crate) fn add_text(doc: &mut Document, page: usize, words: &[PlacedWord]) ->
     let p = pdfcraft_model::pages(doc).get(page).cloned().ok_or_else(|| EditError::Invalid("OCR page does not exist".into()))?;
     let mut res = p.dict.get(b"Resources").map(|r| doc.resolve(r)).and_then(|r| r.as_dict().cloned()).unwrap_or_default();
     let mut fonts = res.get(b"Font").map(|f| doc.resolve(f)).and_then(|f| f.as_dict().cloned()).unwrap_or_default();
-    let chars: Vec<char> = words.iter().flat_map(|w| w.text.chars()).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
+    // A space is always in the set: the layer writes one between words read apart.
+    let chars: Vec<char> = words.iter().flat_map(|w| w.text.chars()).chain([' ']).collect::<std::collections::BTreeSet<_>>().into_iter().collect();
     // Match the extractor's em box (-200..800). Baselines below are offset by 0.2 em,
     // so search/selection rectangles span the detected image box.
     let blank = doc.add(Object::Stream(Stream::from_raw(Dict::new(), b"1000 0 0 -200 1000 800 d1\n".to_vec())));
@@ -100,11 +101,19 @@ pub(crate) fn add_text(doc: &mut Document, page: usize, words: &[PlacedWord]) ->
     // `pdfcraft_ocr::text_layer` (#3029), the text is drawn inside `q … Q` so the invisible
     // rendering mode cannot leak into later content streams on the page.
     let mut content = String::from("/OCR BMC\nq\nBT\n3 Tr\n");
+    let space = codes.get(&' ').and_then(|&(font, code)| Some((names.get(font)?, code)));
+    let mut previous: Option<&PlacedWord> = None;
     for w in words {
         let count = w.text.chars().count();
         if count == 0 || w.up[0].hypot(w.up[1]) <= 0.0 || w.across[0].hypot(w.across[1]) <= 0.0 {
             continue;
         }
+        if let (Some(p), Some((font, code))) = (previous, space)
+            && super::layer_spaces::gap_needs_space(p, w)
+        {
+            content.push_str(&super::layer_spaces::space_run(p, w, font, code));
+        }
+        previous = Some(w);
         let mut start = 0;
         let mut run = Vec::new();
         let mut font_index = None;

@@ -319,6 +319,9 @@ pub(crate) fn no_fallback_font(text: &str) -> EditError {
         return no_japanese_font();
     }
     let Some(ch) = text.chars().find(|c| !c.is_whitespace() && !is_win_ansi_char(*c)) else { return no_japanese_font() };
+    if is_thai_char(ch) {
+        return EditError::Invalid(thai_font_needed(ch));
+    }
     EditError::Invalid(format!(
         "the paragraph's font has no glyph for {ch} (U+{:04X}) and this build has no fallback font for it; \
          choose a font that has it (Load font… or Installed fonts…), or use an official release, which includes \
@@ -340,6 +343,9 @@ pub(crate) fn no_glyph_for(face: &EmbeddedFace, ch: char) -> EditError {
     if needs_japanese(ch) && pdfcraft_fonts::document_japanese_font().is_none() {
         return no_japanese_font();
     }
+    if is_thai_char(ch) {
+        return EditError::Invalid(thai_font_needed(ch));
+    }
     EditError::Invalid(format!(
         "the {} fallback font has no glyph for {ch} (U+{:04X}), and no fallback face covers the text; \
          choose a font that has it (Load font… or Installed fonts…), or use an official release, which includes \
@@ -347,6 +353,20 @@ pub(crate) fn no_glyph_for(face: &EmbeddedFace, ch: char) -> EditError {
         face.family,
         u32::from(ch)
     ))
+}
+
+fn is_thai_char(ch: char) -> bool {
+    matches!(u32::from(ch), 0x0E00..=0x0E7F)
+}
+
+/// What to tell the writer when Thai text reaches the Japanese and Latin fallbacks, which have no
+/// Thai glyphs: the font the text is in can't draw it, and a font that covers Thai can.
+fn thai_font_needed(ch: char) -> String {
+    let bundled = pdfcraft_fonts::document_thai_font().map(|f| format!(" ({} is built in)", f.family)).unwrap_or_default();
+    format!(
+        "the font of this text can't draw Thai characters such as {ch} (U+{:04X}); choose a font that has Thai in the font menu{bundled}, or use Load font\u{2026} or Installed fonts\u{2026}",
+        u32::from(ch)
+    )
 }
 
 /// This build has no Japanese face to draw replacement text with.

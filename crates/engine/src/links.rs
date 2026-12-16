@@ -4,13 +4,12 @@
 use icu_properties::props::Script;
 use std::path::{Path, PathBuf};
 
-/// The app's name in ArtCraft URLs (`getartcraft.com/apps/{APP}`, `github.com/storytold/{APP}`).
+/// The app's name in upstream ArtCraft URLs (`getartcraft.com/apps/{APP}`).
 pub const APP: &str = "pdfcraft";
 
-pub const DISCORD: &str = "https://discord.gg/JsTyFGvNK";
-pub const WEBSITE: &str = "https://getartcraft.com";
+/// The upstream app page, reported only as the MCP server's `websiteUrl`; oPDF shows no link to it.
 pub const APP_PAGE: &str = "https://getartcraft.com/apps/pdfcraft";
-pub const GITHUB: &str = "https://github.com/storytold/pdfcraft";
+pub const GITHUB: &str = "https://github.com/namkangwaan/DocCraftTH";
 
 /// A link and the registry command that opens it.
 #[derive(Clone, Copy, Debug)]
@@ -22,13 +21,8 @@ pub struct Link {
     pub icon: &'static str,
 }
 
-/// In the order they are shown.
-pub const LINKS: &[Link] = &[
-    Link { command: "help.discord", label: "Join the ArtCraft Discord", url: DISCORD, icon: "messages-square" },
-    Link { command: "help.app_page", label: "DTHFrame web page", url: APP_PAGE, icon: "globe" },
-    Link { command: "help.github", label: "DTHFrame on GitHub", url: GITHUB, icon: "code-xml" },
-    Link { command: "help.website", label: "ArtCraft website", url: WEBSITE, icon: "open" },
-];
+/// In the order they are shown. oPDF fork: no ArtCraft Discord, website or app page links.
+pub const LINKS: &[Link] = &[Link { command: "help.github", label: "oPDF on GitHub", url: GITHUB, icon: "code-xml" }];
 
 pub fn for_command(id: &str) -> Option<&'static Link> {
     LINKS.iter().find(|l| l.command == id)
@@ -334,7 +328,19 @@ fn canonicalize_local(path: &Path) -> PathBuf {
     if text.starts_with(r"\\") || text.starts_with("//") || (drive_letter(&text).is_some() && cfg!(unix)) {
         return path.to_path_buf();
     }
-    std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf())
+    let Ok(real) = std::fs::canonicalize(path) else { return path.to_path_buf() };
+    if !cfg!(windows) {
+        return real;
+    }
+    // Windows' verbatim prefix is not how people read a path.
+    let text = real.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => real,
+    }
 }
 
 /// Largest linked PDF a GoToR link may open (1 GiB, the largest size the large-file work measures).

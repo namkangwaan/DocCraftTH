@@ -48,9 +48,7 @@ fn custom<T>(f: impl FnOnce(&[Custom]) -> T) -> T {
 }
 
 fn exact_thai_face(family: &str, style: &str) -> Option<&'static crate::EmbeddedFace> {
-    crate::ui_thai_fonts()
-        .into_iter()
-        .find(|f| f.family.eq_ignore_ascii_case(family) && f.style.eq_ignore_ascii_case(style))
+    crate::ui_thai_fonts().into_iter().find(|f| f.family.eq_ignore_ascii_case(family) && f.style.eq_ignore_ascii_case(style))
 }
 
 fn bundled_face(id: FaceId) -> Option<&'static crate::EmbeddedFace> {
@@ -154,11 +152,7 @@ pub fn resolve_style(id: FaceId, bold: bool, italic: bool) -> FaceId {
     custom(|all| {
         all.iter()
             .position(|c| embedding::face_key(c.family) == key && c.bold == bold && c.italic == italic)
-            .or_else(|| {
-                (bold || italic)
-                    .then(|| all.iter().position(|c| embedding::face_key(c.family) == key && !c.bold && !c.italic))
-                    .flatten()
-            })
+            .or_else(|| (bold || italic).then(|| all.iter().position(|c| embedding::face_key(c.family) == key && !c.bold && !c.italic)).flatten())
             .and_then(|i| u16::try_from(i).ok())
             .map_or(id, |i| FaceId(i + FIRST_CUSTOM))
     })

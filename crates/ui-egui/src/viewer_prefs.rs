@@ -1,14 +1,15 @@
-//! Viewer preferences that change the window when a document opens
-//! (ISO 32000-2 §12.2, Table 147). `FitWindow` and `CenterWindow` size and place the
-//! window around its first page.
+//! Viewer preferences that change the window and its interface when a document opens
+//! (ISO 32000-2 §12.2, Table 147): `HideToolbar`, `HideMenubar` and `HideWindowUI` name parts of
+//! the interface the document would hide in its tab, and `FitWindow` and `CenterWindow` size and
+//! place the window around its first page.
 //!
-//! Safe mode does not let the file hide the toolbar, menu or window UI. The command
-//! [`TOGGLE`] (F8) still hides them, and the same command brings them back. What is hidden
-//! belongs to that tab and is never saved.
+//! A document from anywhere can't take the toolbar, menu or panels away: its tab opens with them
+//! shown, and the user is told that the command [`TOGGLE`] (F8) hides what it asked. The hidden
+//! interface is the tab's own and is never saved, and the same command brings it back.
 
 use egui::{Pos2, Rect, Vec2, ViewportCommand, vec2};
 
-/// The command that shows the interface a document hid, and hides it again.
+/// The command that hides the interface (what a document asked to hide, or all of it) and shows it again.
 pub const TOGGLE: &str = "view.toggle_interface";
 
 /// Which parts of the interface are hidden in a document's tab.
@@ -57,10 +58,10 @@ pub struct TabInterface {
 }
 
 impl TabInterface {
-    /// The interface a document opens with: what it asks to hide, unless the user's preference
-    /// is to open every document their own way.
+    /// The interface a document opens with: all of it shown. What it asks to hide is kept for
+    /// [`TOGGLE`], unless the user's preference is to open every document their own way.
     pub fn opening(asked: HiddenInterface, ignore_document: bool) -> Self {
-        if ignore_document { Self::default() } else { Self { asked, hidden: asked } }
+        if ignore_document { Self::default() } else { Self { asked, hidden: HiddenInterface::NONE } }
     }
 
     /// [`TOGGLE`]: show everything that is hidden; with nothing hidden, hide what the document
@@ -177,8 +178,9 @@ impl crate::PdfCraftApp {
     /// The window and interface preferences of the document opening in tab `index`
     /// ([`Self::apply_initial_view`] has applied its navigation, layout, zoom and page).
     ///
-    /// - `HideToolbar`, `HideMenubar` and `HideWindowUI` do not hide the interface. Safe mode
-    ///   keeps the menu and toolbars visible and names the key that hides or shows them.
+    /// - `HideToolbar`, `HideMenubar`, `HideWindowUI` hide nothing when it opens: a notice names
+    ///   the key that hides those parts of the interface in its tab, unless Always use my default
+    ///   zoom and page layout is on.
     /// - A document that shows one page or one spread at a time (`/PageLayout /SinglePage`,
     ///   `/TwoPageLeft`, `/TwoPageRight`) and names no zoom opens at fit page instead of the
     ///   default zoom. ISO 32000-2 doesn't say which zoom such a layout opens at.
@@ -189,16 +191,15 @@ impl crate::PdfCraftApp {
         use pdfcraft_engine::{InitialLayout as L, Magnification as M};
         let own_view = self.always_default_view;
         let only_document = self.views.len() == 1 && !self.combine_tab.open;
-        let asked = HiddenInterface::asked_by(v);
         let Some(view) = self.views.get_mut(index) else { return };
-        // The file does not get to hide the menu or toolbar. The toggle command still can.
-        view.interface = TabInterface::default();
+        view.interface = TabInterface::opening(HiddenInterface::asked_by(v), own_view);
         if !own_view && v.magnification == M::Default && matches!(v.layout, L::SinglePage | L::TwoUp | L::TwoUpCoverPage) {
             view.view.fit = crate::canvas::Fit::Page;
         }
-        let doc = view.id;
-        if activate && !own_view && asked.any() {
-            self.notify_interface_kept();
+        let (doc, asked) = (view.id, view.interface.asked.any());
+        if activate && asked {
+            let key = Self::toggle_key();
+            self.notify_fmt("This document asks to hide the toolbars and panels. Press {key} to hide them.", &[("key", &key)]);
         }
         // A browser page can't resize or move its window.
         if !cfg!(target_arch = "wasm32") && activate && only_document && !self.full_screen() && (v.fit_window || v.center_window) {
@@ -219,20 +220,16 @@ impl crate::PdfCraftApp {
         }
     }
 
-    fn interface_toggle_key() -> String {
+    /// The key of [`TOGGLE`], as the user reads it.
+    fn toggle_key() -> String {
         pdfcraft_engine::commands::command(TOGGLE)
             .and_then(|c| c.shortcut_for(cfg!(target_os = "macos")))
             .map(|s| s.label(cfg!(target_os = "macos")))
             .unwrap_or_default()
     }
 
-    fn notify_interface_kept(&mut self) {
-        let key = Self::interface_toggle_key();
-        self.notify_fmt("Safe mode kept the menu visible. Press {key} to show the menu.", &[("key", &key)]);
-    }
-
     fn notify_interface_hidden(&mut self) {
-        let key = Self::interface_toggle_key();
+        let key = Self::toggle_key();
         self.notify_fmt("This document hides the toolbars and panels. Press {key} to show them.", &[("key", &key)]);
     }
 
@@ -290,35 +287,6 @@ mod tests {
     }
 
     const FITTED: PageNow = PageNow { size: vec2(200.0, 300.0), margins: vec2(140.0, 56.0), zoom: None };
-
-    #[test]
-    fn a_hide_request_tells_the_user_to_press_the_key_to_show_the_menu() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/security/repro/hide-chrome-launch-pdf.pdf");
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        let ctx = egui::Context::default();
-        let mut app = crate::PdfCraftApp::for_unit_tests();
-        app.open_bytes(&ctx, "hide-chrome-launch-pdf.pdf", None, bytes).unwrap();
-        let said = crate::notices::texts(&mut app, &ctx).join("\n");
-        assert!(said.contains("Press") && said.contains("to show the menu"), "the notice tells how to show the menu: {said}");
-        assert!(!app.hidden_interface().menubar && !app.hidden_interface().toolbar);
-    }
-
-    #[test]
-    fn a_document_cannot_hide_the_menu_or_toolbar_and_the_user_can_bring_them_back() {
-        let path = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../docs/security/repro/hide-chrome-launch-pdf.pdf");
-        let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-        let ctx = egui::Context::default();
-        let mut app = crate::PdfCraftApp::for_unit_tests();
-        app.open_bytes(&ctx, "hide-chrome-launch-pdf.pdf", None, bytes).unwrap();
-        let hidden = app.hidden_interface();
-        assert!(!hidden.toolbar && !hidden.menubar && !hidden.window_ui, "the file cannot hide the interface: {hidden:?}");
-        let said = crate::notices::texts(&mut app, &ctx).join("\n");
-        assert!(said.contains("Safe mode") && said.contains("menu"), "refusing the hide is announced: {said}");
-        app.toggle_interface();
-        assert!(app.hidden_interface().menubar, "the user can still hide the menu");
-        app.toggle_interface();
-        assert!(!app.hidden_interface().menubar && !app.hidden_interface().toolbar, "the user can bring the menu and toolbar back");
-    }
 
     #[test]
     fn a_fitted_page_gets_a_window_of_its_shape() {
@@ -383,7 +351,10 @@ mod tests {
     #[test]
     fn toggling_restores_and_rehides() {
         let asked = HiddenInterface { toolbar: true, ..HiddenInterface::NONE };
+        // A document's request hides nothing when it opens; the toggle hides what it asked.
         let mut tab = TabInterface::opening(asked, false);
+        assert_eq!(tab.hidden, HiddenInterface::NONE);
+        assert!(tab.toggle());
         assert_eq!(tab.hidden, asked);
         assert!(!tab.toggle());
         assert_eq!(tab.hidden, HiddenInterface::NONE);

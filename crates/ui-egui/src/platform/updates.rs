@@ -12,8 +12,8 @@ use craft::update::updater::{Action, Status};
 
 use crate::PdfCraftApp;
 
-/// Where every PdfCraft release is listed.
-pub const RELEASES_PAGE: &str = "https://github.com/storytold/pdfcraft/releases";
+/// Where every oPDF release is listed (the DocCraftTH fork's releases, as `UPDATE_APP.repo`).
+pub const RELEASES_PAGE: &str = "https://github.com/namkangwaan/DocCraftTH/releases";
 
 impl PdfCraftApp {
     /// Whether the app asks for a newer release on its first frame (off until the desktop app turns it on).
@@ -26,7 +26,13 @@ impl PdfCraftApp {
     /// updater's status is not idle ([`Self::update_logic`]).
     pub fn check_for_updates(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
-        self.updater.check_now();
+        {
+            if super::fork_update::update_check_disabled_by_policy() {
+                self.notify_tr("Updates are managed by your administrator.");
+                return;
+            }
+            self.updater.check_now();
+        }
         #[cfg(target_arch = "wasm32")]
         self.open_url(RELEASES_PAGE);
     }
@@ -37,19 +43,24 @@ impl PdfCraftApp {
     pub(crate) fn update_logic(&mut self, ctx: &egui::Context) {
         self.updater.tick(ctx);
         // Settled on the first frame: a preference turned on later waits for the next start.
-        if std::mem::take(&mut self.startup_check) && self.update_check_at_start {
+        if std::mem::take(&mut self.startup_check) && self.update_check_at_start && !super::fork_update::update_check_disabled_by_policy() {
             self.updater.check_at_start();
         }
         // Answer any closed check-result dialog before `show_update_check`, so dismissing or
         // restarting does not immediately reopen the dialog while `status` is still non-idle.
         let dirty: Vec<usize> = (0..self.views.len()).filter(|&i| self.has_unsaved_work(i)).collect();
         self.answer_update_check(ctx, dirty.is_empty());
-        self.show_update_check();
+        self.show_update_check(ctx);
 
         // The restart helper is scheduled before the app closes, so no update starts over unsaved work.
         let can_save = dirty.iter().all(|&i| self.saves_in_place(i));
         match self.updater.run_with_save(&mut self.dialogs, dirty.is_empty(), can_save) {
-            Action::OpenUrl(url) => self.open_url(&url),
+            // DocCraftTH fork: Download in the prompt opens the release page; on Windows it gets the MSI.
+            Action::OpenUrl(url) => {
+                let release = self.updater.available().filter(|r| r.html_url == url);
+                let url = super::fork_update::download_url(release, &url);
+                self.open_url(&url);
+            }
             Action::Close => {
                 self.request_quit(ctx);
             }
@@ -84,8 +95,15 @@ impl PdfCraftApp {
     /// Keeps the check-result dialog on the host while the updater has something to report, and
     /// feeds it.
     #[cfg(not(target_arch = "wasm32"))]
-    fn show_update_check(&mut self) {
-        if !self.dialogs.is_open::<UpdateCheckDialog>() && !matches!(self.updater.status(), Status::Idle) {
+    fn show_update_check(&mut self, ctx: &egui::Context) {
+        if matches!(self.updater.status(), Status::Idle) {
+            if self.dialogs.is_open::<UpdateCheckDialog>() {
+                self.dialogs.cancel::<UpdateCheckDialog>(ctx);
+                let _ = self.dialogs.take::<UpdateCheckDialog>();
+            }
+            return;
+        }
+        if !self.dialogs.is_open::<UpdateCheckDialog>() {
             self.dialogs.open(UpdateCheckDialog::new(env!("CARGO_PKG_VERSION")));
         }
         let (status, installing, message) = (self.updater.status().clone(), self.updater.is_installing(), self.updater.status_message());
@@ -101,16 +119,29 @@ impl PdfCraftApp {
     /// update ready.
     #[cfg(not(target_arch = "wasm32"))]
     fn answer_update_check(&mut self, ctx: &egui::Context, clean: bool) {
-        let Some(DialogResult::Ok(choice)) = self.dialogs.take::<UpdateCheckDialog>() else {
-            return;
+        let choice = match self.dialogs.take::<UpdateCheckDialog>() {
+            Some(DialogResult::Ok(choice)) => choice,
+            // The dialog host sends Cancel when it closes a dialog from outside (for example,
+            // Escape). Consume it as Close so the last non-idle status doesn't reopen it.
+            Some(DialogResult::Cancel) => CheckChoice::Close,
+            _ => return,
         };
         match choice {
             CheckChoice::Close => self.updater.dismiss_status(),
             CheckChoice::CheckNow | CheckChoice::CheckAgain => self.updater.check_now(),
+            // DocCraftTH fork: an unsigned Windows copy can't install an update itself (craft-update
+            // requires a signature); Update then downloads the installer like Download.
+            CheckChoice::Update if cfg!(windows) && !craft::update::self_update::is_self_updating(&crate::UPDATE_APP) => {
+                let url = super::fork_update::download_url(self.updater.available(), RELEASES_PAGE);
+                self.open_url(&url);
+            }
             CheckChoice::Update => {
                 self.updater.request_install(clean);
             }
-            CheckChoice::Download => self.open_url(RELEASES_PAGE),
+            CheckChoice::Download => {
+                let url = super::fork_update::download_url(self.updater.available(), RELEASES_PAGE);
+                self.open_url(&url);
+            }
             CheckChoice::RestartToUpdate if clean => self.updater.restart_to_update(),
             CheckChoice::RestartToUpdate => {
                 self.updater.dismiss_status();

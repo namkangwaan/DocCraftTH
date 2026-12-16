@@ -36,6 +36,12 @@ pub(crate) enum PageMenuAction {
     Find,
     DocProperties,
     FlattenComments,
+    /// Open a QR code's web address, after the user allows it (`request_document_url`).
+    OpenQrUrl(String),
+    /// Copy the text of a QR code or its link.
+    CopyText(String),
+    /// Open the QR code scanner dialog.
+    QrScanner,
 }
 
 pub(crate) struct PageMenuPerms {
@@ -55,6 +61,8 @@ pub(crate) struct PageMenuPerms {
 pub(crate) enum FieldMenu {
     Properties,
     Duplicate(String),
+    /// Copy into Grid: the field and the widget the press was on.
+    Copies(String, usize),
 }
 
 /// What a row of the default menu does when picked.
@@ -110,10 +118,38 @@ pub(crate) struct PageMenuCx<'a> {
 }
 
 /// The default rows, in order, for a press at `at` on `page`; `picture_under` is the picture index there.
-pub(crate) fn default_rows(perms: &PageMenuPerms, page: usize, at: [f64; 2], picture_under: Option<usize>) -> Vec<PageMenuRow> {
+pub(crate) fn default_rows(
+    perms: &PageMenuPerms,
+    page: usize,
+    at: [f64; 2],
+    picture_under: Option<usize>,
+    qr_under: Option<&str>,
+) -> Vec<PageMenuRow> {
     use PageMenuAction as A;
     let item = |label: String, enabled: bool, action: A| PageMenuRow::Item { label, enabled, pick: RowPick::Page(action), chord_of: None };
     let mut rows = Vec::new();
+    if let Some(content) = qr_under {
+        use super::qr_hover::{QrMenu, menu_for};
+        rows.push(PageMenuRow::Item {
+            label: format!("{}: {}", tl!("QR Code"), pdfcraft_engine::qr::preview_text(content, 48)),
+            enabled: false,
+            pick: RowPick::Page(A::CopyText(content.to_string())),
+            chord_of: None,
+        });
+        match menu_for(content) {
+            QrMenu::Link(url) => {
+                let label = match pdfcraft_engine::links::display_host(&url) {
+                    Some(host) => format!("{} ({})", tl!("Open in Browser"), host.ascii),
+                    None => tl!("Open in Browser").to_string(),
+                };
+                rows.push(item(label, true, A::OpenQrUrl(url.clone())));
+                rows.push(item(tl!("Copy Link").to_string(), true, A::CopyText(url)));
+            }
+            QrMenu::Text(text) => rows.push(item(tl!("Copy text").to_string(), true, A::CopyText(text))),
+        }
+        rows.push(item(tl!("Scan QR Code…").to_string(), true, A::QrScanner));
+        rows.push(PageMenuRow::Separator);
+    }
     if let Some(image) = picture_under {
         rows.push(PageMenuRow::Item {
             label: tl!("Copy Image").to_string(),
@@ -265,6 +301,21 @@ fn field_rows(
     if MenuItem::new(tl!("Properties…").to_string()).show(ui).ran {
         pick.field = Some(FieldMenu::Properties);
     }
+    // One field at a time, of a kind a grid can copy; a disabled row says which it is not.
+    let why_not = if !view.session.prepare.also.is_empty() {
+        Some(tl!("Select one field to copy it into a grid"))
+    } else if !form.iter().find(|f| f.name == name).is_some_and(|f| pdfcraft_engine::field_table::copyable(f, widget)) {
+        Some(tl!("Only text fields and check boxes with one export value can be copied into a grid"))
+    } else {
+        None
+    };
+    let mut copies = MenuItem::new(tl!("Copy into Grid…").to_string()).enabled(can_modify && why_not.is_none());
+    if let Some(why) = why_not {
+        copies = copies.tooltip(craft::ui::contract::TooltipSpec::new(why).disabled_text(why));
+    }
+    if copies.show(ui).ran {
+        pick.field = Some(FieldMenu::Copies(name.clone(), widget));
+    }
     if MenuItem::new(tl!("Duplicate…").to_string()).enabled(can_modify).show(ui).ran {
         pick.field = Some(FieldMenu::Duplicate(name));
     }
@@ -370,7 +421,8 @@ fn rows(ui: &mut egui::Ui, view: &mut DocView, cx: &PageMenuCx<'_>, menu_for: Op
         can_paste_comments: cx.rights.allowed && cx.can_paste_comments,
         has_annotations: !cx.info.annotations.is_empty(),
     };
-    show_rows(ui, default_rows(&perms, page, at, picture_under), pick);
+    let qr_under = view.session.qr_content_at(cx.doc.edit_generation(), view.session.comments.context_at);
+    show_rows(ui, default_rows(&perms, page, at, picture_under, qr_under.as_deref()), pick);
 }
 
 /// Shows the page menu every pass. The menu opens itself on the opener's context trigger and keeps its own open

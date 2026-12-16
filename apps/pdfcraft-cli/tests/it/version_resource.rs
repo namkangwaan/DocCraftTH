@@ -33,11 +33,12 @@ fn the_exe_has_version_info_with_the_package_version() {
     let start = find(&exe, &utf16("VS_VERSION_INFO")).expect("no version resource");
     let resource = &exe[start..];
     for (key, value) in [
-        ("ProductName", "PdfCraft"),
-        ("FileDescription", "PdfCraft command-line tool"),
-        ("LegalCopyright", "Copyright (c) the PdfCraft contributors. MIT OR Apache-2.0."),
-        ("OriginalFilename", "pdfcraft-cli.exe"),
-        ("InternalName", "pdfcraft-cli"),
+        // DocCraftTH fork: the app is named oPDF (build.rs).
+        ("ProductName", "oPDF"),
+        ("FileDescription", "oPDF (TH Document Craft) command-line tool"),
+        ("LegalCopyright", "Copyright (c) the PdfCraft contributors and oPDF contributors. MIT OR Apache-2.0."),
+        ("OriginalFilename", "opdf-cli.exe"),
+        ("InternalName", "opdf-cli"),
         ("FileVersion", env!("CARGO_PKG_VERSION")),
         ("ProductVersion", env!("CARGO_PKG_VERSION")),
     ] {

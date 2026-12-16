@@ -8,7 +8,6 @@ use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use craft::host::queue::{JobQueue, Priority, QueueOptions, QueueOrder};
 use craft::host::{Jobs, Wake};
-use craft::print::ui::HostedPrint;
 use pdfcraft_engine::print::{self, Binding, BookletSubset, Content, Layout, Orientation, PageOrder, SizeMode, Subset, spool};
 
 use crate::PdfCraftApp;
@@ -18,10 +17,12 @@ mod dialog;
 mod draft;
 mod setups;
 mod sheet;
+mod view;
 
 pub use draft::{CUSTOM_SCALE, Handling, IMAGE_DPI, PrintDraft, Which};
 pub use setups::PrinterSetup;
 pub(crate) use setups::{from_json as setups_from_json, to_json as setups_to_json};
+pub use view::{HostedPrint, PrintAnswer};
 
 /// Label printing reads the printed area of at most this many pages (each is a quick render on
 /// the UI thread); further pages print whole.

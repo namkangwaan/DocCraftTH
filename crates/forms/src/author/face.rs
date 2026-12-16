@@ -46,7 +46,7 @@ fn dr_fonts(doc: &Document) -> Option<super::Dict> {
 }
 
 /// The `/BaseFont` of the form's `/DR /Font` entry `resource`, when it has one.
-fn dr_base_font(doc: &Document, resource: &str) -> Option<String> {
+pub(crate) fn dr_base_font(doc: &Document, resource: &str) -> Option<String> {
     dr_fonts(doc)?
         .get(resource.as_bytes())
         .and_then(|o| doc.resolve(o).as_dict().cloned())

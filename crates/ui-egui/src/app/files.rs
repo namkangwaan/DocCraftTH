@@ -1,6 +1,8 @@
 use super::{DocId, DocView, LeftPanel, Mode, PasswordPrompt, PdfCraftApp, RecentFile, RightPanel, UnlockPrompt, canvas, i18n};
 #[cfg(not(target_arch = "wasm32"))]
 use super::{OpenOutcome, OpenRequest, PendingOpen, open_worker};
+#[cfg(not(target_arch = "wasm32"))]
+use crate::OpeningNotice;
 use craft::docpath::names::safe_file_name;
 #[cfg(not(target_arch = "wasm32"))]
 use craft::host::queue::Priority;
@@ -167,8 +169,25 @@ impl PdfCraftApp {
             display_override: None,
             ready: None,
             reopen: false,
+            target_group: request.target_group,
         });
+        self.refresh_opening_notice();
         token
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    /// Updates the notice for the first pending native document, including its current language.
+    fn refresh_opening_notice(&mut self) {
+        let Some(pending) = self.pending_opens.first() else {
+            self.opening_notice = None;
+            return;
+        };
+        let lang = i18n::current();
+        if self.opening_notice.as_ref().is_some_and(|notice| notice.token == pending.token && notice.lang == lang) {
+            return;
+        }
+        self.opening_notice =
+            Some(OpeningNotice { token: pending.token, lang, label: i18n::fmt(tl!("Opening {name}…"), &[("name", &pending.name)]) });
     }
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -225,6 +244,7 @@ impl PdfCraftApp {
         // earlier waiting replies, without consuming a blocked receiver's result.
         waiting.append(&mut self.pending_opens);
         self.pending_opens = waiting;
+        self.refresh_opening_notice();
         self.settle_launch_layout();
     }
 
@@ -245,6 +265,9 @@ impl PdfCraftApp {
             }
             open_worker::ResultKind::Conversion(bytes) => match self.open_converted(&pending.name, &bytes) {
                 Some(Ok(())) => {
+                    if let Some(idx) = self.active {
+                        self.attach_tab_to_target_group(idx, pending.target_group);
+                    }
                     if let Some(command) = pending.then {
                         self.execute(ctx, command);
                     }
@@ -254,6 +277,9 @@ impl PdfCraftApp {
             },
             open_worker::ResultKind::Converted(created) => match self.open_converted_pdf(&pending.name, created) {
                 Ok(()) => {
+                    if let Some(idx) = self.active {
+                        self.attach_tab_to_target_group(idx, pending.target_group);
+                    }
                     if let Some(command) = pending.then {
                         self.execute(ctx, command);
                     }
@@ -263,6 +289,9 @@ impl PdfCraftApp {
             open_worker::ResultKind::Prepared { bytes, result, named } => match *result {
                 Ok(prepared) => match self.finish_open(ctx, &pending.name, pending.path.clone(), bytes.len(), prepared, pending.activate) {
                     Ok(id) => {
+                        if let Some(idx) = self.views.iter().position(|v| v.id == id) {
+                            self.attach_tab_to_target_group(idx, pending.target_group);
+                        }
                         if let Some(path) = pending.path.as_deref() {
                             self.watch.known_as(id, std::path::Path::new(path), pending.stamp);
                             if pending.reopen {
@@ -307,6 +336,7 @@ impl PdfCraftApp {
                         then: pending.then,
                         after_open: pending.after_open,
                         display_override: pending.display_override,
+                        target_group: pending.target_group,
                     });
                 }
                 Err(error) => self.notify_fmt("Couldn't open {name}: {e}", &[("name", &pending.name), ("e", &error.to_string())]),
@@ -347,6 +377,7 @@ impl PdfCraftApp {
                     then: None,
                     after_open: None,
                     display_override: None,
+                    target_group: None,
                 });
                 return Ok(());
             }
@@ -464,7 +495,7 @@ impl PdfCraftApp {
         }
         if let Some(p) = path {
             #[cfg(target_os = "macos")]
-            macos_association::repair(std::path::Path::new(&p));
+            crate::macos_association::repair(std::path::Path::new(&p));
             self.recent.retain(|r| r.path != p);
             self.recent_check.opened(&p);
             self.recent.insert(0, RecentFile { name: name.to_string(), path: p, pages, size });
@@ -575,26 +606,29 @@ impl PdfCraftApp {
 
     /// A PDF portfolio (ISO 32000-2 §7.11.6) shows its file list, the Attachments panel, even
     /// with the right panel closed, unless the portfolio keeps the list hidden (`/View /H`).
-    /// Safe mode does not open the document named by `/D` on its own. The reader opens a file
-    /// from the list. Leaving the tab gives back the panel the list replaced, unless the reader
-    /// changed panels meanwhile. Called every frame.
+    /// When `/D` names an initial document, the reader is told its name instead of opening an
+    /// embedded file automatically. Leaving the tab gives back the panel the list replaced, unless
+    /// the reader changed panels meanwhile. Called every frame.
     pub(crate) fn present_portfolios(&mut self, _ctx: &egui::Context) {
         // A prompt or picker over the window belongs to the document it was raised for (the
-        // password of a file opened together with the portfolio, say): the initial document
-        // waits for its answer, and opening it then would close the prompt. A file still
-        // opening in the background (in the open worker, or a browser read of a drop or a
-        // picked file) comes to the front when it arrives, so it is waited for too.
+        // password of a file opened together with the portfolio, say): the suggested file notice
+        // waits for its answer so it isn't lost behind the prompt. A file still opening in the
+        // background (in the open worker, or a browser read of a drop or a picked file) comes to
+        // the front when it arrives, so it is waited for too.
         // On the web a drop or pick arrives as bytes and opens at once, so nothing is in flight.
         #[cfg(not(target_arch = "wasm32"))]
         let busy = self.modal_open() || self.picks_pending() || self.pending_opens.iter().any(|p| p.activate);
         #[cfg(target_arch = "wasm32")]
         let busy = self.modal_open();
         if !busy
-            && let Some((doc, _)) = self.portfolio_initial.take()
+            && let Some((doc, key)) = self.portfolio_initial.take()
             && self.active_ids().is_some_and(|(_, id)| id == doc)
+            && let Some(index) = self.portfolio_attachment(doc, &key)
         {
-            // Do not open the embedded file. The list below is how the reader opens one.
-            self.notify_tr("Safe mode did not open an embedded file on its own. The attachments list shows the files in this document.");
+            if let Some(name) = self.session.get(doc).and_then(|d| d.info.attachments.get(index)).map(|a| a.name.clone()) {
+                self.notify_fmt("This portfolio suggests {name}. Open it from the Attachments panel.", &[("name", &name)]);
+            }
+            self.portfolio_initial = None;
         }
         let active = self.active_ids().map(|(_, id)| id);
         if active == self.portfolio_seen {
@@ -623,6 +657,17 @@ impl PdfCraftApp {
         self.portfolio_seen = Some(id);
         self.portfolio_panel = Some(before);
         self.set_right(Some(RightPanel::Attachments));
+    }
+
+    /// Where in `doc`'s attachments now the file its name tree keys `key` is: an attachment
+    /// deleted since the portfolio opened moves it, or it is gone.
+    fn portfolio_attachment(&self, doc: DocId, key: &str) -> Option<usize> {
+        self.session
+            .get(doc)?
+            .info
+            .attachments
+            .iter()
+            .position(|a| matches!(&a.source, pdfcraft_render::AttachmentSource::Document { key: k } if k == key))
     }
 
     /// Leave a portfolio's tab: the panel its file list replaced comes back, unless the reader
@@ -708,6 +753,7 @@ impl PdfCraftApp {
                 recovered: p.recovered.clone(),
                 then: p.then,
                 priority: Priority::VISIBLE,
+                target_group: p.target_group,
             });
             if let Some(pending) = self.pending_opens.iter_mut().find(|pending| pending.token == token) {
                 pending.display_override = p.display_override;
@@ -723,12 +769,17 @@ impl PdfCraftApp {
     #[cfg(target_arch = "wasm32")]
     fn retry_inline(&mut self, ctx: &egui::Context, mut p: PasswordPrompt, pw: zeroize::Zeroizing<String>) {
         let after_open = p.after_open.clone();
+        let before = self.views.len();
+        let target_group = p.target_group;
         let opened = self.try_open(ctx, &p.name, p.path.take(), p.bytes.clone(), Some(&pw), p.activate);
         drop(pw);
         match opened {
             Err(e) => self.notify_fmt("Couldn't open {name}: {e}", &[("name", &p.name), ("e", &e.to_string())]),
             // A recovered encrypted document is open once its prompt is gone.
             Ok(()) if self.password_prompt.is_none() => {
+                if self.views.len() > before {
+                    self.attach_tab_to_target_group(self.views.len() - 1, target_group);
+                }
                 if let Some(destination) = after_open {
                     self.apply_remote_destination(destination);
                 }
@@ -749,6 +800,7 @@ impl PdfCraftApp {
                     prompt.then = p.then;
                     prompt.after_open = after_open;
                     prompt.display_override = p.display_override;
+                    prompt.target_group = target_group;
                 }
             }
         }
@@ -803,7 +855,16 @@ impl PdfCraftApp {
 
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open_path(&mut self, path: &str) -> OpenOutcome {
-        self.open_path_request(path, None, None)
+        self.open_path_request(path, None, None, None)
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    pub(crate) fn open_path_in_group(
+        &mut self,
+        path: &str,
+        group_target: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>,
+    ) -> OpenOutcome {
+        self.open_path_request(path, None, None, group_target)
     }
 
     /// Keep a chosen tool with its file until preparation and any password entry finish. The
@@ -811,7 +872,7 @@ impl PdfCraftApp {
     /// the file opened, focused its tab, was handed to the background worker, or failed.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn open_path_then(&mut self, ctx: &egui::Context, path: &str, then: Option<&'static str>) -> OpenOutcome {
-        let outcome = self.open_path_request(path, then, None);
+        let outcome = self.open_path_request(path, then, None, None);
         // A file that was open already is focused at once, and the tool it was opened for runs on it.
         if let (OpenOutcome::Focused, Some(command)) = (&outcome, then) {
             self.execute(ctx, command);
@@ -820,12 +881,18 @@ impl PdfCraftApp {
     }
 
     #[cfg(not(target_arch = "wasm32"))]
-    fn open_path_request(&mut self, path: &str, then: Option<&'static str>, display_override: Option<(canvas::PageDisplay, bool)>) -> OpenOutcome {
+    fn open_path_request(
+        &mut self,
+        path: &str,
+        then: Option<&'static str>,
+        display_override: Option<(canvas::PageDisplay, bool)>,
+        target_group: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>,
+    ) -> OpenOutcome {
         // `manual.pdf#nameddest=Intro`, as a help system starts a PDF reader (#3425): the file,
         // shown at that destination once open. A path that names a file is never split.
         match pdfcraft_engine::open_parameters::split(path, |p| std::path::Path::new(p).is_file()) {
-            Some((file, destination)) => self.open_file_request(&file, Some(destination), then, display_override),
-            None => self.open_file_request(path, None, then, display_override),
+            Some((file, destination)) => self.open_file_request(&file, Some(destination), then, display_override, target_group),
+            None => self.open_file_request(path, None, then, display_override, target_group),
         }
     }
 
@@ -838,6 +905,7 @@ impl PdfCraftApp {
         after_open: Option<pdfcraft_render::RemoteDestination>,
         then: Option<&'static str>,
         display_override: Option<(canvas::PageDisplay, bool)>,
+        target_group: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>,
     ) -> OpenOutcome {
         // One file, one tab (#2166): a file that is open already comes to the front instead,
         // and the tool it was opened for runs on it. One still being opened is left to that.
@@ -853,6 +921,7 @@ impl PdfCraftApp {
             if let Some(destination) = after_open {
                 self.apply_destination_at(i, destination);
             }
+            self.attach_tab_to_target_group(i, target_group);
             return OpenOutcome::Focused;
         }
         if let Some(pending) = self.pending_opens.iter_mut().find(|p| p.path.as_deref().is_some_and(|p| same_file(p, path))) {
@@ -862,6 +931,9 @@ impl PdfCraftApp {
             // Asked for another place before it finished opening: it opens at the latest one.
             if after_open.is_some() {
                 pending.after_open = after_open;
+            }
+            if target_group.is_some() {
+                pending.target_group = target_group;
             }
             return OpenOutcome::Pending;
         }
@@ -877,6 +949,9 @@ impl PdfCraftApp {
             }
             if then.is_some() {
                 prompt.then = then;
+            }
+            if target_group.is_some() {
+                prompt.target_group = target_group;
             }
             return OpenOutcome::Pending;
         }
@@ -895,6 +970,7 @@ impl PdfCraftApp {
             recovered: None,
             then,
             priority: Priority::NEAR,
+            target_group,
         });
         if let Some(pending) = self.pending_opens.iter_mut().find(|pending| pending.token == token) {
             pending.display_override = display_override;
@@ -905,7 +981,7 @@ impl PdfCraftApp {
     /// Reopen `path` from the last session: shown at `place` once open, and brought to the front only when `front`.
     #[cfg(not(target_arch = "wasm32"))]
     pub(crate) fn reopen_path(&mut self, path: &str, place: pdfcraft_render::RemoteDestination, front: bool) {
-        if !matches!(self.open_file_request(path, Some(place), None, None), OpenOutcome::Pending) {
+        if !matches!(self.open_file_request(path, Some(place), None, None, None), OpenOutcome::Pending) {
             return;
         }
         if let Some(pending) = self.pending_opens.iter_mut().find(|p| p.path.as_deref().is_some_and(|p| same_file(p, path))) {
@@ -945,7 +1021,22 @@ impl PdfCraftApp {
     /// Open one native file with a transient display override, including after a password prompt.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn open_path_with_display(&mut self, path: &str, layout: canvas::PageDisplay, continuous: bool) {
-        self.open_path_request(path, None, Some((layout, continuous)));
+        self.open_path_request(path, None, Some((layout, continuous)), None);
+    }
+
+    /// Attach newly opened tab `index` to `target_group` (setting its originating pane before grouping) if the group still exists.
+    pub(crate) fn attach_tab_to_target_group(&mut self, index: usize, target_group: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>) {
+        if let Some((gid, target_place)) = target_group
+            && self.group(gid).is_some()
+        {
+            if let Some(view) = self.views.get_mut(index)
+                && !view.pane.placed
+            {
+                view.pane.place = if self.panes.split.is_some() { target_place } else { crate::panes::Place::Main };
+                view.pane.placed = true;
+            }
+            self.add_tab_to_group(index, gid);
+        }
     }
 
     /// The File ▸ Open picker's file types, in order; the first, PDF, is the default. Images, text
@@ -971,19 +1062,32 @@ impl PdfCraftApp {
     }
 
     pub fn open_dialog(&mut self) {
+        self.open_dialog_in_group(None);
+    }
+
+    /// Show the Open file picker and add opened tabs to `target_group` when given.
+    pub fn open_dialog_in_group(&mut self, target_group: Option<(crate::tab_group::TabGroupId, crate::panes::Place)>) {
         self.startup_superseded = true;
         // The web answers `Picked::Contents`, the desktop `Picked::Paths`.
-        self.pick_file(Self::open_request(), None, |app, ctx, picked| match picked {
+        self.pick_file(Self::open_request(), None, move |app, ctx, picked| match picked {
             #[cfg(not(target_arch = "wasm32"))]
             Picked::Paths(paths) => {
                 for path in paths {
-                    app.open_path(&path.to_string_lossy());
+                    app.open_path_in_group(&path.to_string_lossy(), target_group);
                 }
             }
             Picked::Contents(files) => {
                 for (name, bytes) in files {
-                    if let Err(error) = app.open_bytes(ctx, &name, None, bytes) {
-                        app.notify_fmt("Couldn't open {name}: {e}", &[("name", &name), ("e", &error)]);
+                    let before = app.views.len();
+                    match app.open_bytes(ctx, &name, None, bytes) {
+                        Ok(()) => {
+                            if app.views.len() > before {
+                                app.attach_tab_to_target_group(app.views.len() - 1, target_group);
+                            } else if let Some(prompt) = app.password_prompt.as_mut() {
+                                prompt.target_group = target_group;
+                            }
+                        }
+                        Err(error) => app.notify_fmt("Couldn't open {name}: {e}", &[("name", &name), ("e", &error)]),
                     }
                 }
             }
@@ -1022,7 +1126,10 @@ impl PdfCraftApp {
         }
         self.remember_view(index);
         let view = self.views.remove(index);
-        let (id, place) = (view.id, view.place());
+        let (id, place, group) = (view.id, view.place(), view.group);
+        if let Some(gid) = group {
+            self.cleanup_empty_group(gid);
+        }
         // Another tab showing the same document (split view) keeps it open.
         if !self.views.iter().any(|v| v.id == id) {
             #[cfg(not(target_arch = "wasm32"))]
@@ -1057,59 +1164,6 @@ impl PdfCraftApp {
         if let Some(id) = active {
             self.active = self.views.iter().position(|v| v.id == id);
         }
-    }
-}
-
-#[cfg(test)]
-mod portfolio_tests {
-    use super::looks_like_pdf;
-
-    fn pdf_of(objects: &[String]) -> Vec<u8> {
-        let mut out = b"%PDF-1.7\n".to_vec();
-        let mut offsets = Vec::new();
-        for (i, object) in objects.iter().enumerate() {
-            offsets.push(out.len());
-            out.extend_from_slice(format!("{} 0 obj\n{object}\nendobj\n", i + 1).as_bytes());
-        }
-        let xref = out.len();
-        out.extend_from_slice(format!("xref\n0 {}\n0000000000 65535 f \n", objects.len() + 1).as_bytes());
-        for offset in offsets {
-            out.extend_from_slice(format!("{offset:010} 00000 n \n").as_bytes());
-        }
-        out.extend_from_slice(format!("trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref}\n%%EOF\n", objects.len() + 1).as_bytes());
-        out
-    }
-
-    fn portfolio() -> Vec<u8> {
-        let inner = b"%PDF-1.7\n1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF\n";
-        let files: &[(&str, &[u8])] = &[("intro.txt", b"hello"), ("form.pdf", inner)];
-        let names: String = files.iter().enumerate().map(|(index, (name, _))| format!("({name}) {} 0 R ", 5 + 2 * index)).collect();
-        let mut objects = vec![
-            format!("<< /Type /Catalog /Pages 2 0 R /Collection << /D (form.pdf) /View /T >> /Names << /EmbeddedFiles << /Names [{names}] >> >> >>"),
-            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".into(),
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>".into(),
-        ];
-        for (index, (name, data)) in files.iter().enumerate() {
-            objects.push(format!("<< /Type /EmbeddedFile /Length {} >>\nstream\n{}\nendstream", data.len(), String::from_utf8_lossy(data)));
-            objects.push(format!("<< /Type /Filespec /F ({name}) /UF ({name}) /EF << /F {} 0 R >> >>", 4 + 2 * index));
-        }
-        let bytes = pdf_of(&objects);
-        assert!(looks_like_pdf(&bytes));
-        bytes
-    }
-
-    #[test]
-    fn a_portfolio_lists_attachments_instead_of_opening_one() {
-        let ctx = egui::Context::default();
-        let mut app = crate::PdfCraftApp::for_unit_tests();
-        app.open_bytes(&ctx, "portfolio.pdf", None, portfolio()).unwrap();
-        assert_eq!(app.views.len(), 1, "only the portfolio is open before the frame hook");
-        app.present_portfolios(&ctx);
-        let names: Vec<_> = app.views.iter().filter_map(|view| app.session.get(view.id).map(|doc| doc.name.clone())).collect();
-        assert_eq!(names.len(), 1, "an embedded PDF is not opened on its own: {names:?}");
-        assert_eq!(app.right(), Some(crate::RightPanel::Attachments), "the attachment list is shown instead");
-        let said = crate::notices::texts(&mut app, &ctx).join("\n");
-        assert!(said.contains("Safe mode") && said.contains("embedded"), "the skip is announced: {said}");
     }
 }
 

@@ -8,9 +8,10 @@ fn request_json(r: &pdfcraft_engine::js::Request) -> Value {
         R::Reset(n) => json!({ "reset": n }),
         R::Print => json!({ "print": true }),
         R::GoToPage(p) => json!({ "page": p + 1 }),
-        R::LaunchUrl(u) => json!({ "url": u }),
-        R::Submit(u) => json!({ "submit": u }),
-        R::Mail(to) => json!({ "mail": to }),
+        // A request only (from a click): nothing was opened or sent; a viewer asks the user first.
+        R::LaunchUrl(u) => json!({ "url": u, "opened": false, "needs_confirmation": true }),
+        R::Submit(u) => json!({ "submit": u, "sent": false }),
+        R::Mail(to) => json!({ "mail": to, "sent": false }),
         R::Focus(f) => json!({ "focus": f }),
         R::FocusField { name, object_id } => json!({ "focus": name, "field_id": object_id }),
         R::Zoom(z) => json!({"zoom":z}),
@@ -267,10 +268,9 @@ impl Automation {
             let path = self.resolve(p, false)?;
             files.push((p.to_string(), crate::read_input_bytes(&path).map_err(|e| failed(format!("{p}: {e}")))?));
         }
-        let csv = pdfcraft_engine::merge_data_files(&files).map_err(failed)?;
+        let (csv, columns) = pdfcraft_engine::merge_data_files_with_columns(&files).map_err(failed)?;
         let target = self.resolve(a.str("path")?, true)?;
         write_atomic(&target, csv.as_bytes())?;
-        let columns = csv.lines().next().map_or(0, |h| h.split(',').count());
         Ok(json!({ "path": target.to_string_lossy(), "rows": files.len(), "columns": columns }))
     }
 

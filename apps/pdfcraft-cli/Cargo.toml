@@ -1,12 +1,12 @@
 [package]
 name = "pdfcraft-cli"
-description = "DTHFrame (TH Document Craft) command-line tool: inspect, render and robustness-check PDFs"
+description = "oPDF (TH Document Craft) command-line tool: inspect, render and robustness-check PDFs"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "dthframe-cli"
+name = "opdf-cli"
 path = "src/main.rs"
 
 [[bin]]

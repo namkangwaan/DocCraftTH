@@ -12,7 +12,7 @@ pub const VERIFY_DOC_CLOSED: &str = "The document is no longer open";
 /// [`crate::i18n::th_tests::thai_names_the_missing_language_model`] (FR-05).
 pub fn missing_language_model(language: &str) -> String {
     let key = OcrError::NoLanguageModel("{language}".into()).to_string();
-    crate::i18n::fmt(&crate::i18n::t(&key), &[("language", language)])
+    crate::i18n::fmt(crate::i18n::t(&key), &[("language", language)])
 }
 
 /// [`OcrError`] variants the catalog knows become translated notices; others keep [`Display`].
@@ -58,7 +58,7 @@ fn parse_missing_language_model(raw: &str) -> Option<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::i18n::{fmt, tr, Lang};
+    use crate::i18n::{Lang, fmt, tr};
     use pdfcraft_engine::ocr::OcrError;
 
     /// FR-05: catalog key is the engine wording; `{language}` is filled for the notice.
@@ -96,9 +96,6 @@ mod tests {
         assert_eq!(ocr_notice_message("the page is gone"), crate::i18n::t(VERIFY_PAGE_GONE).to_string());
         assert_eq!(ocr_notice_message(VERIFY_REGION_OUTSIDE), crate::i18n::t(VERIFY_REGION_OUTSIDE).to_string());
         assert_eq!(ocr_notice_message(VERIFY_DOC_CLOSED), crate::i18n::t(VERIFY_DOC_CLOSED).to_string());
-        assert_eq!(
-            ocr_notice_message("the document is no longer open"),
-            crate::i18n::t(VERIFY_DOC_CLOSED).to_string()
-        );
+        assert_eq!(ocr_notice_message("the document is no longer open"), crate::i18n::t(VERIFY_DOC_CLOSED).to_string());
     }
 }

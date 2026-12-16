@@ -1,11 +1,11 @@
 //! Edit ▸ Take a Snapshot (drag a rectangle to copy that area as an image) and Fit Visible.
 
+use crate::print_ui::HostedPrint;
 use craft::behavior::{CancelReason, Cursor, CursorIcon};
 use craft::host::PickRequest;
 use craft::pages::Fit;
 use craft::pages::ui::{GoTo, PlacedPage};
 use craft::platform::clipboard::ClipboardImage;
-use craft::print::ui::HostedPrint;
 use craft::ui::canvas::{CanvasTool, ToolAction, ToolContext, ToolPath, ToolPointer};
 use craft::ui::canvas_controls::TaskBar;
 use craft::ui::contract::Show as _;

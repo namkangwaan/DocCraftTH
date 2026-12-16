@@ -145,11 +145,7 @@ impl PdfCraftApp {
         match self.read_clipboard() {
             Some(c) => {
                 if let Err(e) = self.create_from_clip(c) {
-                    let detail = if e == CLIPBOARD_IMAGE_INVALID {
-                        tl!(CLIPBOARD_IMAGE_INVALID).to_string()
-                    } else {
-                        e.to_string()
-                    };
+                    let detail = if e == CLIPBOARD_IMAGE_INVALID { tl!(CLIPBOARD_IMAGE_INVALID).to_string() } else { e.to_string() };
                     self.notify_fmt("Couldn't create a PDF: {e}", &[("e", &detail)]);
                 }
             }

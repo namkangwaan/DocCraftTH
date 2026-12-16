@@ -7,7 +7,7 @@
 
 ณ 2026-12-02 (Asia/Bangkok)
 
-- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005), in progress — review round 1 (XFA via Host::request, Windows path dialog tests, F8 show-menu notice) landed on #64. ยังไม่ merge. เฟส 0 (กฎทีม) ยังเปิดที่ #59
+- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005), in progress — review round 1 (XFA via Host::request, Windows path dialog tests) landed on #64 และ merge `main` แล้ว UI-004/EMB-005 ใช้ของ `main` เพราะ `main` แก้ไปแล้ว. ยังไม่ merge. เฟส 0 (กฎทีม) ยังเปิดที่ #59
 - **Open PRs:**
   - [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
   - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge
@@ -53,7 +53,7 @@
 
 ### กำลังทำ
 
-- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 ไฟล์ซ่อนเมนูหรือแถบเครื่องมือเองไม่ได้และแจ้งให้กด F8 เพื่อแสดงเมนู, EMB-005 ไม่เปิดไฟล์ฝังเองแต่แสดงรายการแนบ สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) สาขา `cursor/safe-mode-default-4794`
+- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 และ EMB-005 ใช้ของ `main` (ไม่ได้แก้ซ้ำใน PR นี้) สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) สาขา `cursor/safe-mode-default-4794`
 - fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c`
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 

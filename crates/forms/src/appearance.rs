@@ -26,6 +26,8 @@ use pdfcraft_fonts::pdf::Metrics;
 use pdfcraft_fonts::shaped_text::{self, Piece, ShapedFonts};
 use pdfcraft_fonts::{UnicodeCMap, cjk_width, helvetica_width, literal, win_ansi, wrap_with};
 
+use crate::appearance_leading::leading;
+pub use crate::appearance_leading::{thai_ink_leading, thai_text_leading};
 use crate::{Field, FieldKind, Widget, acroform, flags};
 
 /// Format a number for content streams.
@@ -47,13 +49,18 @@ pub fn fmt(v: f64) -> String {
 /// text takes the largest size up to 12 pt whose wrapped lines fit the height. The page
 /// appearance and the on-screen editor share this.
 pub fn auto_text_size(text: &str, width: f64, height: f64, multiline: bool, width_of: impl Fn(&str, f64) -> f64) -> f64 {
+    auto_text_size_led(text, width, height, multiline, leading(None), width_of)
+}
+
+/// [`auto_text_size`] with multiline lines `lead` em apart ([`leading`]).
+fn auto_text_size_led(text: &str, width: f64, height: f64, multiline: bool, lead: f64, width_of: impl Fn(&str, f64) -> f64) -> f64 {
     let wrap_width = if width.is_finite() { width.max(1.0) } else { 1.0 };
     auto_text_size_by(
         width,
         height,
         multiline,
         |size| width_of(text, size),
-        |size| wrap_with(text, size, wrap_width, &width_of).len() as f64 * size * 1.15,
+        |size| wrap_with(text, size, wrap_width, &width_of).len() as f64 * size * lead,
     )
 }
 
@@ -105,6 +112,8 @@ pub struct TextBox {
     password: bool,
     /// A comb field: its cells, not its width, bound it (`/MaxLen`).
     comb: bool,
+    /// The Thai face the `/DA` font names, which draws Thai the font can't hold.
+    thai_face: pdfcraft_fonts::ShapedScript,
 }
 
 /// The [`TextBox`] widget `w` of text field `f` lays its value out in.
@@ -124,6 +133,7 @@ pub fn text_box(doc: &Document, f: &Field, w: &Widget) -> TextBox {
         multiline,
         password: f.has(flags::PASSWORD),
         comb: f.is_comb(),
+        thai_face: crate::author::thai_script_of(doc, &da.font),
     }
 }
 
@@ -158,7 +168,17 @@ impl TextBox {
             // single character wider than the box, which the appearance still cuts at the sides.
             let lines = wrap_with(&shown, size, self.inner_w, width_of);
             let above = lines.len().saturating_sub(1) as f64;
-            above * size * 1.15 + 1.057 * size <= self.inner_h + 2.0 + 0.01 && lines.iter().all(|l| width_of(l, size) <= self.inner_w + 0.01)
+            // Thai drawn from the Thai face spaces the lines further apart, and its first line
+            // hangs, and its last reaches down, by its own marks ([`leading`]).
+            let thai_face = (shown.chars().any(shaped_text::is_thai)
+                && !self.font.as_ref().is_some_and(|enc| matches!(enc, FontText::Simple(_)) && can_show(enc, false))
+                && shaped_text::thai_refusal_in(&shown, self.thai_face).is_none())
+            .then_some(self.thai_face);
+            let ink = |line: Option<&String>| line.zip(thai_face).and_then(|(l, face)| shaped_text::thai_reach_in(l, face));
+            let ascent = ink(lines.first()).map_or(0.85, |[_, hi]| hi.max(0.85));
+            let descent = ink(lines.last()).map_or(0.207, |[lo, _]| (-lo).max(0.207));
+            above * size * leading(thai_face) + (ascent + descent) * size <= self.inner_h + 2.0 + 0.01
+                && lines.iter().all(|l| width_of(l, size) <= self.inner_w + 0.01)
         } else {
             // A line break in a single-line value is drawn as a space.
             let line: String = shown.chars().map(|c| if matches!(c, '\n' | '\r') { ' ' } else { c }).collect();
@@ -936,8 +956,10 @@ fn field_appearance_fit(doc: &Document, f: &Field, w: &Widget, values: &[String]
         _ => {
             let comb = f.is_comb();
             if f.kind == FieldKind::Text && f.has(flags::MULTILINE) {
+                // Lines far enough apart that stacked Thai marks don't run into the next line.
+                let lead = leading(thai_face);
                 if size == 0.0 {
-                    size = auto_text_size(&text, inner_w, height - 2.0 * pad, true, width_of);
+                    size = auto_text_size_led(&text, inner_w, height - 2.0 * pad, true, lead, width_of);
                 }
                 let lines = wrap_with(&text, size, inner_w, width_of);
                 // The first line hangs from the top by its ascent: higher for stacked Thai marks.
@@ -953,7 +975,7 @@ fn field_appearance_fit(doc: &Document, f: &Field, w: &Widget, values: &[String]
                         room += 1;
                     }
                     show(x_for(line, size), y, line);
-                    y -= size * 1.15;
+                    y -= size * lead;
                 }
                 if room < lines.len() {
                     overflow = Some(Overflow::Tall { lines: lines.len(), room, size });

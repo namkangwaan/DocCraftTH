@@ -82,7 +82,7 @@ fn line_matching_cer_is_invariant_to_line_order() {
     // Recognized in reversed order
     let recognized = vec![
         Line {
-            words: vec![Word::new("เรื่อง หลักเกณฑ์และวิธีการ", [82.0, 202.0, 398.0, 228.0], "ocrs")],
+            words: vec![Word::new("เรื่อง หลักเกณฑ์และวิธีการ", [82.0, 202.0, 398.0, 228.0], "ocrs")]
         },
         Line { words: vec![Word::new("ที่ ศธ ๐๒๐๖.๖/ว ๑๗", [81.0, 101.0, 299.0, 129.0], "ocrs")] },
     ];

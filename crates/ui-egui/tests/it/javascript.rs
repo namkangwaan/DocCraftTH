@@ -306,16 +306,31 @@ fn prepare_a_form_detects_fields_on_a_paper_form() {
 
 /// Advance bounded UI frames until the synthetic prompt label becomes available.
 fn wait_for(h: &mut Harness<'static, PdfCraftApp>, label: &str) {
+    wait_for_prompt(h, label, |h| h.query_by_label(label).is_some());
+}
+
+fn wait_for_prompt(h: &mut Harness<'static, PdfCraftApp>, label: &str, ready: impl Fn(&Harness<'static, PdfCraftApp>) -> bool) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
     while std::time::Instant::now() < deadline {
         h.run_steps(1);
-        if h.query_by_label(label).is_some() {
+        if ready(h) {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(5));
     }
     panic!("script dialog did not show {label}");
 }
+/// Click the script prompt's OK once it has stopped moving. The prompt recentres for a few frames
+/// after it opens; a click in that window misses the button, and the worker never hears it (#8222).
+fn click_ok(h: &mut Harness<'static, PdfCraftApp>) {
+    h.run_steps(30);
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    while std::time::Instant::now() < deadline && h.query_by_label("OK").is_some() {
+        h.get_by_label("OK").click();
+        h.run_steps(2);
+    }
+}
+
 /// Advance bounded UI frames until the worker completion updates the expected synthetic field value.
 fn wait_value(h: &mut Harness<'static, PdfCraftApp>, name: &str, expected: &str) {
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(12);
@@ -344,7 +359,7 @@ fn native_script_prompts_show_an_app_owned_caption() {
         wait_for(&mut h, body);
         assert!(h.query_by_role_and_label(egui::accesskit::Role::Dialog, "This document's script is asking").is_some(), "{script}");
         assert_eq!(
-            h.query_by_label("This request comes from the document, not DTHFrame. Only enter a password if you trust this document.").is_some(),
+            h.query_by_label("This request comes from the document, not oPDF. Only enter a password if you trust this document.").is_some(),
             script.contains("bPassword:true"),
             "{script}"
         );
@@ -371,15 +386,18 @@ fn native_script_prompt_uses_the_german_catalog_when_available() {
     assert_eq!(tr(german, source), heading);
     let mut h = harness();
     h.set_option("language", "de").unwrap();
+    // The translated tools change the fitted page width. A script started before that layout
+    // settles would correctly be discarded when its recorded page zoom becomes stale.
+    h.run_steps(5);
     let id = h.state().active_ids().unwrap().1;
     h.run_button_script(id, "hello", "app.response({cQuestion:'Test',bPassword:true});");
-    wait_for(&mut h, heading);
+    wait_for_prompt(&mut h, heading, |h| h.query_by_role_and_label(egui::accesskit::Role::Dialog, heading).is_some());
     assert!(h.query_by_label("Dokument: form.pdf").is_some());
     // The warning in the catalog's words, which translators may reword, and never the English.
     let warning = "This request comes from the document, not PdfCraft. Only enter a password if you trust this document.";
     assert_ne!(tr(german, warning), warning, "the German catalog translates the password warning");
-    // DTHFrame fork: the interface shows its own name where the wording says PdfCraft.
-    assert!(h.query_by_label(&tr(german, warning).replace("PdfCraft", "DTHFrame")).is_some());
+    // oPDF fork: the interface shows its own name where the wording says PdfCraft.
+    assert!(h.query_by_label(&tr(german, warning).replace("PdfCraft", "oPDF")).is_some());
 }
 
 #[test]
@@ -392,6 +410,8 @@ fn native_button_popup_and_response_resume_without_replaying_the_script() {
         wait_for(&mut h, "Morning");
         h.get_by_label("Morning").click();
         wait_for(&mut h, "Suffix");
+        // Settle before typing or confirming: click_ok also waits, and the field has to be the one that stays.
+        h.run_steps(30);
         if typed {
             h.get_by(|n| n.role() == egui::accesskit::Role::TextInput && n.label().as_deref() == Some("Answer") && n.value().as_deref() == Some("x"))
                 .focus();
@@ -406,7 +426,7 @@ fn native_button_popup_and_response_resume_without_replaying_the_script() {
             let crop = image::imageops::crop_imm(&image, 400, 220, 600, 460).to_image();
             crop.save(path).unwrap();
         }
-        h.get_by_label("OK").click();
+        click_ok(&mut h);
         wait_value(&mut h, "greeting", if typed { "08:00/typed answer/1" } else { "08:00/x/1" });
     }
 }

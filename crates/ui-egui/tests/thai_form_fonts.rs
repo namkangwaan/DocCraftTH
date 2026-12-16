@@ -160,7 +160,7 @@ fn choosing_a_substituted_face_shows_the_warning_and_stores_sarabun() {
     });
     draft.face = Some(pdfcraft_engine::FieldFace::Standard);
     let mut installed = false;
-    let mut h = Harness::builder().with_size(egui::vec2(600.0, 300.0)).build_ui_state(
+    let mut h = Harness::builder().with_size(egui::vec2(600.0, 600.0)).build_ui_state(
         move |ui, d: &mut pdfcraft_ui_egui::prepare::FieldDraft| {
             if !installed {
                 install_runtime(ui.ctx());
@@ -246,7 +246,7 @@ fn substituted_notice_does_not_leak_across_reopen_or_other_field() {
     });
     draft1.face = Some(pdfcraft_engine::FieldFace::Standard);
     let mut installed = false;
-    let mut h = Harness::builder().with_size(egui::vec2(600.0, 300.0)).build_ui_state(
+    let mut h = Harness::builder().with_size(egui::vec2(600.0, 600.0)).build_ui_state(
         move |ui, d: &mut pdfcraft_ui_egui::prepare::FieldDraft| {
             if !installed {
                 install_runtime(ui.ctx());

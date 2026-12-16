@@ -30,6 +30,11 @@ impl DocView {
         self.reports.cut_pages()
     }
 
+    /// Pages that could not be rendered, with the reason (for automation; 0-based pages, in order).
+    pub fn page_errors(&self) -> Vec<(usize, String)> {
+        self.reports.errors()
+    }
+
     /// Pages whose picture failed to render and/or whose text layer failed (0-based, in order).
     pub fn page_fail_pages(&self) -> Vec<usize> {
         let mut pages: std::collections::BTreeSet<usize> = self.session.text_failed.iter().copied().collect();
@@ -37,11 +42,6 @@ impl DocView {
             pages.insert(p);
         }
         pages.into_iter().collect()
-    }
-
-    /// Pages that could not be rendered, with the reason (for automation; 0-based pages, in order).
-    pub fn page_errors(&self) -> Vec<(usize, String)> {
-        self.reports.errors()
     }
 
     /// Whether a text layer, a background or a page picture is still on its way.
@@ -90,6 +90,9 @@ impl DocView {
             let _dropped = queue.reprioritize(|key, priority| (*key != page).then_some(priority));
         }
         self.reports.forget(page);
+        // The page's old warnings are gone, so a reader's dismissal of them no longer covers the
+        // page: a warning found after the edit must be named, not stay hidden (#4340 review).
+        self.warn_notice_dismissed.remove(&page);
         if self.session.text.selection.as_ref().is_some_and(|s| s.pages().contains(&page)) {
             // With the marks a tool waits to make on it (#5017 review).
             self.session.text.selection = None;

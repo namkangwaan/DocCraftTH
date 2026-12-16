@@ -60,11 +60,8 @@ fn thai_glyph_resources_shard_distinct_clusters_at_the_font_boundary() {
 
 fn blank_doc() -> Document {
     use std::sync::Arc;
-    let objs = [
-        "<< /Type /Catalog /Pages 2 0 R >>",
-        "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>",
-        "<< /Type /Page /Parent 2 0 R >>",
-    ];
+    let objs =
+        ["<< /Type /Catalog /Pages 2 0 R >>", "<< /Type /Pages /Kids [3 0 R] /Count 1 /MediaBox [0 0 612 792] >>", "<< /Type /Page /Parent 2 0 R >>"];
     let mut out = b"%PDF-1.7\n".to_vec();
     let mut offs = Vec::new();
     for (i, o) in objs.iter().enumerate() {
@@ -94,10 +91,7 @@ fn page_font_dicts(doc: &Document) -> Vec<(String, Dict)> {
     let Some(fonts) = res.get(b"Font").and_then(|f| doc.resolve(f).as_dict().cloned()) else {
         return Vec::new();
     };
-    fonts
-        .iter()
-        .filter_map(|(k, v)| doc.resolve(v).as_dict().cloned().map(|d| (String::from_utf8_lossy(k).into_owned(), d)))
-        .collect()
+    fonts.iter().filter_map(|(k, v)| doc.resolve(v).as_dict().cloned().map(|d| (String::from_utf8_lossy(k).into_owned(), d))).collect()
 }
 
 #[test]
@@ -132,10 +126,7 @@ fn added_text_with_thsarabun_embeds_type0_for_thai_and_latin_and_roundtrips() {
     assert_eq!(loaded.text, item.text);
 
     let fonts = page_font_dicts(&reloaded);
-    assert!(
-        fonts.iter().any(|(_, d)| d.name(b"Subtype") == Some(b"Type0")),
-        "expected Type0 TrueType font in page /Resources /Font: {fonts:?}"
-    );
+    assert!(fonts.iter().any(|(_, d)| d.name(b"Subtype") == Some(b"Type0")), "expected Type0 TrueType font in page /Resources /Font: {fonts:?}");
     assert!(
         !fonts.iter().any(|(_, d)| d.name(b"BaseFont") == Some(b"Helvetica") || d.name(b"Subtype") == Some(b"Type3")),
         "THSarabun must embed both Thai and Latin/digits in Type0, not Helvetica or Type3: {fonts:?}"
@@ -151,13 +142,10 @@ fn added_text_std14_helvetica_remains_unchanged() {
         return;
     }
     let mut doc = blank_doc();
-    let item = AddedText {
-        rect: [72.0, 600.0, 400.0, 720.0],
-        text: "สวัสดี 2569 ABC".into(),
-        family: Family::Helvetica,
-        size: 14.0,
-        ..AddedText::default()
-    };
+    let item =
+        AddedText {
+            rect: [72.0, 600.0, 400.0, 720.0], text: "สวัสดี 2569 ABC".into(), family: Family::Helvetica, size: 14.0, ..AddedText::default()
+        };
     add_content(&mut doc, 0, &Content::Text(item)).unwrap();
 
     let added = list_added(&doc);

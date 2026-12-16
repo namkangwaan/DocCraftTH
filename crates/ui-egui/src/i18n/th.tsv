@@ -91,7 +91,6 @@
 	Side panels	แผงด้านข้าง
 	Enable Acrobat JavaScript	เปิดใช้ Acrobat JavaScript
 	OK	ตกลง
-	Join our Discord	เข้าร่วม Discord ของเรา
 	Close	ปิด
 	Next / previous match	ผลลัพธ์ถัดไป / ก่อนหน้า
 	Copy selected text	คัดลอกข้อความที่เลือก
@@ -159,17 +158,15 @@
 	Next page	หน้าถัดไป
 	Previous page	หน้าก่อนหน้า
 	Current page — type a page number or label (such as iv) and press Enter	หน้าปัจจุบัน — พิมพ์เลขหน้าหรือป้ายหน้า (เช่น iv) แล้วกด Enter
-	Welcome to PdfCraft	ยินดีต้อนรับสู่ DTHFrame
+	Welcome to PdfCraft	ยินดีต้อนรับสู่ oPDF
 	An open-source PDF workbench — local, private, and scriptable.	โต๊ะทำงาน PDF แบบโอเพนซอร์ส — ทำงานในเครื่อง เป็นส่วนตัว และเขียนสคริปต์ได้
-	Join the ArtCraft community	เข้าร่วมชุมชน ArtCraft
-	Get help, share feedback and follow development on Discord.	ขอความช่วยเหลือ ส่งความคิดเห็น และติดตามการพัฒนาได้ที่ Discord
 	Recommended tools	เครื่องมือแนะนำ
 	Use now	ใช้ตอนนี้
 	Open file	เปิดไฟล์
 	Recent	ล่าสุด
-	Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.	ไฟล์ที่คุณเปิดใน DTHFrame จะแสดงที่นี่ วาง PDF ที่ใดก็ได้เพื่อเปิด
+	Files you open in PdfCraft appear here. Drop a PDF anywhere to open it.	ไฟล์ที่คุณเปิดใน oPDF จะแสดงที่นี่ วาง PDF ที่ใดก็ได้เพื่อเปิด
 	Privacy	ความเป็นส่วนตัว
-	PdfCraft works offline. No telemetry, no account, and no cloud processing unless you add a provider.	DTHFrame ทำงานแบบออฟไลน์ ไม่มีการเก็บข้อมูลการใช้งาน ไม่ต้องมีบัญชี และไม่ประมวลผลบนคลาวด์ เว้นแต่คุณจะเพิ่มผู้ให้บริการเอง
+	PdfCraft works offline. No telemetry, no account, and no cloud processing unless you add a provider.	oPDF ทำงานแบบออฟไลน์ ไม่มีการเก็บข้อมูลการใช้งาน ไม่ต้องมีบัญชี และไม่ประมวลผลบนคลาวด์ เว้นแต่คุณจะเพิ่มผู้ให้บริการเอง
 	Scripts run in a sandbox without file or network access. With JavaScript off, Acrobat's standard format, validate and calculate functions still work.	สคริปต์ทำงานในแซนด์บ็อกซ์ที่เข้าถึงไฟล์และเครือข่ายไม่ได้ เมื่อปิด JavaScript ฟังก์ชันมาตรฐานของ Acrobat สำหรับจัดรูปแบบ ตรวจสอบ และคำนวณยังคงทำงานได้
 	Back to all tools	กลับไปที่เครื่องมือทั้งหมด
 	Close panel	ปิดแผง
@@ -316,12 +313,9 @@
 	Split document…	แบ่งเอกสาร…
 	Number pages…	ใส่เลขหน้า…
 	Keyboard shortcuts	แป้นพิมพ์ลัด
-	Join the ArtCraft Discord	เข้าร่วม Discord ของ ArtCraft
-	PdfCraft web page	หน้าเว็บ PdfCraft
 	PdfCraft on GitHub	PdfCraft บน GitHub
-	ArtCraft website	เว็บไซต์ ArtCraft
 	Check for updates…	ตรวจหาการอัปเดต…
-	About PdfCraft	เกี่ยวกับ DTHFrame
+	About PdfCraft	เกี่ยวกับ oPDF
 	Export a PDF	ส่งออก PDF
 	Export to	ส่งออกเป็น
 	Microsoft Word (.docx)	Microsoft Word (.docx)
@@ -779,7 +773,7 @@
 	The page has changed; select the image again	หน้ามีการเปลี่ยนแปลง โปรดเลือกรูปภาพอีกครั้ง
 	The page is gone	ไม่มีหน้านี้แล้ว
 	No check has run yet.	ยังไม่ได้ตรวจสอบ
-	PdfCraft {v} is available.	มี DTHFrame {v} ให้ใช้งานแล้ว
+	PdfCraft {v} is available.	มี oPDF {v} ให้ใช้งานแล้ว
 	You have version {c}. Download the new version from its release page.	คุณใช้รุ่น {c} ดาวน์โหลดรุ่นใหม่ได้จากหน้ารุ่นที่เผยแพร่
 	Asks GitHub for the latest release. Nothing is downloaded or installed automatically.	ถาม GitHub ว่ามีรุ่นล่าสุดหรือไม่ จะไม่มีการดาวน์โหลดหรือติดตั้งโดยอัตโนมัติ
 	Download	ดาวน์โหลด
@@ -899,8 +893,8 @@
 	No changes allowed	ไม่อนุญาตให้เปลี่ยนแปลง
 	Annotations, form fill-in, and digital signatures	คำอธิบายประกอบ การกรอกแบบฟอร์ม และลายเซ็นดิจิทัล
 	Form fill-in and digital signatures	การกรอกแบบฟอร์มและลายเซ็นดิจิทัล
-	The key is in the macOS Keychain, which may ask to allow PdfCraft to use it.	กุญแจอยู่ใน Keychain ของ macOS ซึ่งอาจถามเพื่ออนุญาตให้ DTHFrame ใช้งาน
-	The key is in the Windows certificate store, which may ask to allow PdfCraft to use it.	กุญแจอยู่ในที่เก็บใบรับรองของ Windows ซึ่งอาจถามเพื่ออนุญาตให้ DTHFrame ใช้งาน
+	The key is in the macOS Keychain, which may ask to allow PdfCraft to use it.	กุญแจอยู่ใน Keychain ของ macOS ซึ่งอาจถามเพื่ออนุญาตให้ oPDF ใช้งาน
+	The key is in the Windows certificate store, which may ask to allow PdfCraft to use it.	กุญแจอยู่ในที่เก็บใบรับรองของ Windows ซึ่งอาจถามเพื่ออนุญาตให้ oPDF ใช้งาน
 	Digital ID password	รหัสผ่าน Digital ID
 	Back	ย้อนกลับ
 	Validate all	ตรวจสอบทั้งหมด
@@ -1260,7 +1254,7 @@
 	Downsample to	ลดความละเอียดเป็น
 	Also recognize pages that already have text	รู้จำหน้าที่มีข้อความอยู่แล้วด้วย
 	Pictures on those pages are recognized too; words already in the page's text are not added again	รูปภาพในหน้าเหล่านั้นจะถูกรู้จำด้วย คำที่มีอยู่แล้วในข้อความของหน้าจะไม่ถูกเพิ่มซ้ำ
-	Text recognition isn't installed: its model files are missing. Reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them.	ยังไม่ได้ติดตั้งการรู้จำข้อความ: ไม่พบไฟล์โมเดล โปรดติดตั้ง DTHFrame ใหม่ หรือตั้ง PDFCRAFT_MODELS ไปยังโฟลเดอร์ที่มีไฟล์เหล่านั้น
+	Text recognition isn't installed: its model files are missing. Reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them.	ยังไม่ได้ติดตั้งการรู้จำข้อความ: ไม่พบไฟล์โมเดล โปรดติดตั้ง oPDF ใหม่ หรือตั้ง PDFCRAFT_MODELS ไปยังโฟลเดอร์ที่มีไฟล์เหล่านั้น
 	Settings	การตั้งค่า
 	Optional	ไม่บังคับ
 	Planned · {m}	วางแผนไว้ · {m}
@@ -1385,7 +1379,6 @@
 	Acrobat X and later (256-bit AES)	Acrobat X ขึ้นไป (AES 256 บิต)
 	Acrobat 7.0 and later (128-bit AES)	Acrobat 7.0 ขึ้นไป (AES 128 บิต)
 	Acrobat 5.0 and later (128-bit RC4)	Acrobat 5.0 ขึ้นไป (RC4 128 บิต)
-	Acrobat 3.0 and later (40-bit RC4)	Acrobat 3.0 ขึ้นไป (RC4 40 บิต)
 	Encrypt	เข้ารหัส
 	All document contents	เนื้อหาทั้งหมดของเอกสาร
 	All document contents except metadata	เนื้อหาทั้งหมดของเอกสาร ยกเว้นเมทาดาทา
@@ -1404,7 +1397,7 @@
 	Anyone opening the document will need this password. It's applied when you save.	ทุกคนที่เปิดเอกสารจะต้องใช้รหัสผ่านนี้ รหัสผ่านจะมีผลเมื่อคุณบันทึก
 	The document opens without a password; this password is needed to change the restrictions. It's applied when you save.	เอกสารเปิดได้โดยไม่ต้องใช้รหัสผ่าน รหัสผ่านนี้ใช้สำหรับเปลี่ยนข้อจำกัด และจะมีผลเมื่อคุณบันทึก
 	Recover unsaved documents?	กู้คืนเอกสารที่ยังไม่ได้บันทึกหรือไม่
-	PdfCraft didn't shut down normally. These documents had changes that were autosaved:	DTHFrame ปิดตัวลงอย่างไม่ปกติ เอกสารเหล่านี้มีการเปลี่ยนแปลงที่ถูกบันทึกอัตโนมัติไว้:
+	PdfCraft didn't shut down normally. These documents had changes that were autosaved:	oPDF ปิดตัวลงอย่างไม่ปกติ เอกสารเหล่านี้มีการเปลี่ยนแปลงที่ถูกบันทึกอัตโนมัติไว้:
 	just now	เมื่อสักครู่
 	{n} min ago	{n} นาทีที่แล้ว
 	{n} h ago	{n} ชม. ที่แล้ว
@@ -1563,10 +1556,10 @@
 	On the web, open or drop an image to convert it	บนเว็บ ให้เปิดหรือวางรูปภาพเพื่อแปลง
 	Couldn't optimize the file: {e}	ปรับไฟล์ให้เหมาะสมไม่ได้: {e}
 	Couldn't write {path}: {e}	เขียน {path} ไม่ได้: {e}
-	The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.	แบบฟอร์มขอให้ส่งไปที่ {u} แต่ DTHFrame ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
+	The form asks to be submitted to {u}; PdfCraft doesn't send form data. Save the document to keep your entries.	แบบฟอร์มขอให้ส่งไปที่ {u} แต่ oPDF ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
 	This PDF uses the unsupported {s} action.	PDF นี้ใช้การทำงาน {s} ที่ไม่รองรับ
 	{name}: the {other} action isn't supported yet	{name}: ยังไม่รองรับการทำงาน {other}
-	{name} submits the form to {url}; PdfCraft doesn't send form data. Save the document to keep your entries.	{name} จะส่งแบบฟอร์มไปที่ {url} แต่ DTHFrame ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
+	{name} submits the form to {url}; PdfCraft doesn't send form data. Save the document to keep your entries.	{name} จะส่งแบบฟอร์มไปที่ {url} แต่ oPDF ไม่ส่งข้อมูลแบบฟอร์ม บันทึกเอกสารเพื่อเก็บสิ่งที่คุณกรอก
 	Export stopped: {e}	การส่งออกหยุดลง: {e}
 	Exported 1 image	ส่งออกแล้ว 1 รูป
 	Exported {n} images	ส่งออกแล้ว {n} รูป
@@ -1728,7 +1721,7 @@
 	Couldn't open {name}: {e}	เปิด {name} ไม่ได้: {e}
 	Couldn't read {name}: {e}	อ่าน {name} ไม่ได้: {e}
 	Portable mode is off: {folder} can't be written ({error}). Settings are kept in your user folder instead.	โหมดพกพาปิดอยู่: เขียนลงใน {folder} ไม่ได้ ({error}) การตั้งค่าจะถูกเก็บในโฟลเดอร์ผู้ใช้ของคุณแทน
-	PdfCraft is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	DTHFrame กำลังวาดโดยไม่ใช้หน่วยประมวลผลกราฟิก จึงอาจทำงานช้า การอัปเดตไดรเวอร์กราฟิกอาจช่วยได้
+	PdfCraft is drawing without a graphics processor, so it may be slow. Updating the graphics driver may help.	oPDF กำลังวาดโดยไม่ใช้หน่วยประมวลผลกราฟิก จึงอาจทำงานช้า การอัปเดตไดรเวอร์กราฟิกอาจช่วยได้
 	Couldn't save: {e}	บันทึกไม่ได้: {e}
 	Downloading attachments on the web arrives with M3.10 ({n} bytes ready)	การดาวน์โหลดไฟล์แนบบนเว็บจะมาใน M3.10 (พร้อมแล้ว {n} ไบต์)
 	`{command}` {when}	`{command}` {when}
@@ -1802,9 +1795,9 @@
 	Signed and all signatures are valid.	เซ็นแล้วและลายเซ็นทั้งหมดถูกต้อง
 	At least one signature has problems.	มีลายเซ็นอย่างน้อยหนึ่งรายการที่มีปัญหา
 	This document is secured. Some changes are restricted by its security settings.	เอกสารนี้มีการรักษาความปลอดภัย การเปลี่ยนแปลงบางอย่างถูกจำกัดโดยการตั้งค่าความปลอดภัย
-	This is a dynamic XFA form, which PdfCraft can't display yet. What you see is the file's placeholder page.	นี่เป็นแบบฟอร์ม XFA แบบไดนามิก ซึ่ง DTHFrame ยังแสดงไม่ได้ สิ่งที่คุณเห็นคือหน้าตัวแทนของไฟล์
+	This is a dynamic XFA form, which PdfCraft can't display yet. What you see is the file's placeholder page.	นี่เป็นแบบฟอร์ม XFA แบบไดนามิก ซึ่ง oPDF ยังแสดงไม่ได้ สิ่งที่คุณเห็นคือหน้าตัวแทนของไฟล์
 	This form's scripts are turned off because one ran too long. Reopen the document to run them again.	สคริปต์ของแบบฟอร์มนี้ถูกปิดเพราะมีสคริปต์ทำงานนานเกินไป เปิดเอกสารใหม่เพื่อรันอีกครั้ง
-	This form also contains XFA data, which PdfCraft doesn't read yet. You can fill its fields, but Acrobat may show the XFA values instead.	แบบฟอร์มนี้มีข้อมูล XFA ด้วย ซึ่ง DTHFrame ยังอ่านไม่ได้ คุณกรอกช่องได้ แต่ Acrobat อาจแสดงค่าของ XFA แทน
+	This form also contains XFA data, which PdfCraft doesn't read yet. You can fill its fields, but Acrobat may show the XFA values instead.	แบบฟอร์มนี้มีข้อมูล XFA ด้วย ซึ่ง oPDF ยังอ่านไม่ได้ คุณกรอกช่องได้ แต่ Acrobat อาจแสดงค่าของ XFA แทน
 	This document contains {n} interactive form fields.	เอกสารนี้มีช่องแบบฟอร์มแบบโต้ตอบ {n} ช่อง
 	This file was damaged and has been repaired. Saving keeps the repaired version.	ไฟล์นี้เสียหายและได้รับการซ่อมแซมแล้ว การบันทึกจะเก็บรุ่นที่ซ่อมแซมไว้
 	Dismiss	ปิดข้อความ
@@ -1853,7 +1846,7 @@
 	there are no pages to print	ไม่มีหน้าให้พิมพ์
 	the document has no tags	เอกสารไม่มีแท็ก
 	{0}: {1}	{0}: {1}
-	the text recognition models are not installed (reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them)	ยังไม่ได้ติดตั้งโมเดลการรู้จำข้อความ (ติดตั้ง DTHFrame ใหม่ หรือตั้ง PDFCRAFT_MODELS ไปยังโฟลเดอร์ที่มีไฟล์เหล่านั้น)
+	the text recognition models are not installed (reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds them)	ยังไม่ได้ติดตั้งโมเดลการรู้จำข้อความ (ติดตั้ง oPDF ใหม่ หรือตั้ง PDFCRAFT_MODELS ไปยังโฟลเดอร์ที่มีไฟล์เหล่านั้น)
 	the image is empty	รูปภาพว่างเปล่า
 	this file isn't XFDF, FDF, XML or text form data	ไฟล์นี้ไม่ใช่ข้อมูลแบบฟอร์มชนิด XFDF, FDF, XML หรือข้อความ
 	nothing in the file matches this document	ไม่มีอะไรในไฟล์ที่ตรงกับเอกสารนี้
@@ -2064,11 +2057,11 @@
 	Couldn't import the signature image: {e}	นำเข้ารูปลายเซ็นไม่ได้: {e}
 	Go to page…	ไปที่หน้า…
 	For page sizes and margins.	สำหรับขนาดหน้าและระยะขอบ
-	Reopen the files that were open when PdfCraft last closed	เปิดไฟล์ที่เปิดค้างไว้ตอนปิด DTHFrame ครั้งล่าสุดอีกครั้ง
+	Reopen the files that were open when PdfCraft last closed	เปิดไฟล์ที่เปิดค้างไว้ตอนปิด oPDF ครั้งล่าสุดอีกครั้ง
 	The PDF text fonts can't draw “{c}” ({code}). Choose supported text.	แบบอักษรข้อความของ PDF วาด “{c}” ({code}) ไม่ได้ โปรดเลือกข้อความที่รองรับ
 	The standard fonts can't draw “{c}” ({code}). Only Western European characters can be added as text for now.	แบบอักษรมาตรฐานวาด “{c}” ({code}) ไม่ได้ ตอนนี้เพิ่มเป็นข้อความได้เฉพาะอักขระยุโรปตะวันตก
-	This field's font can't draw “{c}” ({code}), so PdfCraft shows ? in its place. The value is saved, and other PDF viewers redraw the field from it.	แบบอักษรของช่องนี้วาด “{c}” ({code}) ไม่ได้ DTHFrame จึงแสดง ? แทน ค่าถูกบันทึกไว้ และโปรแกรมอ่าน PDF อื่นจะวาดช่องใหม่จากค่านั้น
-	The fonts PdfCraft writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	แบบอักษรที่ DTHFrame ใช้เขียนวาด “{c}” ({code}) ไม่ได้ จึงแสดงเป็น ? ในโปรแกรมอ่าน PDF ทุกตัว ข้อความถูกบันทึกไว้แล้ว
+	This field's font can't draw “{c}” ({code}), so PdfCraft shows ? in its place. The value is saved, and other PDF viewers redraw the field from it.	แบบอักษรของช่องนี้วาด “{c}” ({code}) ไม่ได้ oPDF จึงแสดง ? แทน ค่าถูกบันทึกไว้ และโปรแกรมอ่าน PDF อื่นจะวาดช่องใหม่จากค่านั้น
+	The fonts PdfCraft writes with can't draw “{c}” ({code}), so it shows as ? in every PDF viewer. The text is saved.	แบบอักษรที่ oPDF ใช้เขียนวาด “{c}” ({code}) ไม่ได้ จึงแสดงเป็น ? ในโปรแกรมอ่าน PDF ทุกตัว ข้อความถูกบันทึกไว้แล้ว
 	Open arrow	ลูกศรเปิด
 	Closed arrow	ลูกศรปิด
 	Butt	ปลายตัด
@@ -2186,8 +2179,8 @@
 	Write this email?	เขียนอีเมลนี้หรือไม่
 	XFA form: its fields and its XFA data are kept in step, so other viewers show what you fill in.	แบบฟอร์ม XFA: ช่องและข้อมูล XFA ถูกปรับให้ตรงกันเสมอ โปรแกรมอ่านอื่นจึงแสดงสิ่งที่คุณกรอก
 	{n} contributors · {c} commits	ผู้ร่วมพัฒนา {n} คน · {c} คอมมิต
-	{who} in this document tried to open an address PdfCraft won't open: {e}.	{who}ในเอกสารนี้พยายามเปิดที่อยู่ที่ DTHFrame จะไม่เปิด: {e}
-	{who} in this document tried to open an address PdfCraft won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who}ในเอกสารนี้พยายามเปิดที่อยู่ที่ DTHFrame จะไม่เปิด: {e} เอกสารเปิดได้เฉพาะลิงก์เว็บ (http, https) และอีเมล (mailto)
+	{who} in this document tried to open an address PdfCraft won't open: {e}.	{who}ในเอกสารนี้พยายามเปิดที่อยู่ที่ oPDF จะไม่เปิด: {e}
+	{who} in this document tried to open an address PdfCraft won't open: {e}. Only web (http, https) and email (mailto) links open from documents.	{who}ในเอกสารนี้พยายามเปิดที่อยู่ที่ oPDF จะไม่เปิด: {e} เอกสารเปิดได้เฉพาะลิงก์เว็บ (http, https) และอีเมล (mailto)
 	{who} in this document wants to open this address in your browser:	{who}ในเอกสารนี้ต้องการเปิดที่อยู่นี้ในเบราว์เซอร์ของคุณ:
 	{who} in this document wants to open your email app with this address:	{who}ในเอกสารนี้ต้องการเปิดแอปอีเมลของคุณด้วยที่อยู่นี้:
 	ΔLOC	ΔLOC
@@ -2318,7 +2311,7 @@ animation effects	Off	ปิด
 	no unused output name	ไม่มีชื่อผลลัพธ์ที่ยังไม่ถูกใช้
 	no output folder was chosen	ยังไม่ได้เลือกโฟลเดอร์ผลลัพธ์
 	Scan	สแกน
-	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper.	เซ็นชื่อบนกระดาษขาวแล้วถ่ายรูปในที่สว่างสม่ำเสมอ (ใช้แฟลช) เลือกรูปถ่ายหรือวางที่นี่ DTHFrame จะหาลายเซ็นและเอาพื้นกระดาษออก
+	Sign a sheet of white paper and take a photo of it in bright, even light (use the flash). Choose the photo or drop it here: PdfCraft finds the signature and removes the paper.	เซ็นชื่อบนกระดาษขาวแล้วถ่ายรูปในที่สว่างสม่ำเสมอ (ใช้แฟลช) เลือกรูปถ่ายหรือวางที่นี่ oPDF จะหาลายเซ็นและเอาพื้นกระดาษออก
 	Choose photo…	เลือกรูปถ่าย…
 	No photo chosen	ยังไม่ได้เลือกรูปถ่าย
 	Photo	รูปถ่าย
@@ -2397,7 +2390,7 @@ action wizard	Start	เริ่ม
 	The signature's byte range does not exclude exactly its contents.	ช่วงไบต์ของลายเซ็นไม่ได้เว้นเฉพาะเนื้อหาของลายเซ็นพอดี
 	The signature contents are not hexadecimal.	เนื้อหาลายเซ็นไม่ใช่เลขฐานสิบหก
 	The signature could not be read ({}).	อ่านลายเซ็นไม่ได้ ({})
-	PdfCraft can't check this signature yet: {}.	DTHFrame ยังตรวจสอบลายเซ็นนี้ไม่ได้: {}
+	PdfCraft can't check this signature yet: {}.	oPDF ยังตรวจสอบลายเซ็นนี้ไม่ได้: {}
 	The signature uses the legacy adbe.x509.rsa_sha1 format.	ลายเซ็นใช้รูปแบบเก่า adbe.x509.rsa_sha1
 	The signature is BER-encoded (indefinite lengths) rather than DER; it was read leniently.	ลายเซ็นเข้ารหัสแบบ BER (ความยาวไม่กำหนด) แทน DER จึงอ่านแบบผ่อนปรน
 	The signed content is a constructed (segmented) OCTET STRING, as BER allows; it was read anyway.	เนื้อหาที่เซ็นเป็น OCTET STRING แบบแบ่งส่วนตามที่ BER อนุญาต แต่ยังอ่านได้
@@ -2419,7 +2412,7 @@ action wizard	Start	เริ่ม
 	The signer's certificate was not valid at the time of signing.	ใบรับรองของผู้เซ็นไม่ถูกต้อง ณ เวลาที่เซ็น
 	The signer's certificate does not allow digital signatures (its key usage has neither digital signature nor non-repudiation).	ใบรับรองของผู้เซ็นไม่อนุญาตให้ใช้กับลายเซ็นดิจิทัล (key usage ไม่มีทั้ง digital signature และ non-repudiation)
 	The signer's certificate is not issued for signing documents (its extended key usage has no document-signing purpose).	ใบรับรองของผู้เซ็นไม่ได้ออกให้สำหรับเซ็นเอกสาร (extended key usage ไม่มีวัตถุประสงค์การเซ็นเอกสาร)
-	The signer's certificate has critical extensions PdfCraft does not recognize ({}).	ใบรับรองของผู้เซ็นมีส่วนขยายสำคัญที่ DTHFrame ไม่รู้จัก ({})
+	The signer's certificate has critical extensions PdfCraft does not recognize ({}).	ใบรับรองของผู้เซ็นมีส่วนขยายสำคัญที่ oPDF ไม่รู้จัก ({})
 	The certificate of {} is not a CA certificate that may issue certificates, so it is not used to vouch for {}.	ใบรับรองของ {} ไม่ใช่ใบรับรอง CA ที่ออกใบรับรองได้ จึงไม่ถูกใช้รับรอง {}
 	The certificate of {} does not allow this many CA certificates below it (path length), so it is not used to vouch for {}.	ใบรับรองของ {} ไม่อนุญาตให้มีใบรับรอง CA อยู่ใต้ลงไปมากเท่านี้ (ความยาวเส้นทาง) จึงไม่ถูกใช้รับรอง {}
 	The certificate of {} was not valid at the time of signing, so it is not used to vouch for {}.	ใบรับรองของ {} ไม่ถูกต้อง ณ เวลาที่เซ็น จึงไม่ถูกใช้รับรอง {}
@@ -2802,7 +2795,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	; some pages have unreadable text (turn on “{option}” to read them)	; บางหน้ามีข้อความที่อ่านไม่ได้ (เปิด “{option}” เพื่ออ่านหน้าเหล่านั้น)
 	Zoom — type a percentage and press Enter	ซูม พิมพ์เปอร์เซ็นต์แล้วกด Enter
 	the name is not a plain file name	ชื่อนี้ไม่ใช่ชื่อไฟล์ธรรมดา
-	the {language} text recognition model is not installed (reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds it)	ไม่ได้ติดตั้งโมเดลการรู้จำข้อความสำหรับ {language} (ติดตั้ง DTHFrame ใหม่ หรือตั้ง PDFCRAFT_MODELS เป็นโฟลเดอร์ที่มีโมเดลนี้)
+	the {language} text recognition model is not installed (reinstall PdfCraft, or set PDFCRAFT_MODELS to the folder that holds it)	ไม่ได้ติดตั้งโมเดลการรู้จำข้อความสำหรับ {language} (ติดตั้ง oPDF ใหม่ หรือตั้ง PDFCRAFT_MODELS เป็นโฟลเดอร์ที่มีโมเดลนี้)
 	Continue from previous section	นับต่อจากส่วนก่อนหน้า
 	Interface font	แบบอักษรของหน้าจอ
 	Noto Sans Thai Medium draws the English and Thai interface.	Noto Sans Thai Medium ใช้แสดงภาษาอังกฤษและภาษาไทยบนหน้าจอ
@@ -2962,12 +2955,12 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	{n} pages have unreadable text. Recognize text on just those pages? Their text stays, and you can undo this in one step.	มี {n} หน้าที่มีข้อความที่อ่านไม่ออก ต้องการรู้จำข้อความเฉพาะหน้าเหล่านั้นหรือไม่? ข้อความเดิมจะยังคงอยู่ และคุณสามารถเลิกทำได้ในขั้นตอนเดียว
 	Field names with + - * / and parentheses; put \ before spaces in names.	ชื่อช่องที่มีเครื่องหมาย + - * / และวงเล็บ; ใส่ \ หน้าช่องว่างในชื่อ
 	This page couldn't be displayed.\n{e}	ไม่สามารถแสดงหน้านี้ได้\n{e}
-	Welcome to DTHFrame	ยินดีต้อนรับสู่ DTHFrame
-	Files you open in DTHFrame appear here. Drop a PDF anywhere to open it.	ไฟล์ที่คุณเปิดใน DTHFrame จะปรากฏที่นี่ วาง PDF ที่ใดก็ได้เพื่อเปิด
-	DTHFrame works offline. No telemetry, no account, and no cloud processing unless you add a provider.	DTHFrame ทำงานแบบออฟไลน์ ไม่มีการส่งข้อมูลการใช้งาน ไม่ต้องมีบัญชี และไม่มีการประมวลผลบนคลาวด์เว้นแต่คุณจะเพิ่มผู้ให้บริการ
-	DTHFrame didn't shut down normally. These documents had changes that were autosaved:	DTHFrame ไม่ได้ปิดการทำงานตามปกติ เอกสารเหล่านี้มีการเปลี่ยนแปลงที่บันทึกอัตโนมัติไว้:
-	About DTHFrame	เกี่ยวกับ DTHFrame
-	DTHFrame on GitHub	DTHFrame บน GitHub
+	Welcome to oPDF	ยินดีต้อนรับสู่ oPDF
+	Files you open in oPDF appear here. Drop a PDF anywhere to open it.	ไฟล์ที่คุณเปิดใน oPDF จะปรากฏที่นี่ วาง PDF ที่ใดก็ได้เพื่อเปิด
+	oPDF works offline. No telemetry, no account, and no cloud processing unless you add a provider.	oPDF ทำงานแบบออฟไลน์ ไม่มีการส่งข้อมูลการใช้งาน ไม่ต้องมีบัญชี และไม่มีการประมวลผลบนคลาวด์เว้นแต่คุณจะเพิ่มผู้ให้บริการ
+	oPDF didn't shut down normally. These documents had changes that were autosaved:	oPDF ไม่ได้ปิดการทำงานตามปกติ เอกสารเหล่านี้มีการเปลี่ยนแปลงที่บันทึกอัตโนมัติไว้:
+	About oPDF	เกี่ยวกับ oPDF
+	oPDF on GitHub	oPDF บน GitHub
 
 # Added with the upstream sync to v0.20.0 (review workflow, engines, scan clean-up, comments).
 	+ Dictionary	+ พจนานุกรม
@@ -2998,7 +2991,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	Cancel re-read	ยกเลิกการอ่านซ้ำ
 	Cancelled — {n} words were read on {m} of {t} pages; the rest were not read	ยกเลิกแล้ว — อ่านได้ {n} คำใน {m} จาก {t} หน้า ที่เหลือยังไม่ได้อ่าน
 	Changes here apply to all {n} selected comments	การเปลี่ยนแปลงตรงนี้มีผลกับความคิดเห็นที่เลือกทั้ง {n} รายการ
-	Check for updates when PdfCraft starts	ตรวจสอบการอัปเดตเมื่อ DTHFrame เริ่มทำงาน
+	Check for updates when PdfCraft starts	ตรวจสอบการอัปเดตเมื่อ oPDF เริ่มทำงาน
 	Cleans up the scanned pictures in place: recognized text, comments and links on the pages stay as they are.	ทำความสะอาดภาพสแกนในที่เดิม: ข้อความที่รู้จำ ความคิดเห็น และลิงก์บนหน้าจะคงไว้ตามเดิม
 	Click a word to inspect it; drag a rectangle to re-read part of the page	คลิกคำเพื่อตรวจดู ลากสี่เหลี่ยมเพื่ออ่านบางส่วนของหน้าซ้ำ
 	Collapse {folder}	ยุบ {folder}
@@ -3050,18 +3043,18 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	No active document	ไม่มีเอกสารที่ใช้งานอยู่
 	No scanned pages were cleaned up.	ไม่มีหน้าสแกนที่ถูกทำความสะอาด
 	OCR complete — no text recognized on this page.	OCR เสร็จสิ้น — ไม่พบข้อความที่รู้จำได้ในหน้านี้
-	Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.	เปิดได้เฉพาะที่อยู่เว็บ (http, https) และอีเมล และ DTHFrame จะถามก่อนเหมือนลิงก์อื่น
+	Only web (http, https) and email addresses open, and PdfCraft asks first, as for other links.	เปิดได้เฉพาะที่อยู่เว็บ (http, https) และอีเมล และ oPDF จะถามก่อนเหมือนลิงก์อื่น
 	Open web and email addresses written in the page text	เปิดที่อยู่เว็บและอีเมลที่เขียนอยู่ในข้อความของหน้า
 	Optimizing… reading page {d} of {t}	กำลังปรับให้เหมาะสม… อ่านหน้า {d} จาก {t}
 	Optimizing… reading the pages	กำลังปรับให้เหมาะสม… กำลังอ่านหน้าต่าง ๆ
 	PAGE	หน้า
 	Page verified	ตรวจทานหน้าแล้ว
-	Page {page} holds more content than PdfCraft can read: part of it isn't drawn, and only part of its text can be found or copied.	หน้า {page} มีเนื้อหามากเกินกว่าที่ DTHFrame จะอ่านได้: บางส่วนไม่ได้ถูกวาด และค้นหาหรือคัดลอกข้อความได้เพียงบางส่วน
+	Page {page} holds more content than PdfCraft can read: part of it isn't drawn, and only part of its text can be found or copied.	หน้า {page} มีเนื้อหามากเกินกว่าที่ oPDF จะอ่านได้: บางส่วนไม่ได้ถูกวาด และค้นหาหรือคัดลอกข้อความได้เพียงบางส่วน
 	Pages with renderable text are left alone and reported as skipped	หน้าที่มีข้อความแสดงผลได้จะไม่ถูกแตะต้อง และรายงานว่าข้าม
 	Paste comments	วางความคิดเห็น
 	Pattern strokes	เส้นลวดลาย
-	PdfCraft's checks found no problems for {level}. This is not a validator result.	การตรวจสอบของ DTHFrame ไม่พบปัญหาสำหรับ {level} นี่ไม่ใช่ผลจากตัวตรวจสอบมาตรฐาน
-	PdfCraft's checks now find no problems for {level}. This is not a validator result. Save to keep the changes.	การตรวจสอบของ DTHFrame ไม่พบปัญหาสำหรับ {level} แล้ว นี่ไม่ใช่ผลจากตัวตรวจสอบมาตรฐาน บันทึกเพื่อเก็บการเปลี่ยนแปลง
+	PdfCraft's checks found no problems for {level}. This is not a validator result.	การตรวจสอบของ oPDF ไม่พบปัญหาสำหรับ {level} นี่ไม่ใช่ผลจากตัวตรวจสอบมาตรฐาน
+	PdfCraft's checks now find no problems for {level}. This is not a validator result. Save to keep the changes.	การตรวจสอบของ oPDF ไม่พบปัญหาสำหรับ {level} แล้ว นี่ไม่ใช่ผลจากตัวตรวจสอบมาตรฐาน บันทึกเพื่อเก็บการเปลี่ยนแปลง
 	Previous uncertain	รายการที่ไม่แน่ใจก่อนหน้า
 	Primary only	เฉพาะเอนจินหลัก
 	QR Code Scanner	ตัวสแกนคิวอาร์โค้ด
@@ -3126,7 +3119,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	unreviewed	ยังไม่ได้ตรวจทาน
 	verified	ตรวจทานแล้ว
 	{name}: {n} low-confidence word(s) on pages {pages}	{name}: คำที่ความเชื่อมั่นต่ำ {n} คำ ในหน้า {pages}
-	{n} pages hold more content than PdfCraft can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} หน้ามีเนื้อหามากเกินกว่าที่ DTHFrame จะอ่านได้ เริ่มจากหน้า {page}: บางส่วนไม่ได้ถูกวาด และค้นหาหรือคัดลอกข้อความได้เพียงบางส่วน
+	{n} pages hold more content than PdfCraft can read, page {page} first: parts of them aren't drawn, and only part of their text can be found or copied.	{n} หน้ามีเนื้อหามากเกินกว่าที่ oPDF จะอ่านได้ เริ่มจากหน้า {page}: บางส่วนไม่ได้ถูกวาด และค้นหาหรือคัดลอกข้อความได้เพียงบางส่วน
 	{n} word(s) to review	{n} คำที่ต้องตรวจทาน
 
 # Added with the upstream sync to v0.21.1 (printer marks, colour conversion, replace, page setup).
@@ -3163,7 +3156,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	Not replaced: {why}	ไม่ได้แทนที่: {why}
 	Nothing replaced	ไม่ได้แทนที่อะไร
 	Office documents	เอกสารออฟฟิศ
-	Otherwise, ask on the first save after a signature is placed	มิฉะนั้นให้ถามเมื่อบันทึกครั้งแรกหลังวางลายเซ็น
+	Otherwise, ask on the first save after a signature is placed	ถ้าไม่ได้รวมเข้ากับหน้า ให้ถามว่าจะล็อกลายเซ็นหรือไม่ เมื่อบันทึกครั้งแรกหลังวางลายเซ็น
 	Page Setup…	ตั้งค่าหน้ากระดาษ…
 	Page information	ข้อมูลหน้า
 	Page setup dialog is not available on this system.	ระบบนี้ไม่มีกล่องโต้ตอบตั้งค่าหน้ากระดาษ
@@ -3190,7 +3183,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	The document changed. Reopen Document Properties to edit the current version.	เอกสารมีการเปลี่ยนแปลง โปรดเปิดคุณสมบัติเอกสารอีกครั้งเพื่อแก้ไขเวอร์ชันปัจจุบัน
 	The trim box is kept where it is, so the printed page cuts the same.	กรอบตัดยังคงอยู่ที่เดิม หน้าที่พิมพ์จึงตัดได้เหมือนเดิม
 	This document's script is asking	สคริปต์ของเอกสารนี้ขอ
-	This request comes from the document, not PdfCraft. Only enter a password if you trust this document.	คำขอนี้มาจากเอกสาร ไม่ใช่ DTHFrame ใส่รหัสผ่านเฉพาะเมื่อคุณเชื่อถือเอกสารนี้
+	This request comes from the document, not PdfCraft. Only enter a password if you trust this document.	คำขอนี้มาจากเอกสาร ไม่ใช่ oPDF ใส่รหัสผ่านเฉพาะเมื่อคุณเชื่อถือเอกสารนี้
 	This script is too long to edit here ({kib} KiB); its start is shown. It is kept as it is.	สคริปต์นี้ยาวเกินกว่าจะแก้ไขที่นี่ ({kib} KiB) จึงแสดงเฉพาะส่วนต้น และเก็บไว้ตามเดิม
 	Trim marks	เครื่องหมายตัด
 	Widen the page to make room	ขยายหน้ากระดาษเพื่อเผื่อพื้นที่
@@ -3204,9 +3197,9 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	User guide	คู่มือการใช้งาน
 	Getting started	เริ่มต้นใช้งาน
 	Open a PDF with Open on the top bar, or drop a file onto the window. Each document opens in its own tab.	เปิดไฟล์ PDF ด้วยปุ่ม เปิด บนแถบด้านบน หรือลากไฟล์มาวางบนหน้าต่าง เอกสารแต่ละฉบับจะเปิดในแท็บของตัวเอง
-	DTHFrame works offline. Your files are processed on this device and are never uploaded.	DTHFrame ทำงานแบบออฟไลน์ ไฟล์ของคุณถูกประมวลผลบนอุปกรณ์เครื่องนี้และจะไม่ถูกอัปโหลดไปที่ใด
+	oPDF works offline. Your files are processed on this device and are never uploaded.	oPDF ทำงานแบบออฟไลน์ ไฟล์ของคุณถูกประมวลผลบนอุปกรณ์เครื่องนี้และจะไม่ถูกอัปโหลดไปที่ใด
 	Finding a tool	ค้นหาเครื่องมือ
-	All tools on the left lists everything DTHFrame can do. The search box at the top finds a tool or a command by name.	เครื่องมือทั้งหมด ทางซ้ายแสดงทุกอย่างที่ DTHFrame ทำได้ ช่องค้นหาด้านบนใช้หาเครื่องมือหรือคำสั่งจากชื่อ
+	All tools on the left lists everything oPDF can do. The search box at the top finds a tool or a command by name.	เครื่องมือทั้งหมด ทางซ้ายแสดงทุกอย่างที่ oPDF ทำได้ ช่องค้นหาด้านบนใช้หาเครื่องมือหรือคำสั่งจากชื่อ
 	Reading a document	การอ่านเอกสาร
 	Use the zoom controls, or hold Ctrl (⌘ on a Mac) and scroll, to change the size. Move between pages with the arrow keys, Page Up and Page Down.	ปรับขนาดด้วยปุ่มซูม หรือกด Ctrl (⌘ บน Mac) ค้างไว้แล้วเลื่อนล้อเมาส์ เลื่อนไปมาระหว่างหน้าด้วยปุ่มลูกศร Page Up และ Page Down
 	Find searches the text of the open document.	ค้นหา จะหาข้อความในเอกสารที่เปิดอยู่
@@ -3221,7 +3214,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	Fill & Sign completes a form and adds your signature or initials.	กรอกและเซ็น ใช้กรอกแบบฟอร์มและเพิ่มลายเซ็นหรืออักษรย่อของคุณ
 	Scanned documents	เอกสารสแกน
 	Scan & OCR makes scanned pages searchable. Open Recognize text…, choose the language (English or Thai) and start.	สแกนและ OCR ทำให้หน้าที่สแกนมาค้นหาได้ เปิด รู้จำข้อความ… เลือกภาษา (อังกฤษหรือไทย) แล้วเริ่มได้เลย
-	Each language needs its model. DTHFrame tells you when one is missing.	แต่ละภาษาต้องมีโมเดลของตัวเอง หากโมเดลหายไป DTHFrame จะแจ้งให้ทราบ
+	Each language needs its model. oPDF tells you when one is missing.	แต่ละภาษาต้องมีโมเดลของตัวเอง หากโมเดลหายไป oPDF จะแจ้งให้ทราบ
 	Protecting a document	การปกป้องเอกสาร
 	Protect a PDF sets a password.	ป้องกัน PDF ใช้ตั้งรหัสผ่าน
 	Redact a PDF permanently removes sensitive text and images. Check the result before you share the file.	ปิดทับข้อมูลใน PDF จะลบข้อความและรูปภาพที่ละเอียดอ่อนออกอย่างถาวร ตรวจผลลัพธ์ก่อนแชร์ไฟล์
@@ -3229,7 +3222,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	Save keeps your changes in the file, and Save as writes a copy.	บันทึก เก็บการเปลี่ยนแปลงไว้ในไฟล์ และ บันทึกเป็น สร้างสำเนาใหม่
 	Export a PDF saves pages as images, text or other formats, and Compress a PDF makes the file smaller.	ส่งออก PDF ใช้บันทึกหน้าเป็นรูปภาพ ข้อความ หรือรูปแบบอื่น และ บีบอัด PDF ทำให้ไฟล์เล็กลง
 	More help	ความช่วยเหลือเพิ่มเติม
-	Help ▸ Keyboard shortcuts lists every key. Help ▸ DTHFrame on GitHub opens the project page for questions and bug reports. Help ▸ About shows the version and credits.	วิธีใช้ ▸ แป้นพิมพ์ลัด แสดงปุ่มลัดทั้งหมด วิธีใช้ ▸ DTHFrame บน GitHub เปิดหน้าโครงการสำหรับถามคำถามและแจ้งข้อบกพร่อง วิธีใช้ ▸ เกี่ยวกับ DTHFrame แสดงเวอร์ชันและรายชื่อผู้มีส่วนร่วม
+	Help ▸ Keyboard shortcuts lists every key. Help ▸ oPDF on GitHub opens the project page for questions and bug reports. Help ▸ About shows the version and credits.	วิธีใช้ ▸ แป้นพิมพ์ลัด แสดงปุ่มลัดทั้งหมด วิธีใช้ ▸ oPDF บน GitHub เปิดหน้าโครงการสำหรับถามคำถามและแจ้งข้อบกพร่อง วิธีใช้ ▸ เกี่ยวกับ oPDF แสดงเวอร์ชันและรายชื่อผู้มีส่วนร่วม
 
 # DocCraftTH: automatic deskew and orientation check before text recognition (AI-assisted, not separately native-reviewed).
 	Also straighten the page in the document	ปรับหน้าในเอกสารให้ตรงด้วย
@@ -3253,8 +3246,7 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	kept as is	คงไว้ตามเดิม
 	{name} can't be embedded in a form. The field will use Sarabun.	ไม่สามารถฝังฟอนต์ {name} ลงในแบบฟอร์มได้ ช่องนี้จะใช้ฟอนต์ Sarabun แทน
 	No Thai font is built in. Thai text uses a font installed on this computer on screen only.	ไม่มีฟอนต์ไทยติดมากับโปรแกรม ข้อความภาษาไทยจะใช้ฟอนต์ที่ติดตั้งบนเครื่องนี้สำหรับการแสดงผลบนหน้าจอเท่านั้น
-	Files you open in DTHFrame appear here	ไฟล์ที่คุณเปิดใน DTHFrame จะแสดงที่นี่
-	DTHFrame web page	หน้าเว็บ DTHFrame
+	Files you open in oPDF appear here	ไฟล์ที่คุณเปิดใน oPDF จะแสดงที่นี่
 
 # Fork UI literals not yet in craft-i18n (thai_covers_ui_literals).
 	A form field has text that can't be kept yet.	ช่องฟอร์มมีข้อความที่ยังเก็บไว้ไม่ได้
@@ -3406,3 +3398,464 @@ theme	Appearance	ลักษณะที่ปรากฏ
 	{n} pages couldn't be drawn or read for text, page {page} first. Drawing, find and copy may be incomplete on those pages.	วาดหรืออ่านข้อความไม่ได้ {n} หน้า เริ่มที่หน้า {page} การวาด ค้นหา และคัดลอกอาจไม่ครบบนหน้าเหล่านั้น
 	First page	หน้าแรก
 	Last page	หน้าสุดท้าย
+
+# Strings the code uses that had no Thai yet (AI-assisted, 2026-12-02; not separately native-reviewed).
+	 ({n} left as they are)	 (เหลือไว้ตามเดิม {n} รายการ)
+	 ({s} warnings: {first})	 (คำเตือน {s} รายการ: {first})
+	(page {p})	(หน้า {p})
+	(searching… {s} of {p} pages)	(กำลังค้นหา… {s} จาก {p} หน้า)
+	({n} at {dpi} dpi, the largest size they can be drawn at)	({n} รายการที่ {dpi} dpi ซึ่งเป็นขนาดใหญ่ที่สุดที่วาดได้)
+	({s} not exported: {first})	(ส่งออกไม่ได้ {s} รายการ: {first})
+	, Expires:	, หมดอายุ:
+	3D model	โมเดล 3 มิติ
+	; {n} images downsampled	; ลดความละเอียดรูปภาพ {n} รูป
+	; {n} pages skipped	; ข้าม {n} หน้า
+	; {n} saved as PDF/A	; บันทึกเป็น PDF/A {n} ไฟล์
+	; {n} signed files kept their images	; ไฟล์ที่ลงนามแล้ว {n} ไฟล์คงรูปภาพไว้ตามเดิม
+	A graphics state uses the {} blend mode	สถานะกราฟิกใช้โหมดผสมสี {}
+	A line is {} pt wide	มีเส้นหนา {} pt
+	A {} annotation lies inside the trim	คำอธิบายประกอบ {} อยู่ภายในขอบตัด
+	A {} annotation lies within the BleedBox	คำอธิบายประกอบ {} อยู่ภายใน BleedBox
+	A {} colour space's parameters can't be read	อ่านพารามิเตอร์ของปริภูมิสี {} ไม่ได้
+	Added {n} to your trusted certificates.	เพิ่ม {n} รายการในใบรับรองที่เชื่อถือแล้ว
+	Align top	จัดชิดบน
+	Annotation	คำอธิบายประกอบ
+	Ask	ถาม
+	Asking {server}…	กำลังสอบถาม {server}…
+	Attach {name}	แนบ {name}
+	Attaching files is not available on the web yet	ยังแนบไฟล์บนเว็บไม่ได้
+	Attaching {name} to a new email message…	กำลังแนบ {name} ในอีเมลฉบับใหม่…
+	Bleed	ระยะตัดตก
+	Centimetres	เซนติเมตร
+	Certificate	ใบรับรอง
+	Checked {objects} objects against the Arlington PDF Model for PDF {version}.	ตรวจวัตถุ {objects} รายการเทียบกับ Arlington PDF Model สำหรับ PDF {version} แล้ว
+	Clause	ข้อกำหนด
+	Close comment pop-up	ปิดหน้าต่างความคิดเห็น
+	Compact	กะทัดรัด
+	Converted to {level} ({n} changes)	แปลงเป็น {level} แล้ว ({n} การเปลี่ยนแปลง)
+	Converted {c} colours and {i} pictures on {p} pages	แปลงสี {c} สีและรูปภาพ {i} รูปใน {p} หน้าแล้ว
+	Converting {name}…	กำลังแปลง {name}…
+	Couldn't rename {name}: {e}	เปลี่ยนชื่อ {name} ไม่ได้: {e}
+	Date: {date}	วันที่: {date}
+	Decimal	ทศนิยม
+	Degrees	องศา
+	Delete attachment {key}	ลบไฟล์แนบ {key}
+	Disk {size}	ดิสก์ {size}
+	Distribute horizontally	กระจายตามแนวนอน
+	Domain	โดเมน
+	Draft	ฉบับร่าง
+	Enhancing the scanned pages was cancelled	ยกเลิกการปรับปรุงหน้าที่สแกนแล้ว
+	Errors	ข้อผิดพลาด
+	Exported {name}	ส่งออก {name} แล้ว
+	Field "{}" on page {p} has no description (TU), and its tag no alternate text	ช่อง "{}" ในหน้า {p} ไม่มีคำอธิบาย (TU) และแท็กของช่องไม่มีข้อความแทน
+	Field "{}" on page {p}: its description has no language (Lang)	ช่อง "{}" ในหน้า {p}: คำอธิบายไม่ได้ระบุภาษา (Lang)
+	Field: {field}	ช่อง: {field}
+	Fixed {n} hairlines on {p} pages	แก้เส้นบางเกินไป {n} เส้นใน {p} หน้าแล้ว
+	Flags	แฟล็ก
+	Font (unnamed) on page {p} isn't embedded	ฟอนต์ (ไม่มีชื่อ) ในหน้า {p} ไม่ได้ฝังไว้
+	Font {} on page {p} draws a glyph its font program lacks (code {code})	ฟอนต์ {} ในหน้า {p} วาดอักขระที่โปรแกรมฟอนต์ไม่มี (รหัส {code})
+	Font {} on page {p} draws the .notdef glyph (code {code})	ฟอนต์ {} ในหน้า {p} วาดอักขระ .notdef (รหัส {code})
+	Font {} on page {p} has Differences, but its program has no Unicode (3,1) cmap	ฟอนต์ {} ในหน้า {p} มี Differences แต่โปรแกรมฟอนต์ไม่มี cmap แบบ Unicode (3,1)
+	Font {} on page {p} has no CIDToGIDMap	ฟอนต์ {} ในหน้า {p} ไม่มี CIDToGIDMap
+	Font {} on page {p} has no CMap (Encoding)	ฟอนต์ {} ในหน้า {p} ไม่มี CMap (Encoding)
+	Font {} on page {p} has no ToUnicode map, and no exception lets it go without one	ฟอนต์ {} ในหน้า {p} ไม่มีตาราง ToUnicode และไม่มีข้อยกเว้นที่อนุญาตให้ไม่มี
+	Font {} on page {p} is a non-symbolic TrueType font with no Encoding	ฟอนต์ {} ในหน้า {p} เป็นฟอนต์ TrueType ที่ไม่ใช่สัญลักษณ์แต่ไม่มี Encoding
+	Font {} on page {p} is a symbolic TrueType font with an Encoding entry	ฟอนต์ {} ในหน้า {p} เป็นฟอนต์ TrueType แบบสัญลักษณ์ที่มีรายการ Encoding
+	Font {} on page {p} isn't embedded	ฟอนต์ {} ในหน้า {p} ไม่ได้ฝังไว้
+	Font {} on page {p}: code {code} in a formula can't be mapped to Unicode	ฟอนต์ {} ในหน้า {p}: รหัส {code} ในสูตรแปลงเป็น Unicode ไม่ได้
+	Font {} on page {p}: code {code} is {w} wide in the font dictionary but {fw} in the font program	ฟอนต์ {} ในหน้า {p}: รหัส {code} กว้าง {w} ในพจนานุกรมฟอนต์ แต่กว้าง {fw} ในโปรแกรมฟอนต์
+	Font {} on page {p}: its CIDFont's Supplement is higher than its CMap's	ฟอนต์ {} ในหน้า {p}: Supplement ของ CIDFont สูงกว่าของ CMap
+	Font {} on page {p}: its CIDSet leaves out CID {cid}, which the font program has	ฟอนต์ {} ในหน้า {p}: CIDSet ขาด CID {cid} ซึ่งโปรแกรมฟอนต์มี
+	Font {} on page {p}: its CIDSet lists CID {cid}, which the font program lacks	ฟอนต์ {} ในหน้า {p}: CIDSet ระบุ CID {cid} ซึ่งโปรแกรมฟอนต์ไม่มี
+	Font {} on page {p}: its CIDToGIDMap is neither a stream nor Identity	ฟอนต์ {} ในหน้า {p}: CIDToGIDMap ไม่ใช่สตรีมและไม่ใช่ Identity
+	Font {} on page {p}: its CMap and CIDFont name different orderings (CIDSystemInfo Ordering)	ฟอนต์ {} ในหน้า {p}: CMap และ CIDFont ระบุลำดับต่างกัน (CIDSystemInfo Ordering)
+	Font {} on page {p}: its CMap and CIDFont name different registries (CIDSystemInfo Registry)	ฟอนต์ {} ในหน้า {p}: CMap และ CIDFont ระบุทะเบียนต่างกัน (CIDSystemInfo Registry)
+	Font {} on page {p}: its CMap uses CMap {cmap}, which isn't predefined	ฟอนต์ {} ในหน้า {p}: CMap ใช้ CMap {cmap} ซึ่งไม่ใช่แบบกำหนดไว้ล่วงหน้า
+	Font {} on page {p}: its CMap uses an embedded CMap, not a predefined one	ฟอนต์ {} ในหน้า {p}: CMap ใช้ CMap แบบฝัง ไม่ใช่แบบกำหนดไว้ล่วงหน้า
+	Font {} on page {p}: its CMap {cmap} is neither predefined nor embedded	ฟอนต์ {} ในหน้า {p}: CMap {cmap} ไม่ใช่แบบกำหนดไว้ล่วงหน้าและไม่ได้ฝังไว้
+	Font {} on page {p}: its CMap's WMode differs from the one in the CMap stream	ฟอนต์ {} ในหน้า {p}: WMode ของ CMap ต่างจากในสตรีม CMap
+	Font {} on page {p}: its CharSet leaves out glyph {glyph}, which the font program has	ฟอนต์ {} ในหน้า {p}: CharSet ขาดอักขระ {glyph} ซึ่งโปรแกรมฟอนต์มี
+	Font {} on page {p}: its CharSet lists glyph {glyph}, which the font program lacks	ฟอนต์ {} ในหน้า {p}: CharSet ระบุอักขระ {glyph} ซึ่งโปรแกรมฟอนต์ไม่มี
+	Font {} on page {p}: its Differences name glyph {glyph}, which isn't in the Adobe Glyph List	ฟอนต์ {} ในหน้า {p}: Differences ระบุอักขระ {glyph} ซึ่งไม่อยู่ใน Adobe Glyph List
+	Font {} on page {p}: its Encoding dictionary has no BaseEncoding	ฟอนต์ {} ในหน้า {p}: พจนานุกรม Encoding ไม่มี BaseEncoding
+	Font {} on page {p}: its ToUnicode map maps code {code} to U+0000	ฟอนต์ {} ในหน้า {p}: ตาราง ToUnicode แปลงรหัส {code} เป็น U+0000
+	Font {} on page {p}: its ToUnicode map maps code {code} to {u}	ฟอนต์ {} ในหน้า {p}: ตาราง ToUnicode แปลงรหัส {code} เป็น {u}
+	Font {} on page {p}: its TrueType program has no Unicode (3,1) or Mac Roman (1,0) cmap	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType ไม่มี cmap แบบ Unicode (3,1) หรือ Mac Roman (1,0)
+	Font {} on page {p}: its TrueType program has no cmap	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType ไม่มี cmap
+	Font {} on page {p}: its TrueType program has several cmaps but no Symbol (3,0) one	ฟอนต์ {} ในหน้า {p}: โปรแกรม TrueType มีหลาย cmap แต่ไม่มีแบบ Symbol (3,0)
+	Font {} on page {p}: its encoding {enc} is neither MacRomanEncoding nor WinAnsiEncoding	ฟอนต์ {} ในหน้า {p}: การเข้ารหัส {enc} ไม่ใช่ MacRomanEncoding หรือ WinAnsiEncoding
+	Font {} on page {p}: no Unicode or Mac Roman cmap of its program finds glyph {glyph} (code {code})	ฟอนต์ {} ในหน้า {p}: ไม่มี cmap แบบ Unicode หรือ Mac Roman ในโปรแกรมฟอนต์ที่หาอักขระ {glyph} พบ (รหัส {code})
+	Fonts not embedded	ฟอนต์ที่ไม่ได้ฝัง
+	Fraction	เศษส่วน
+	Graphic:	กราฟิก:
+	Graphics	กราฟิก
+	Gray images	รูปภาพสีเทา
+	Grey	สีเทา
+	Hairlines	เส้นบางเกินไป
+	Hebrew	ฮีบรู
+	ICC profile: {name}	โปรไฟล์ ICC: {name}
+	Incompatible	เข้ากันไม่ได้
+	Inks	หมึก
+	Instruction	คำสั่ง
+	Issued by {issuer}	ออกโดย {issuer}
+	Issued by:	ออกโดย:
+	Keep	เก็บไว้
+	Larger text	ข้อความใหญ่ขึ้น
+	Latitude	ละติจูด
+	Left-to-right text	ข้อความซ้ายไปขวา
+	Limits	ขีดจำกัด
+	Line weights	น้ำหนักเส้น
+	Line width	ความหนาเส้น
+	Lines	เส้น
+	Longitude	ลองจิจูด
+	Millimetres	มิลลิเมตร
+	Model:	รุ่น:
+	Move comment pop-up	ย้ายหน้าต่างความคิดเห็น
+	Needs {disk} GB of disk	ต้องใช้ดิสก์ {disk} GB
+	Needs {ram} GB of RAM	ต้องใช้ RAM {ram} GB
+	Night	กลางคืน
+	No hairlines found on those pages	ไม่พบเส้นบางเกินไปในหน้าเหล่านั้น
+	Normal	ปกติ
+	Not checked	ยังไม่ได้ตรวจ
+	Not evaluated: {list}	ไม่ได้ประเมิน: {list}
+	Nothing on those pages needed converting	ไม่มีสิ่งใดในหน้าเหล่านั้นที่ต้องแปลง
+	Number format	รูปแบบตัวเลข
+	OCR results rejected.	ปฏิเสธผล OCR แล้ว
+	One sheet per page	หนึ่งแผ่นต่อหน้า
+	Only the first {n} of each kind are listed.	แสดงเฉพาะ {n} รายการแรกของแต่ละชนิด
+	Open comment pop-up	เปิดหน้าต่างความคิดเห็น
+	Origin:	จุดเริ่มต้น:
+	PDF attachments	ไฟล์แนบ PDF
+	Page order	ลำดับหน้า
+	Page templates	แม่แบบหน้า
+	Page {p}	หน้า {p}
+	Page {p} has a trap network annotation (TrapNet)	หน้า {p} มีคำอธิบายประกอบเครือข่ายการดักสี (TrapNet)
+	Page {p} has annotations and tabs in {} order, not structure order (S)	หน้า {p} มีคำอธิบายประกอบและลำดับแท็บแบบ {} ไม่ใช่ลำดับโครงสร้าง (S)
+	Page {p} has annotations but no tab order (Tabs)	หน้า {p} มีคำอธิบายประกอบแต่ไม่มีลำดับแท็บ (Tabs)
+	Page {p}: {n} artifact inside tagged content	หน้า {p}: มีส่วนตกแต่ง {n} รายการอยู่ในเนื้อหาที่ติดแท็ก
+	Page {p}: {n} artifacts inside tagged content	หน้า {p}: มีส่วนตกแต่ง {n} รายการอยู่ในเนื้อหาที่ติดแท็ก
+	Page {p}: {n} tagged content item inside an artifact	หน้า {p}: มีเนื้อหาที่ติดแท็ก {n} รายการอยู่ในส่วนตกแต่ง
+	Page {p}: {n} tagged content items inside an artifact	หน้า {p}: มีเนื้อหาที่ติดแท็ก {n} รายการอยู่ในส่วนตกแต่ง
+	Page {}'s TrimBox, BleedBox and CropBox don't overlap	TrimBox, BleedBox และ CropBox ของหน้า {} ไม่ซ้อนทับกัน
+	Paper size	ขนาดกระดาษ
+	Perpendicular	ตั้งฉาก
+	Pixels	พิกเซล
+	Precision	ความแม่นยำ
+	Print pages	พิมพ์หน้า
+	Printer marks added	เพิ่มเครื่องหมายสำหรับโรงพิมพ์แล้ว
+	Quality:	คุณภาพ:
+	Quantity	จำนวน
+	Quit	ออก
+	Rating	การให้คะแนน
+	Reduce	ลด
+	Reference:	อ้างอิง:
+	Remove {standard} identification	ลบการระบุมาตรฐาน {standard}
+	Renamed to {name}	เปลี่ยนชื่อเป็น {name} แล้ว
+	Repeat	ทำซ้ำ
+	Reshape comment	ปรับรูปร่างความคิดเห็น
+	Restore defaults	คืนค่าเริ่มต้น
+	Resume	ทำต่อ
+	Retry	ลองอีกครั้ง
+	Reverse landscape	แนวนอนกลับด้าน
+	Right-to-left text	ข้อความขวาไปซ้าย
+	Rounded	มน
+	Rule	เส้นแบ่ง
+	Runtime	ช่วงเวลาทำงาน
+	Saved {name} and verified it: it conforms to {level}.	บันทึก {name} และตรวจแล้ว: เป็นไปตาม {level}
+	Saved {name} without Fast Web View: {e}	บันทึก {name} โดยไม่มี Fast Web View: {e}
+	Saved {name}, but verifying it found {n} problems.	บันทึก {name} แล้ว แต่การตรวจพบปัญหา {n} รายการ
+	Saved {name}, optimized for Fast Web View	บันทึก {name} โดยปรับให้เหมาะกับ Fast Web View แล้ว
+	Saved {name}. Fast Web View is off: Save adds the changes to the end of the file.	บันทึก {name} แล้ว Fast Web View ปิดอยู่: การบันทึกจะเพิ่มการเปลี่ยนแปลงต่อท้ายไฟล์
+	Saving	กำลังบันทึก
+	Scanned pages are already being enhanced	กำลังปรับปรุงหน้าที่สแกนอยู่แล้ว
+	Searchable Image	ภาพที่ค้นหาข้อความได้
+	Searching…	กำลังค้นหา…
+	Selected area	พื้นที่ที่เลือก
+	Send	ส่ง
+	Service	บริการ
+	Set calculation order	ตั้งลำดับการคำนวณ
+	Sheets	แผ่น
+	Shortcut	ทางลัด
+	Show/Hide	แสดง/ซ่อน
+	Signed and saved to {path}, without some revocation information: {problems}	ลงนามและบันทึกไปที่ {path} แล้ว แต่ขาดข้อมูลการเพิกถอนบางส่วน: {problems}
+	Signed and saved to {path}. The document changed while the signature was being approved; those changes aren't in the signed file.	ลงนามและบันทึกไปที่ {path} แล้ว เอกสารเปลี่ยนไประหว่างรออนุมัติลายเซ็น การเปลี่ยนแปลงนั้นไม่อยู่ในไฟล์ที่ลงนาม
+	Signed by {signer} on {time}; the content does not match what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เมื่อ {time} เนื้อหาไม่ตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer} on {time}; the content matches what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เมื่อ {time} เนื้อหาตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer}; the content does not match what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เนื้อหาไม่ตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signed by {signer}; the content matches what was signed; the signer's trust was not checked.	ลงนามโดย {signer} เนื้อหาตรงกับที่ลงนาม ยังไม่ได้ตรวจความน่าเชื่อถือของผู้ลงนาม
+	Signers	ผู้ลงนาม
+	Signing	การลงนาม
+	Snap	ยึดจับ
+	Speed	ความเร็ว
+	Speed:	ความเร็ว:
+	Spot colours	สีพิเศษ
+	Straighten scanned page	ปรับหน้าที่สแกนให้ตรง
+	Surfaces	พื้นผิว
+	System default	ค่าเริ่มต้นของระบบ
+	Task	งาน
+	Text direction	ทิศทางข้อความ
+	That is the source file; choose another destination	นั่นคือไฟล์ต้นฉบับ เลือกปลายทางอื่น
+	The ICC profile {} isn't a CMYK profile, which PDF/X-1a needs	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์ CMYK ซึ่ง PDF/X-1a ต้องใช้
+	The ICC profile {} isn't a gray, RGB or CMYK profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์สีเทา RGB หรือ CMYK
+	The ICC profile {} isn't an output (printer) profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์เอาต์พุต (เครื่องพิมพ์)
+	The ICC profile {} isn't an output or display profile	โปรไฟล์ ICC {} ไม่ใช่โปรไฟล์เอาต์พุตหรือโปรไฟล์จอแสดงผล
+	The certificate of {} has critical extensions PdfCraft does not recognize, so it is not used to vouch for {}.	ใบรับรองของ {} มีส่วนขยายสำคัญที่ oPDF ไม่รู้จัก จึงไม่ใช้รับรอง {}
+	The font {} has characters with no Unicode value	ฟอนต์ {} มีอักขระที่ไม่มีค่า Unicode
+	The font {} maps characters to U+0000, U+FEFF or U+FFFE	ฟอนต์ {} แปลงอักขระเป็น U+0000, U+FEFF หรือ U+FFFE
+	The language {} isn't a valid language tag	ภาษา {} ไม่ใช่แท็กภาษาที่ถูกต้อง
+	The page's words were cleared (undo in the panel)	ล้างคำในหน้านี้แล้ว (เลิกทำได้ในแผง)
+	The role map maps {} in a circle	role map จับคู่ {} วนเป็นวงกลม
+	The selected area is no longer on a page of this document.	พื้นที่ที่เลือกไม่อยู่ในหน้าใดของเอกสารนี้แล้ว
+	The signature {names} locks this field.	ลายเซ็น {names} ล็อกช่องนี้ไว้
+	The signature's signed attributes have no content type, which CMS requires; it was read anyway.	signed attributes ของลายเซ็นไม่มี content type ซึ่ง CMS กำหนดให้ต้องมี แต่ยังอ่านได้
+	The signature's signed attributes have no message digest, so the signature does not cover the document.	signed attributes ของลายเซ็นไม่มี message digest ลายเซ็นจึงไม่ครอบคลุมเอกสาร
+	The signature's signed attributes name a content type other than data, so it is not a signature of the document.	signed attributes ของลายเซ็นระบุ content type ที่ไม่ใช่ data จึงไม่ใช่ลายเซ็นของเอกสาร
+	The spot colour {} has an alternate that can't be converted to CMYK yet	สีพิเศษ {} มีสีทดแทนที่ยังแปลงเป็น CMYK ไม่ได้
+	The standard structure type {} is mapped to a type that isn't standard	ชนิดโครงสร้างมาตรฐาน {} ถูกจับคู่กับชนิดที่ไม่ใช่มาตรฐาน
+	The structure type {} isn't standard and isn't mapped to a standard type	ชนิดโครงสร้าง {} ไม่ใช่มาตรฐานและไม่ได้จับคู่กับชนิดมาตรฐาน
+	The timestamp authority's certificate is not issued for time stamping.	ใบรับรองของผู้ให้บริการประทับเวลาไม่ได้ออกเพื่อการประทับเวลา
+	The value {value} of {key} in {type} is deprecated since PDF {since}	ค่า {value} ของ {key} ใน {type} เลิกใช้ตั้งแต่ PDF {since}
+	The value {value} of {key} in {type} is from PDF {since}, later than the file's PDF {version}	ค่า {value} ของ {key} ใน {type} มาจาก PDF {since} ซึ่งใหม่กว่า PDF {version} ของไฟล์
+	The {} colour space isn't allowed: PDF/X-1a allows only CMYK, gray and spot colour	ไม่อนุญาตปริภูมิสี {}: PDF/X-1a อนุญาตเฉพาะ CMYK สีเทา และสีพิเศษ
+	The {} extends beyond the BleedBox	{} ยื่นเกิน BleedBox
+	The {} extends beyond the CropBox	{} ยื่นเกิน CropBox
+	The {} extends beyond the MediaBox	{} ยื่นเกิน MediaBox
+	This form has too many fields, or a field name too long, for PdfCraft to read them all. Any signature among the rest is not listed, so the document is treated as signed.	ฟอร์มนี้มีช่องมากเกินไปหรือชื่อช่องยาวเกินไปจน oPDF อ่านได้ไม่ครบ ลายเซ็นในส่วนที่เหลือจะไม่แสดง จึงถือว่าเอกสารนี้ลงนามแล้ว
+	This signature uses an RSA key shorter than 2048 bits, which is no longer considered strong enough for signatures. It still validates, but it should not be relied on.	ลายเซ็นนี้ใช้กุญแจ RSA สั้นกว่า 2048 บิต ซึ่งไม่ถือว่าแข็งแรงพอสำหรับลายเซ็นแล้ว ยังตรวจผ่าน แต่ไม่ควรเชื่อถือ
+	Top-left	บนซ้าย
+	Transparency	ความโปร่งใส
+	Trapped is {}, but it must be /True or /False	Trapped เป็น {} แต่ต้องเป็น /True หรือ /False
+	Truncated	ถูกตัด
+	Unit:	หน่วย:
+	Valid from {from} to {to}	ใช้ได้ตั้งแต่ {from} ถึง {to}
+	Vertices	จุดยอด
+	Windows store  ·	ที่เก็บของ Windows  ·
+	a second {} in its table	{} ตัวที่สองในตาราง
+	guides	เส้นนำ
+	no ID	ไม่มี ID
+	not editable text	ไม่ใช่ข้อความที่แก้ไขได้
+	not in a Table	ไม่อยู่ใน Table
+	on page {p}	ในหน้า {p}
+	scanned text	ข้อความที่สแกน
+	spans two paragraphs	คร่อมสองย่อหน้า
+	still checking whether the tesseract program can run; try again in a moment	ยังตรวจอยู่ว่าโปรแกรม tesseract ทำงานได้หรือไม่ ลองใหม่อีกครู่
+	the font can't draw it	ฟอนต์วาดอักขระนี้ไม่ได้
+	the paragraph can't be rewritten	เขียนย่อหน้านี้ใหม่ไม่ได้
+	the tesseract engine is not available in the web build	ไม่มีเอนจิน tesseract ในรุ่นเว็บ
+	the tesseract program was not found (install it, or add it to the PATH)	ไม่พบโปรแกรม tesseract (ติดตั้ง หรือเพิ่มใน PATH)
+	thick	หนา
+	unknown signer	ผู้ลงนามที่ไม่รู้จัก
+	{file}: there is no such file.	{file}: ไม่มีไฟล์นี้
+	{first} … {last} shows and hides the set with that shortcut. Set files can be edited in any text editor and shared with others; click Reload after changing them.	{first} … {last} แสดงและซ่อนชุดที่ใช้ทางลัดนั้น ไฟล์ชุดแก้ไขได้ในโปรแกรมแก้ไขข้อความทั่วไปและแบ่งปันให้ผู้อื่นได้ คลิก Reload หลังแก้ไข
+	{key} in {type} breaks the rule {rule}	{key} ใน {type} ผิดกฎ {rule}
+	{key} in {type} is a {found}, which is from PDF {since}, later than the file's PDF {version}	{key} ใน {type} เป็น {found} ซึ่งมาจาก PDF {since} ใหม่กว่า PDF {version} ของไฟล์
+	{key} in {type} is deprecated since PDF {since}	{key} ใน {type} เลิกใช้ตั้งแต่ PDF {since}
+	{key} in {type} is from PDF {since}, later than the file's PDF {version}	{key} ใน {type} มาจาก PDF {since} ใหม่กว่า PDF {version} ของไฟล์
+	{key} in {type} is {found}, but must be {expected}	{key} ใน {type} เป็น {found} แต่ต้องเป็น {expected}
+	{key} in {type} is {value}, which breaks the rule {rule}	{key} ใน {type} เป็น {value} ซึ่งผิดกฎ {rule}
+	{key} in {type} is {value}, which is not one of {allowed}	{key} ใน {type} เป็น {value} ซึ่งไม่อยู่ใน {allowed}
+	{key} in {type} matches none of the types it may have ({candidates})	{key} ใน {type} ไม่ตรงกับชนิดที่อนุญาตเลย ({candidates})
+	{key} in {type} must be a direct object, not a reference	{key} ใน {type} ต้องเป็นวัตถุโดยตรง ไม่ใช่การอ้างอิง
+	{key} in {type} must be an indirect reference	{key} ใน {type} ต้องเป็นการอ้างอิงทางอ้อม
+	{key} in {type} must be {expected} when {rule}	{key} ใน {type} ต้องเป็น {expected} เมื่อ {rule}
+	{key} in {type} refers to object {object}, which doesn't exist	{key} ใน {type} อ้างถึงวัตถุ {object} ซึ่งไม่มีอยู่
+	{key} is not an entry of {type} in the model	{key} ไม่ใช่รายการของ {type} ในแบบจำลอง
+	{mib} MiB ({bytes} bytes)	{mib} MiB ({bytes} ไบต์)
+	{names} certifies this document without allowing comments, and will report this change.	{names} รับรองเอกสารนี้โดยไม่อนุญาตความคิดเห็น และจะรายงานการเปลี่ยนแปลงนี้
+	{names} certifies this document, and removing a signature is not a change its certification permits.	{names} รับรองเอกสารนี้ และการลบลายเซ็นไม่ใช่การเปลี่ยนแปลงที่การรับรองอนุญาต
+	{name} (you)	{name} (คุณ)
+	{n} pages could not be searched; results are incomplete.	ค้นหาไม่ได้ {n} หน้า ผลลัพธ์จึงไม่ครบ
+	{n} pages scanned	สแกนแล้ว {n} หน้า
+	{program} can't take a file from PdfCraft.	{program} รับไฟล์จาก oPDF ไม่ได้
+	{signers} signers; details of the first are shown	ผู้ลงนาม {signers} คน แสดงรายละเอียดของคนแรก
+	{s} actions run in the JavaScript engine (M6)	มีการทำงาน {s} รายการในเอนจิน JavaScript (M6)
+	{type} has {count} elements, but they come in sets of {n}	{type} มี {count} สมาชิก แต่ต้องเป็นชุดละ {n}
+	{type} has {count} elements, more than the {max} it allows	{type} มี {count} สมาชิก มากกว่า {max} ที่อนุญาต
+	{type} lacks the required entry {key}	{type} ขาดรายการที่จำเป็น {key}
+	{what}. Saved {file}, checked to reopen with every page. {history}	{what} บันทึก {file} และตรวจว่าเปิดได้ครบทุกหน้าแล้ว {history}
+	{} annotation on page {p} has no description (Contents), and its tag no alternate text	คำอธิบายประกอบ {} ในหน้า {p} ไม่มีคำอธิบาย (Contents) และแท็กไม่มีข้อความแทน
+	{} annotation on page {p} is in a {ty} tag, not {want}	คำอธิบายประกอบ {} ในหน้า {p} อยู่ในแท็ก {ty} ไม่ใช่ {want}
+	{} annotation on page {p}: its description has no language (Lang)	คำอธิบายประกอบ {} ในหน้า {p}: คำอธิบายไม่ได้ระบุภาษา (Lang)
+	{} colour can't be converted to CMYK yet	สี {} ยังแปลงเป็น CMYK ไม่ได้
+	{} colour doesn't match the output intent's colour space	สี {} ไม่ตรงกับปริภูมิสีของ output intent
+	{} compliance	การเป็นไปตาม {}
+	{} needs the printing condition's ICC profile embedded for RGB or device-independent colour: choose a profile file	{} ต้องฝังโปรไฟล์ ICC ของสภาพการพิมพ์สำหรับสี RGB หรือสีที่ไม่ขึ้นกับอุปกรณ์: เลือกไฟล์โปรไฟล์
+	· not fixable here	· แก้ที่นี่ไม่ได้
+	“{name}” is encrypted for specific people. Choose your digital ID and enter its password to open it.	“{name}” เข้ารหัสไว้สำหรับบุคคลที่ระบุ เลือกรหัสดิจิทัลของคุณและใส่รหัสผ่านเพื่อเปิด
+	… and {} more on this page	… และอีก {} รายการในหน้านี้
+@plural	Cleaned up the scan on {n} page.|Cleaned up the scans on {n} pages.	ล้างสแกนใน {n} หน้าแล้ว
+@plural	Delete {n} bookmark|Delete {n} bookmarks	ลบบุ๊กมาร์ก {n} รายการ
+@plural	{fields} builds some field names as it runs, so those reads aren't checked.|{fields} build some field names as they run, so those reads aren't checked.	{fields} สร้างชื่อช่องบางชื่อขณะทำงาน จึงไม่ได้ตรวจการอ่านเหล่านั้น
+@plural	{fields} is missing|{fields} are missing	ขาด {fields}
+@plural	{field} reads {fields}, which the form doesn't have.|{field} reads {fields}, which the form doesn't have.	{field} อ่าน {fields} ซึ่งไม่มีในฟอร์ม
+@plural	{n} formula reads a field the form doesn't have|{n} formulas read fields the form doesn't have	สูตร {n} รายการอ่านช่องที่ไม่มีในฟอร์ม
+@plural	{n} image was left as it was (page {p}: {why}).|{n} images were left as they were (page {p}: {why}, …).	รูปภาพ {n} รูปคงไว้ตามเดิม (หน้า {p}: {why})
+@plural	{n} more formula reads a missing field.|{n} more formulas read missing fields.	อีก {n} สูตรอ่านช่องที่ขาดหายไป
+@plural	{n} page is not a scan.|{n} pages are not scans.	{n} หน้าไม่ใช่ภาพสแกน
+document scrollbar width	Standard	มาตรฐาน
+document scrollbar width	Wide	กว้าง
+review-suggestion	Replace text	แทนที่ข้อความ
+review-suggestion	Replacement text	ข้อความแทนที่
+	A document script couldn't run: {detail}	สคริปต์ในเอกสารทำงานไม่สำเร็จ: {detail}
+	Add tab to group	เพิ่มแท็บเข้ากลุ่ม
+	Add tab to new group	เพิ่มแท็บเข้ากลุ่มใหม่
+	Are you Sure you want to delete these {n} pages?	ต้องการลบ {n} หน้านี้ใช่หรือไม่
+	Are you Sure you want to delete this page?	ต้องการลบหน้านี้ใช่หรือไม่
+	Bold is determined by the selected document font	ตัวหนาขึ้นกับฟอนต์เอกสารที่เลือก
+	Close group	ปิดกลุ่ม
+	Close other tabs	ปิดแท็บอื่น
+	Close tabs to the right	ปิดแท็บทางขวา
+	Delete page?	ลบหน้าหรือไม่
+	Duplicate tab	ทำสำเนาแท็บ
+	Group name	ชื่อกลุ่ม
+	Italic is determined by the selected document font	ตัวเอียงขึ้นกับฟอนต์เอกสารที่เลือก
+	Move to another group	ย้ายไปกลุ่มอื่น
+	New group	กลุ่มใหม่
+	New tab in group	แท็บใหม่ในกลุ่ม
+	Page {pages}	หน้า {pages}
+	Page {page}: {what}.	หน้า {page}: {what}
+	Pages {pages}	หน้า {pages}
+	Pin tab	ปักหมุดแท็บ
+	Remove from group	นำออกจากกลุ่ม
+	Replaces this header and footer, and no other.	แทนที่หัวกระดาษและท้ายกระดาษชุดนี้เท่านั้น
+	Tab group	กลุ่มแท็บ
+	Unpin tab	เลิกปักหมุดแท็บ
+	Which header and footer:	หัวกระดาษและท้ายกระดาษชุดใด:
+	a Type 3 font has no widths, so its glyphs are spaced by their procedures	ฟอนต์ Type 3 ไม่มีค่าความกว้าง จึงเว้นระยะตัวอักษรตามคำสั่งวาดของแต่ละตัว
+	a colour couldn't be computed, so part of the page is painted in a fallback colour	คำนวณสีไม่ได้ บางส่วนของหน้าจึงใช้สีสำรอง
+	an image's colour table is malformed, so it may be drawn wrongly or not at all	ตารางสีของภาพผิดรูปแบบ ภาพอาจแสดงผิดหรือไม่แสดงเลย
+	an older header and footer (replaced with all others on those pages)	หัวกระดาษและท้ายกระดาษชุดเก่า (แทนที่พร้อมชุดอื่นทั้งหมดในหน้าเหล่านั้น)
+	part of the content isn't drawn	เนื้อหาบางส่วนไม่ถูกวาด
+	{name} (pinned)	{name} (ปักหมุด)
+	{name}: Click to collapse, right-click to edit	{name}: คลิกเพื่อยุบ คลิกขวาเพื่อแก้ไข
+	{name}: Click to expand	{name}: คลิกเพื่อขยาย
+	{n} pages have render warnings, page {page} first: {what}.	มี {n} หน้าที่แสดงผลมีคำเตือน เริ่มที่หน้า {page}: {what}
+	Add Bates numbering to files…	เพิ่มเลข Bates ให้ไฟล์…
+	Full screen mode with menu bar	โหมดเต็มหน้าจอพร้อมแถบเมนู
+	A run numbers at most {n} files.	ใส่เลขได้ครั้งละไม่เกิน {n} ไฟล์
+	Add Bates Numbering to Files	เพิ่มเลข Bates ให้ไฟล์
+	Add the files to number.	เพิ่มไฟล์ที่จะใส่เลข
+	Beside each original	ข้างไฟล์ต้นฉบับแต่ละไฟล์
+	Box edge marks: bleed has one tick, trim has two, and art has three.	เครื่องหมายขอบกรอบ: กรอบตัดตก (bleed) มีขีดเดียว กรอบตัดเจียน (trim) มีสองขีด และกรอบเนื้อหา (art) มีสามขีด
+	Choose a folder for the numbered copies	เลือกโฟลเดอร์สำหรับสำเนาที่ใส่เลขแล้ว
+	Choose where the number goes.	เลือกตำแหน่งของเลข
+	Copies beside the originals need a name ending, so they don't replace them.	สำเนาที่วางข้างไฟล์ต้นฉบับต้องมีคำต่อท้ายชื่อ เพื่อไม่ให้ทับไฟล์ต้นฉบับ
+	Copy into Grid	คัดลอกเป็นตาราง
+	Copy into Grid…	คัดลอกเป็นตาราง…
+	Copy name ending	คำต่อท้ายชื่อสำเนา
+	Files, numbered in this order	ไฟล์ ใส่เลขตามลำดับนี้
+	In a folder I choose	ในโฟลเดอร์ที่ฉันเลือก
+	Mark the selected text instead	ทำเครื่องหมายข้อความที่เลือกแทน
+	Measuring…	กำลังวัด…
+	Nothing was numbered: {reason}	ไม่ได้ใส่เลขให้ไฟล์ใดเลย: {reason}
+	Numbered copies are written; the original files are not changed.	บันทึกสำเนาที่ใส่เลขแล้ว ไฟล์ต้นฉบับไม่ถูกเปลี่ยนแปลง
+	Only text fields and check boxes with one export value can be copied into a grid	คัดลอกเป็นตารางได้เฉพาะช่องข้อความและช่องทำเครื่องหมายที่มีค่าส่งออกค่าเดียว
+	Save copies	บันทึกสำเนา
+	Select one field to copy it into a grid	เลือกช่องหนึ่งช่องเพื่อคัดลอกเป็นตาราง
+	Select the text it should mark first	เลือกข้อความที่จะทำเครื่องหมายก่อน
+	Show art, trim and bleed boxes	แสดงกรอบเนื้อหา กรอบตัดเจียน และกรอบตัดตก
+	Start number	เลขเริ่มต้น
+	Suffix	คำต่อท้าย
+	The first page is numbered {label}.	หน้าแรกได้เลข {label}
+	The name ending can't contain / \\ : * ? " < > |	คำต่อท้ายชื่อมีอักขระ / \\ : * ? " < > | ไม่ได้
+	The number of digits must be from 1 to 12.	จำนวนหลักต้องอยู่ระหว่าง 1 ถึง 12
+	The prefix and suffix can have at most 128 characters, and no # or >>.	คำนำหน้าและคำต่อท้ายยาวได้ไม่เกิน 128 อักขระ และใช้ # หรือ >> ไม่ได้
+	The start number must be at least 1.	เลขเริ่มต้นต้องเป็น 1 ขึ้นไป
+	couldn't number {name}: {e}	ใส่เลขให้ {name} ไม่ได้: {e}
+	the copy {name} would replace an original	สำเนา {name} จะทับไฟล์ต้นฉบับ
+	the file says {size}	ไฟล์ระบุขนาด {size}
+	the files come to more than {n} MB at {name}	ไฟล์รวมกันเกิน {n} MB ที่ {name}
+	the numbers run out at {name}	เลขหมดที่ {name}
+	two copies would be named {name}	สำเนาสองไฟล์จะได้ชื่อ {name} ซ้ำกัน
+	{name} already exists	มี {name} อยู่แล้ว
+	{name} has no pages	{name} ไม่มีหน้า
+	{name} is password-protected	{name} ป้องกันด้วยรหัสผ่าน
+	{name} is signed, and numbering it would break the signature	{name} มีลายเซ็น ถ้าใส่เลขจะทำให้ลายเซ็นใช้ไม่ได้
+# Strings upstream 0.23.2 added that had no Thai yet (AI-assisted, 2026-12-05; not separately native-reviewed).
+	Rulers	ไม้บรรทัด
+	Documents	เอกสาร
+	Files	ไฟล์
+	Keep editable	คงให้แก้ไขได้
+	Lock and save	ล็อกและบันทึก
+	Lock your signature into the page?	ล็อกลายเซ็นของคุณลงในหน้าหรือไม่
+	Opening {name}…	กำลังเปิด {name}…
+	Output folder	โฟลเดอร์ผลลัพธ์
+	Show form field reminder	แสดงการเตือนช่องแบบฟอร์ม
+	Ungroup	เลิกจัดกลุ่ม
+	couldn't open {name}: {e}	เปิด {name} ไม่ได้: {e}
+	couldn't read {name}: {e}	อ่าน {name} ไม่ได้: {e}
+
+# QR scanner dialog and page menu.
+	No QR code was found on this page.	ไม่พบ QR Code ในหน้านี้
+	Page {page}	หน้า {page}
+	QR Code	QR Code
+	Rescan this page	สแกนหน้านี้ใหม่
+	Scan error: {error}	สแกนผิดพลาด: {error}
+	{n} QR codes found:	พบ QR Code {n} รายการ:
+
+# OCR offer and unusable-text notice.
+	This page has unusable text. It can't be searched or copied. Recognizing text on this page can fix that.	หน้านี้มีข้อความที่ใช้ไม่ได้ จึงค้นหาหรือคัดลอกไม่ได้ การรู้จำข้อความในหน้านี้ช่วยแก้ปัญหาได้
+	Turns the scan on the page in one undo step before it is read, instead of straightening only the image that is read	หมุนภาพสแกนบนหน้าเอกสารในขั้นตอนเดียวที่เลิกทำได้ก่อนอ่าน แทนที่จะปรับตรงเฉพาะภาพที่ใช้อ่าน
+	Unreadable text	ข้อความที่อ่านไม่ได้
+	Thai font for new text	แบบอักษรไทยสำหรับข้อความใหม่
+	Thai text you add to a page, a form field or a stamp is written into the PDF with this font.	ข้อความภาษาไทยที่คุณเพิ่มลงในหน้า ช่องฟอร์ม หรือตราประทับ จะถูกเขียนลงใน PDF ด้วยแบบอักษรนี้
+	The Thai font can't be used.	ไม่สามารถใช้แบบอักษรไทยนี้ได้
+
+# oPDF fork: the framework's own words (start screen, Preferences window and its Appearance page). They have
+# no @id rows, so the plain English rows translate them through the host catalogs.
+	New…	ใหม่…
+	Document Tabs	แท็บเอกสาร
+	Screen Mode	โหมดหน้าจอ
+	Files you open show here.	ไฟล์ที่คุณเปิดจะแสดงที่นี่
+	Grid	ตาราง
+	Last Opened	เปิดล่าสุด
+	Created	วันที่สร้าง
+	Pinned Folders	โฟลเดอร์ที่ปักหมุด
+	Pin the folders you open often.	ปักหมุดโฟลเดอร์ที่คุณเปิดบ่อย
+	Looking for files…	กำลังหาไฟล์…
+	Folder unavailable	เปิดโฟลเดอร์นี้ไม่ได้
+	No files	ไม่มีไฟล์
+	Show more	แสดงเพิ่มเติม
+	The newest {shown} of {total}	ไฟล์ใหม่สุด {shown} จาก {total} ไฟล์
+	Unpin {name}	เลิกปักหมุด {name}
+	Pin Folder…	ปักหมุดโฟลเดอร์…
+	Templates	แม่แบบ
+	Recent file	ไฟล์ล่าสุด
+	Pinned folder	โฟลเดอร์ที่ปักหมุด
+	Title Bar	แถบชื่อเรื่อง
+	Unsaved changes	มีการแก้ไขที่ยังไม่ได้บันทึก
+	Search settings	ค้นหาการตั้งค่า
+	{n} match	ตรงกัน {n} รายการ
+	{n} matches	ตรงกัน {n} รายการ
+	No matching settings	ไม่พบการตั้งค่าที่ตรงกัน
+	These settings aren't available yet.	ยังไม่มีการตั้งค่าเหล่านี้ให้ใช้
+	Reset Section	คืนค่าเริ่มต้นของหมวดนี้
+	Hex color	รหัสสีแบบเลขฐานสิบหก
+	These settings can't be applied yet.	ยังนำการตั้งค่าเหล่านี้ไปใช้ไม่ได้
+	Applies at next launch.	มีผลเมื่อเปิดโปรแกรมครั้งถัดไป
+	These settings can't be applied: {error}	นำการตั้งค่าเหล่านี้ไปใช้ไม่ได้: {error}
+	Appearance Mode	โหมดลักษณะที่ปรากฏ
+	Sync with system	ใช้การตั้งค่าของระบบ
+	Light Theme	ธีมสว่าง
+	Dark Theme	ธีมมืด
+	Favorite	รายการโปรด
+	Add to Favorites	เพิ่มในรายการโปรด
+	Remove from Favorites	นำออกจากรายการโปรด
+	Comfortable	สบายตา
+	UI Font Size	ขนาดตัวอักษรของโปรแกรม
+	Tiny	เล็กมาก
+	Small	เล็ก
+	Large	ใหญ่
+	Contrast	ความเปรียบต่าง
+	Motion	การเคลื่อนไหว
+	Full	เต็มรูปแบบ
+	Reduced	ลดลง
+
+# oPDF fork: the menu layout names Help ▸ About with this wording, not with the command's label.
+	About {app}	เกี่ยวกับ {app}
+	The new field uses Helvetica, not {family}: that font can't be embedded in a form.	ช่องใหม่ใช้ Helvetica แทน {family}: ฝังแบบอักษรนั้นในแบบฟอร์มไม่ได้
+	The new field uses Helvetica, not {family}: this form is signed, and adding a font would change what was signed.	ช่องใหม่ใช้ Helvetica แทน {family}: แบบฟอร์มนี้มีลายเซ็นแล้ว การเพิ่มแบบอักษรจะเปลี่ยนสิ่งที่ลงนามไว้
+	Based on {upstream} by the ArtCraft team	พัฒนาต่อจาก {upstream} โดยทีม ArtCraft
+	This document asks to hide the toolbars and panels. Press {key} to hide them.	เอกสารนี้ขอซ่อนแถบเครื่องมือและแผง กด {key} เพื่อซ่อน
+	This portfolio suggests {name}. Open it from the Attachments panel.	แฟ้มรวมเอกสารนี้แนะนำไฟล์ {name} เปิดได้จากแผงไฟล์แนบ
+	Updates are managed by your administrator.	ผู้ดูแลระบบเป็นผู้จัดการการอัปเดต

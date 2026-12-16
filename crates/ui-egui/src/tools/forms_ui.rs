@@ -28,6 +28,7 @@ use crate::canvas::{DocView, PageGeometry, PageSession, PageXform};
 mod calendar;
 mod choice_list;
 pub(crate) mod editor;
+mod field_lines;
 
 use calendar::calendar;
 use choice_list::choice_list;
@@ -65,8 +66,9 @@ pub struct Focus {
 #[derive(Clone, Debug, Default)]
 pub struct FormView {
     pub focus: Option<Focus>,
-    /// The draft whose edit is queued (`DocView::pending_edit`): if the field refuses the value,
-    /// the editor reopens with it rather than losing the typing.
+    /// The draft whose edit is queued (`DocView::pending_edit`): if the field's format refuses
+    /// the value, the editor reopens with it rather than losing the typing. A value the field's
+    /// validate action rejects is dropped, and the field keeps its value.
     pub(crate) committed: Option<Focus>,
     /// The editor handed the keys on (Tab, Shift+Tab): the field the session moved to takes the key focus in the
     /// next pass, from its page part, as Tab onto the part would give it.
@@ -161,12 +163,18 @@ fn fillable(f: &FormField) -> bool {
     !f.read_only() && !matches!(f.kind, FormFieldKind::PushButton | FormFieldKind::Signature)
 }
 
-/// The fillable widgets in the order Tab and Shift+Tab visit them.
+/// Whether the field takes the focus, on a click and as a Tab stop: one that can be filled in, or a
+/// push button, as another viewer gives it the focus and a Tab stop too.
+fn takes_focus(f: &FormField) -> bool {
+    fillable(f) || (f.kind == FormFieldKind::PushButton && !f.read_only())
+}
+
+/// The widgets that take the focus, in the order Tab and Shift+Tab visit them.
 pub fn tab_order(form: &[FormField], info: &DocInfo) -> Vec<(usize, usize)> {
     let mut order: Vec<(usize, usize, usize)> = form
         .iter()
         .enumerate()
-        .filter(|(_, field)| fillable(field))
+        .filter(|(_, field)| takes_focus(field))
         .flat_map(|(fi, field)| {
             field
                 .widgets
@@ -476,6 +484,16 @@ pub(crate) fn field_press(
     }
 }
 
+/// Presses the push button `f` (its widget `w`): queues its action, or says it has none.
+fn press_button(session: &mut PageSession, f: &FormField, w: &FormWidget) {
+    match &f.button {
+        Some(a) => session.forms.button = Some((f.name.clone(), pdfcraft_engine::js::field_object_id(f.obj), a.clone())),
+        // Its press already ran its mouse-down action.
+        None if w.mouse_down => {}
+        None => session.forms.notice = Some(FormNotice::NoAction(f.name.clone())),
+    }
+}
+
 /// What a click at `at` on widget `wi` of `f` (field index `field`, widget `w`) does, with `mods` held.
 fn clicked(
     session: &mut PageSession,
@@ -493,12 +511,16 @@ fn clicked(
     }
     match f.kind {
         _ if f.read_only() || w.read_only => session.forms.notice = Some(FormNotice::ReadOnly(f.name.clone())),
-        FormFieldKind::PushButton => match &f.button {
-            Some(a) => session.forms.button = Some((f.name.clone(), pdfcraft_engine::js::field_object_id(f.obj), a.clone())),
-            // Its press already ran its mouse-down action.
-            None if w.mouse_down => {}
-            None => session.forms.notice = Some(FormNotice::NoAction(f.name.clone())),
-        },
+        FormFieldKind::PushButton => {
+            // The button takes the focus, as a check box does: what it leaves commits and blurs first,
+            // and Tab goes on from it.
+            if session.forms.focus.as_ref().is_none_or(|x| !x.is_on(f, wi)) {
+                commit(session, form);
+                session.forms.focus = Some(open_focus(f, wi));
+            }
+            session.forms.refocus = true;
+            press_button(session, f, w);
+        }
         FormFieldKind::Text if let Some(script) = &w.mouse_up_script => {
             // Close the editor so the script can replace its value without a stale draft.
             commit(session, form);
@@ -623,6 +645,13 @@ pub(crate) fn field_key(session: &mut PageSession, info: &DocInfo, form: &[FormF
             None
         }
         Intent::Tab => tab_to_next_field(session, info, form, f, widget, true, geo),
+        // Space or Enter presses the focused push button, as a click's release does.
+        Intent::Activate | Intent::Space if !read_only && f.kind == FormFieldKind::PushButton => {
+            if let Some(w) = f.widgets.get(widget) {
+                press_button(session, f, w);
+            }
+            None
+        }
         Intent::Activate | Intent::Space if !read_only => match f.kind {
             FormFieldKind::Radio => select_edit(f, widget),
             FormFieldKind::CheckBox => toggle_edit(f, widget),
@@ -762,13 +791,14 @@ pub fn field_text_size(painter: &egui::Painter, f: &FormField, w: &FormWidget, t
         if f.is_comb() {
             return pdfcraft_engine::field_comb_auto_text_size(height);
         }
-        let font = |size: f64| egui::FontId::proportional(size as f32);
         let line_width = |size: f64| {
             bounded_line_width(size, |at| painter.layout_no_wrap(text.to_string(), egui::FontId::proportional(at), Color32::BLACK).size().x)
         };
         // Wrapped as the editor and the page preview wrap it.
         let wrap = width.max(1.0) as f32;
-        let wrapped_height = |size: f64| f64::from(painter.layout(text.to_string(), font(size), Color32::BLACK, wrap).size().y);
+        let wrapped_height = |size: f64| {
+            f64::from(painter.layout_job(field_lines::field_text_job(painter.ctx(), w, true, text.to_string(), size as f32, wrap)).size().y)
+        };
         pdfcraft_engine::field_auto_text_size_by(width, height, f.has(field_flags::MULTILINE), line_width, wrapped_height)
     });
     size as f32
@@ -822,7 +852,7 @@ fn paint_unbaked_widget(
                 // Multiline fields wrap at the box, as their page appearance does.
                 // At the width the size was fitted to: the box less 3 pt each side, scaled.
                 let wrap = if f.has(field_flags::MULTILINE) { (b.width() - 6.0 * zoom).max(1.0) } else { f32::INFINITY };
-                let galley = p.layout(display_text, egui::FontId::proportional(font_size), Color32::BLACK, wrap);
+                let galley = p.layout_job(field_lines::field_text_job(p.ctx(), w, f.has(field_flags::MULTILINE), display_text, font_size, wrap));
                 frame.paint_galley(&p, align.anchor_size(pos, galley.size()).min, galley, Color32::BLACK);
             }
         }

@@ -80,8 +80,7 @@ pub fn ui_fonts(lang: Lang) -> UiFonts<'static> {
         .app_face("Inter", own_face(platform, "Inter", pdfcraft_fonts::INTER_REGULAR), &[proportional.clone(), monospace.clone(), page_sans.clone()])
         .app_face("JetBrainsMono", own_face(platform, "JetBrainsMono", JETBRAINS_MONO), std::slice::from_ref(&monospace))
         .app_face("Inter-Medium", own_face(platform, "Inter-Medium", INTER_MEDIUM), std::slice::from_ref(&medium))
-        .app_face("Inter-SemiBold", own_face(platform, "Inter-SemiBold", INTER_SEMIBOLD), &[semibold.clone(), page_sans_bold.clone()])
-        ;
+        .app_face("Inter-SemiBold", own_face(platform, "Inter-SemiBold", INTER_SEMIBOLD), &[semibold.clone(), page_sans_bold.clone()]);
     // After Inter, so Inter stays first in the page preview families.
     for (family, name, data) in page_thai_faces(&proportional, &page_sans, &page_sans_bold) {
         base = base.app_face(&name, data, std::slice::from_ref(family));

@@ -40,10 +40,7 @@ fn thsarabun_styles_resolve_and_fontsgov_is_not_substituted() {
         .map(|name| gov_dir.join(name))
         .collect::<Vec<_>>();
     let entries = entries_in_files(krub_files);
-    let krub = entries
-        .into_iter()
-        .find(|e| e.source == Source::Installed && e.family == "TH Krub")
-        .expect("TH Krub should be listed as installed");
+    let krub = entries.into_iter().find(|e| e.source == Source::Installed && e.family == "TH Krub").expect("TH Krub should be listed as installed");
     assert!(!krub.substituted, "FontsGOV TH Krub must not be substituted");
     let FieldFont::Thai(krub_id) = krub.font else {
         panic!("expected FieldFont::Thai for TH Krub");

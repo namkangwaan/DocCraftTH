@@ -9,6 +9,10 @@
 //! [`CRAFT_FONTS`] is empty, nothing can be planned, and every non-WinAnsi character is
 //! reported as a substitution instead.
 
+// Not under `plan/`: `.gitignore` leaves that folder name out.
+#[path = "plan_thai_marks.rs"]
+mod thai_marks;
+
 use std::collections::HashMap;
 
 use pdfcraft_cos::ObjRef;
@@ -62,6 +66,8 @@ pub struct TextPlan {
     words: Vec<Vec<(usize, u8)>>,
     /// character → where its glyph lives, across all fonts (codes are font-local).
     index: HashMap<char, (usize, u8)>,
+    /// (face family, Thai cluster) → its codes ([`thai_marks`]).
+    clusters: HashMap<(&'static str, String), Vec<(usize, u8)>>,
     /// Characters with no code in their word's font: they appear as `?` (or, when not even a
     /// `?` glyph exists, are left out) and are reported, never silently lost.
     missing: usize,
@@ -75,7 +81,11 @@ impl TextPlan {
     /// characters already planned for an earlier word keep their code. Built without
     /// craft-fonts, the plan reports every non-WinAnsi character as a substitution.
     pub fn for_words<'a>(words: impl IntoIterator<Item = &'a str>) -> TextPlan {
-        let faces = document_faces();
+        Self::for_words_in(&document_faces(), words)
+    }
+
+    /// [`Self::for_words`] with the faces to choose from, in preference order.
+    fn for_words_in<'a>(faces: &[&'static EmbeddedFace], words: impl IntoIterator<Item = &'a str>) -> TextPlan {
         let mut coverage = Coverage::default();
         let mut plan = TextPlan::default();
         for word in words {
@@ -85,13 +95,17 @@ impl TextPlan {
                 plan.words.push(Vec::new());
                 continue;
             }
-            let Some(face) = choose_face(&faces, word, &mut coverage) else {
+            let Some(face) = choose_face(faces, word, &mut coverage) else {
                 // No face for this word's script: the WinAnsi path writes '?' for what it
                 // can't encode.
                 plan.missing += word.chars().filter(|&c| win_ansi_char(c).is_none()).count();
                 plan.words.push(Vec::new());
                 continue;
             };
+            if let Some(enc) = plan.thai_word(face, word) {
+                plan.words.push(enc);
+                continue;
+            }
             let mut enc: Vec<(usize, u8)> = Vec::with_capacity(word.len());
             let mut run: Option<usize> = None;
             for ch in word.chars() {
@@ -169,7 +183,12 @@ impl TextPlan {
     /// The index of the face's open font, or a fresh one. `None` without craft-fonts (the
     /// face itself comes from there, so this cannot happen for a planned face).
     fn font_of_face(&mut self, family: &'static str) -> Option<usize> {
-        if let Some(fi) = self.fonts.iter().rposition(|f| f.family == family && f.glyphs.len() < MAX_TYPE3_GLYPHS) {
+        self.font_with_room(family, 1)
+    }
+
+    /// [`Self::font_of_face`] with room for `count` more glyphs.
+    fn font_with_room(&mut self, family: &'static str, count: usize) -> Option<usize> {
+        if let Some(fi) = self.fonts.iter().rposition(|f| f.family == family && f.glyphs.len().saturating_add(count) <= MAX_TYPE3_GLYPHS) {
             return Some(fi);
         }
         if self.fonts.len() >= MAX_PLAN_GLYPHS / MAX_TYPE3_GLYPHS {
@@ -198,11 +217,17 @@ impl TextPlan {
 }
 
 /// The faces that can draw document text, in preference order: the Japanese document face
-/// (serif document text) first, then the rest of the build input in manifest order.
+/// (serif document text) first, then the Thai output face ([`crate::document_thai_output_font`]),
+/// then the rest of the build input in manifest order.
 fn document_faces() -> Vec<&'static EmbeddedFace> {
     let mut out = Vec::new();
     if let Some(d) = document_japanese_font() {
         out.push(d);
+    }
+    if let Some(t) = crate::document_thai_output_font()
+        && !out.iter().any(|d| std::ptr::eq(*d, t))
+    {
+        out.push(t);
     }
     for f in crate::CRAFT_FONTS {
         if !out.iter().any(|d| std::ptr::eq(*d, f)) {
@@ -334,5 +359,66 @@ mod tests {
         // The emoji has no glyph in any bundled face; the kana/kanji do.
         assert_eq!(plan.missing(), 1);
         assert_eq!(plan.encoding(0).len(), 4, "the emoji still has an encoding: the font's ?");
+    }
+
+    #[test]
+    fn thai_vowel_and_tone_marks_get_their_own_codes_instead_of_a_question_mark() {
+        if crate::document_thai_font().is_none() {
+            eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to run it)");
+            return;
+        }
+        // A tone over a letter and a vowel over a letter: neither mark has an advance of its own.
+        let word = "อ่านตัว";
+        let plan = TextPlan::for_words([word]);
+        assert_eq!(plan.missing(), 0, "no character falls back to ?");
+        let marks: Vec<f64> = word
+            .chars()
+            .zip(plan.encoding(0))
+            .filter(|(c, _)| matches!(u32::from(*c), 0x0e31 | 0x0e48))
+            .map(|(_, (f, c))| plan.advance(*f, *c))
+            .collect();
+        assert_eq!(marks.len(), 2);
+        assert!(marks.iter().all(|w| *w < 0.05), "a mark sits over the letter before it: {marks:?}");
+        assert!(plan.advance_of(plan.encoding(0)) > 0.0);
+    }
+
+    /// How high the ink of `word` reaches when its planned codes are drawn one after another.
+    fn ink_top(face: &'static EmbeddedFace, word: &str) -> f64 {
+        let plan = TextPlan::for_words_in(&[face], [word]);
+        plan.encoding(0)
+            .iter()
+            .flat_map(|&(f, c)| plan.fonts[f].glyphs[usize::from(c) - 1].1.contours.iter().flatten())
+            .map(|p| p[1])
+            .fold(f64::MIN, f64::max)
+    }
+
+    /// A tone mark over an upper vowel stands clear above it, in every Thai face: drawn from the
+    /// character map alone it stays where it sits on a bare consonant and runs into the vowel.
+    #[test]
+    fn a_thai_tone_mark_stands_above_an_upper_vowel_in_every_face() {
+        let faces = crate::document_thai_fonts();
+        if faces.is_empty() {
+            eprintln!("skipping: built without craft-fonts (set CRAFT_FONTS_DIR to run it)");
+            return;
+        }
+        for face in faces {
+            let (vowel, stacked) = (ink_top(face, "\u{0e01}\u{0e31}"), ink_top(face, "\u{0e01}\u{0e31}\u{0e49}"));
+            assert!(stacked > vowel + 0.1, "{}: the tone reaches {stacked}, the vowel alone {vowel}", face.family);
+        }
+    }
+
+    /// Text typed into an existing line takes the lowest code of each character: that code must
+    /// draw the character alone, never a whole cluster with its marks.
+    #[test]
+    fn the_lowest_code_of_a_thai_character_draws_it_alone() {
+        let word = "\u{0e1b}\u{0e35}\u{0e48}";
+        for face in crate::document_thai_fonts() {
+            let plan = TextPlan::for_words_in(&[face], [word]);
+            for ch in word.chars() {
+                let lowest = plan.fonts[0].glyphs.iter().find(|(c, _)| *c == ch).map(|(_, g)| &g.contours);
+                let alone = crate::craft_glyph(face, ch).ok().map(|g| g.contours);
+                assert_eq!(lowest, alone.as_ref(), "{} U+{:04X}", face.family, u32::from(ch));
+            }
+        }
     }
 }

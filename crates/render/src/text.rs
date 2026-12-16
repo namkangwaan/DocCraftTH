@@ -83,7 +83,7 @@ pub struct TextGlyph {
 /// Greek sigma's normal and word-final forms (`σ`/`ς`) both fold to `σ`, as does `Σ`.
 /// Thai digits (`๐`..`๙`) fold to `0`..`9`: Thai documents print either, and OCR reads one as the other, so
 /// `2569` finds `๒๕๖๙` and back. Only the comparison folds; the document keeps its digits.
-/// Legacy Thai PUA shifted marks (U+F700..=U+F71A) are mapped to standard Unicode (SRS FR-18).
+/// Legacy Thai PUA presentation forms (U+F700..=U+F71A) are mapped to standard Unicode (SRS FR-18).
 pub fn fold_case(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
     for c in s.chars() {
@@ -98,29 +98,10 @@ pub fn fold_case(s: &str) -> String {
     out
 }
 
-/// Maps legacy Thai PUA (Private Use Area) shifted vowels and tone marks
-/// (U+F700..=U+F71A) to standard Unicode Thai code points (SRS FR-18).
+/// Maps legacy Thai PUA (Private Use Area) presentation forms (U+F700..=U+F71A) to the standard
+/// Unicode Thai characters they stand for, by the font layer's table (SRS FR-18).
 pub fn map_thai_pua(c: char) -> char {
-    match c {
-        '\u{F700}' | '\u{F713}' => '\u{0E48}',              // MAI EK
-        '\u{F701}' | '\u{F714}' => '\u{0E49}',              // MAI THO
-        '\u{F702}' | '\u{F715}' => '\u{0E4A}',              // MAI TRI
-        '\u{F703}' | '\u{F716}' => '\u{0E4B}',              // MAI CHATTAWA
-        '\u{F704}' | '\u{F717}' | '\u{F71A}' => '\u{0E4C}', // THANTHAKHAT
-        '\u{F705}' => '\u{0E33}',                           // SARA AM
-        '\u{F706}' => '\u{0E4D}',                           // NIKKHAHIT
-        '\u{F70A}' => '\u{0E31}',                           // MAI HAN-AKAT
-        '\u{F70B}' => '\u{0E34}',                           // SARA I
-        '\u{F70C}' => '\u{0E35}',                           // SARA II
-        '\u{F70D}' => '\u{0E36}',                           // SARA UE
-        '\u{F70E}' => '\u{0E37}',                           // SARA UEE
-        '\u{F710}' => '\u{0E38}',                           // SARA U
-        '\u{F711}' => '\u{0E39}',                           // SARA UU
-        '\u{F712}' => '\u{0E3A}',                           // PHINTHU
-        '\u{F718}' => '\u{0E0D}',                           // YO YING (cut)
-        '\u{F719}' => '\u{0E10}',                           // THO THAN (cut)
-        _ => c,
-    }
+    pdfcraft_fonts::thai_pua_base(c).unwrap_or(c)
 }
 
 /// A character extracted text can't stand for: a private-use code point (no standard meaning) or

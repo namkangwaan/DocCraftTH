@@ -26,11 +26,11 @@ fn main() {
         println!("cargo:rustc-link-arg-bins=delayimp.lib");
     }
     let mut res = winresource::WindowsResource::new();
-    res.set("ProductName", "DTHFrame")
-        .set("FileDescription", "DTHFrame (TH Document Craft) command-line tool")
-        .set("LegalCopyright", "Copyright (c) the PdfCraft contributors and DTHFrame contributors. MIT OR Apache-2.0.")
-        .set("OriginalFilename", "dthframe-cli.exe")
-        .set("InternalName", "dthframe-cli");
+    res.set("ProductName", "oPDF")
+        .set("FileDescription", "oPDF (TH Document Craft) command-line tool")
+        .set("LegalCopyright", "Copyright (c) the PdfCraft contributors and oPDF contributors. MIT OR Apache-2.0.")
+        .set("OriginalFilename", "opdf-cli.exe")
+        .set("InternalName", "opdf-cli");
     if let Err(e) = res.compile() {
         if std::env::var_os("PDFCRAFT_REQUIRE_WINRES").is_some() {
             println!("cargo::error=embedding Windows resources failed: {e}");

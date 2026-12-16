@@ -200,8 +200,12 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
     let (running, rereading, can_reject) = (v.phase == Phase::Running, v.reread.is_some(), v.can_reject());
     let page_done = review && v.review.verified_pages.contains(&v.current);
 
-    let languages: Vec<Entry<String>> =
-        pdfcraft_engine::ocr::LANGUAGES.iter().map(|(code, name)| Entry::new((*code).to_string(), language_name(code, name))).collect();
+    // A draft that follows the interface language names it from here on, so the select has a value to show.
+    if d.language.is_none() {
+        d.language = Some(d.language().to_string());
+    }
+    let languages: Vec<Entry<Option<String>>> =
+        pdfcraft_engine::ocr::LANGUAGES.iter().map(|(code, name)| Entry::new(Some((*code).to_string()), language_name(code, name))).collect();
     let engines = engine_entries();
     let strategies = [
         (MergeStrategy::PrimaryOnly, tl!("Use the chosen engine's reading alone")),
@@ -344,6 +348,20 @@ fn options_bar(app: &mut PdfCraftApp, ui: &mut Ui, n: &mut Intents) {
     }
 }
 
+/// What straightening did to a page, in facts: the quarter turn it was read in and the skew it
+/// removed, or that it was straight, or nothing when no page is selected / the step was off.
+pub(crate) fn straightening_text(d: Option<&pdfcraft_engine::ocr::DeskewReport>) -> String {
+    let Some(d) = d else { return "—".into() };
+    let mut parts = Vec::new();
+    if d.orientation_turns % 4 != 0 {
+        parts.push(format!("{} {}°", tl!("turn"), (d.orientation_turns % 4) * 90));
+    }
+    if d.applied_deg != 0.0 {
+        parts.push(format!("{} {:+.1}°", tl!("skew"), d.applied_deg));
+    }
+    if parts.is_empty() { tl!("Straight").to_string() } else { parts.join(" · ") }
+}
+
 /// The info strip: where the review stands, in facts — page, average confidence, how many
 /// words ask for review, the share verified, and the engine · strategy that read it.
 fn info_strip(app: &PdfCraftApp, ui: &mut Ui) {
@@ -355,6 +373,7 @@ fn info_strip(app: &PdfCraftApp, ui: &mut Ui) {
         (tl!("AVG CONFIDENCE"), avg.map_or_else(|| "—".into(), |c| format!("{c:.0}%"))),
         (tl!("LOW-CONFIDENCE WORDS"), v.suspect_count().to_string()),
         (tl!("VERIFIED %"), format!("{}%", (v.verified_fraction() * 100.0).round() as i64)),
+        (tl!("STRAIGHTENING"), straightening_text(v.page(v.current).and_then(|p| p.deskew.as_ref()))),
         (
             tl!("ENGINE · STRATEGY"),
             if read == 0 { "—".into() } else { format!("{} · {}", engine_label(app.ocr_draft.engine), strategy_label(app.ocr_draft.strategy)) },

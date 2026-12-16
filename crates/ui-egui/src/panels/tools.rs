@@ -6,9 +6,11 @@ use craft::theme::{
 use craft::ui::buttons::Button;
 use craft::ui::choice::{Checkbox, Segmented};
 use craft::ui::contract::{
-    ActivateOn, Bind, CollectionEvent, Entry, Outcome as _, Props as _, SelectMode, Show as _, ShowCollection as _, Sizing, clicked,
+    ActivateOn, Bind, CollectionEvent, Entry, Outcome as _, Props as _, Scroll, SelectMode, Show as _, ShowCollection as _, ShowContainer as _,
+    Sizing, clicked,
 };
 use craft::ui::display::Badge;
+use craft::ui::layout_components::Stack;
 use craft::ui::list::{HueTarget, List, ListRow, RowEvent, RowInk, TrailingFace, TrailingPart};
 use craft::ui::primitives::IconSpec;
 use craft::ui::style::DataColor;
@@ -98,42 +100,68 @@ fn tool_row(g: &'static ToolGroup, pinned: bool) -> ListRow<'static> {
     row.tooltip(tip)
 }
 
+fn visible_tools(expanded: bool) -> &'static [ToolGroup] {
+    if expanded { TOOL_GROUPS } else { &TOOL_GROUPS[..COLLAPSED_TOOLS.min(TOOL_GROUPS.len())] }
+}
+
+/// The natural sidebar width of all localized rows, including icons, badges, pins and the dock body's two insets.
+pub(super) fn all_tools_width(ui: &egui::Ui, expanded: bool) -> f32 {
+    let env = craft::ui::runtime::env::Env::of(ui);
+    let cache = egui::Id::unique(("all-tools-width", crate::i18n::current().code(), expanded));
+    if let Some((tokens, width)) = ui.data(|data| data.get_temp::<(std::sync::Arc<_>, f32)>(cache))
+        && std::sync::Arc::ptr_eq(&tokens, &env.tokens)
+    {
+        return width;
+    }
+    let rows = visible_tools(expanded).iter().map(|group| tool_row(group, true).measure_in(ui, craft::behavior::Proposal::Ideal).x);
+    let width = (rows.fold(0.0, f32::max) + 2.0 * env.tokens.space.pad.regular).ceil();
+    ui.data_mut(|data| data.insert_temp(cache, (std::sync::Arc::clone(&env.tokens), width)));
+    width
+}
+
 /// The All tools sidebar body: the tool list, the first few tools until View more shows them all. Its Expand and
 /// Close belong to the dock's group header.
 fn all_tools(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
-    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-        let shown = if app.all_tools_expanded { TOOL_GROUPS.len() } else { COLLAPSED_TOOLS.min(TOOL_GROUPS.len()) };
-        let pins: Vec<bool> = TOOL_GROUPS[..shown].iter().map(|g| app.is_tool_pinned(g.id)).collect();
-        let out = List::<usize>::new(tl!("All tools").to_owned())
-            .natural_height(true)
-            .select(SelectMode::Single)
-            .activate(ActivateOn::Click)
-            .selection(Bind::given(Selection::default()))
-            .show_items(ui, &Rows(shown), &mut |at, _| match (TOOL_GROUPS.get(*at), pins.get(*at)) {
-                (Some(g), Some(pinned)) => tool_row(g, *pinned),
-                _ => ListRow::spacer(),
-            });
-        for event in out.events {
-            match event {
-                CollectionEvent::Activate(at) => {
-                    if let Some(g) = TOOL_GROUPS.get(at) {
-                        app.select_tool(ui.ctx(), g.id);
-                    }
+    // The natural-height list reveals its focused row through the scroll owner around it.
+    // oPDF fork: the list sits inside a 10 × 8 point margin.
+    Stack::new()
+        .fill()
+        .scroll(Scroll::vertical())
+        .show(ui, |ui, _| egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| all_tools_body(app, ui)));
+}
+
+fn all_tools_body(app: &mut PdfCraftApp, ui: &mut egui::Ui) {
+    let shown = visible_tools(app.all_tools_expanded);
+    let pins: Vec<bool> = shown.iter().map(|g| app.is_tool_pinned(g.id)).collect();
+    let out = List::<usize>::new(tl!("All tools").to_owned())
+        .natural_height(true)
+        .select(SelectMode::Single)
+        .activate(ActivateOn::Click)
+        .selection(Bind::given(Selection::default()))
+        .show_items(ui, &Rows(shown.len()), &mut |at, _| match (shown.get(*at), pins.get(*at)) {
+            (Some(g), Some(pinned)) => tool_row(g, *pinned),
+            _ => ListRow::spacer(),
+        });
+    for event in out.events {
+        match event {
+            CollectionEvent::Activate(at) => {
+                if let Some(g) = TOOL_GROUPS.get(at) {
+                    app.select_tool(ui.ctx(), g.id);
                 }
-                CollectionEvent::Item(at, RowEvent::Trailing { part, .. }) if part == PIN => {
-                    if let Some(g) = TOOL_GROUPS.get(at) {
-                        app.toggle_pin_tool(g.id);
-                    }
-                }
-                _ => {}
             }
+            CollectionEvent::Item(at, RowEvent::Trailing { part, .. }) if part == PIN => {
+                if let Some(g) = TOOL_GROUPS.get(at) {
+                    app.toggle_pin_tool(g.id);
+                }
+            }
+            _ => {}
         }
-        ui.add_space(6.0);
-        let more = if app.all_tools_expanded { "View less" } else { "View more" };
-        if clicked(craft::ui::buttons::Link::new(tl!(more).to_owned()).show(ui).response()) {
-            app.all_tools_expanded = !app.all_tools_expanded;
-        }
-    });
+    }
+    ui.add_space(6.0);
+    let more = if app.all_tools_expanded { "View less" } else { "View more" };
+    if clicked(craft::ui::buttons::Link::new(tl!(more).to_owned()).show(ui).response()) {
+        app.all_tools_expanded = !app.all_tools_expanded;
+    }
 }
 
 /// A line of a tool's detail list.
@@ -186,85 +214,88 @@ fn tool_detail(app: &mut PdfCraftApp, ui: &mut egui::Ui, g: &'static ToolGroup) 
         stamp_palette(app, ui);
         return;
     }
-    egui::Frame::NONE.inner_margin(egui::Margin::symmetric(10, 8)).show(ui, |ui| {
-        // Prepare a form: Preview fills the form as a reader would; Edit goes back.
-        if g.id == "form" {
-            if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
-                Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
-                ui.add_space(6.0);
-            }
-            let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
-            let landed = Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
-                .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
-                .show(ui)
-                .events
-                .landed()
-                .cloned();
-            if let Some(preview) = landed {
-                app.form_preview = preview;
-                if preview {
-                    app.quick_tool = crate::QuickTool::Select;
+    // Prepare a form: Preview fills the form as a reader would; Edit goes back.
+    if g.id == "form" {
+        // oPDF fork: the controls above the list keep the side padding of the list's rows, off the panel's edge.
+        let pad = craft::ui::runtime::env::Env::of(ui).tokens.space.pad.control.round() as i8;
+        let landed = egui::Frame::NONE
+            .inner_margin(egui::Margin::symmetric(pad, 0))
+            .show(ui, |ui| {
+                if let Some(view) = app.active.and_then(|i| app.views.get_mut(i)) {
+                    Checkbox::new(Bind::bound(&mut view.session.prepare.show_tab_numbers)).label(tl!("Show tab numbers").to_owned()).show(ui);
                 }
-            }
-            ui.add_space(6.0);
-        }
-        let mut run = None;
-        let mut lines = Vec::new();
-        for s in g.sections {
-            lines.push(Line::Heading(s.title));
-            for item in s.items {
-                if g.id == "fill_sign" && (item.command.starts_with("sign.fill.signature") || item.command.starts_with("sign.fill.initials")) {
-                    continue;
-                }
-                lines.push(Line::Item(item));
-            }
-        }
-        let mut list = List::<usize>::new(tl!(g.label).to_owned());
-        if g.id == "fill_sign" {
-            list = list.sizing(Sizing::Content).natural_height(true);
-        }
-        let out = list.select(SelectMode::Single).activate(ActivateOn::Click).selection(Bind::given(Selection::default())).show_items(
-            ui,
-            &Rows(lines.len()),
-            &mut |at, _| match lines.get(*at) {
-                Some(Line::Heading(title)) => ListRow::new(tl!(title).to_owned()).heading().ink(RowInk::Dimmed),
-                Some(Line::Item(item)) => item_row(g, item),
-                None => ListRow::spacer(),
-            },
-        );
-        let opener = out.response.clone();
-        let mut menu = None;
-        for event in out.events {
-            if let CollectionEvent::Activate(at) = event
-                && let Some(Line::Item(item)) = lines.get(at)
-            {
-                if item.actions.is_empty() {
-                    run = Some(item.command);
-                } else {
-                    menu = Some(*item);
-                }
+                let entries = [Entry::new(false, tl!("Edit fields").to_owned()), Entry::new(true, tl!("Preview").to_owned())];
+                Segmented::new(tl!("Form mode").to_owned(), Bind::given(app.form_preview), &entries)
+                    .tooltip(tl!("Try the form as people filling it in will see it").to_owned())
+                    .show(ui)
+                    .events
+                    .landed()
+                    .cloned()
+            })
+            .inner;
+        if let Some(preview) = landed {
+            app.form_preview = preview;
+            if preview {
+                app.quick_tool = crate::QuickTool::Select;
             }
         }
-        // An entry with further commands opens a menu from its row.
-        // PLAN: assumed actions_menu(app, ui, opener: &Response, item: &'static ToolItem) -> Option<&'static str> (pdf-edit-w6); it keeps its own open state.
-        if let Some(item) = menu
-            && let Some(cmd) = actions_menu(app, ui, &opener, item)
+    }
+    let mut run = None;
+    let mut lines = Vec::new();
+    for s in g.sections {
+        lines.push(Line::Heading(s.title));
+        for item in s.items {
+            if g.id == "fill_sign" && (item.command.starts_with("sign.fill.signature") || item.command.starts_with("sign.fill.initials")) {
+                continue;
+            }
+            lines.push(Line::Item(item));
+        }
+    }
+    let mut list = List::<usize>::new(tl!(g.label).to_owned());
+    if g.id == "fill_sign" {
+        list = list.sizing(Sizing::Content).natural_height(true);
+    }
+    let out = list.select(SelectMode::Single).activate(ActivateOn::Click).selection(Bind::given(Selection::default())).show_items(
+        ui,
+        &Rows(lines.len()),
+        &mut |at, _| match lines.get(*at) {
+            Some(Line::Heading(title)) => ListRow::new(tl!(title).to_owned()).heading().ink(RowInk::Dimmed),
+            Some(Line::Item(item)) => item_row(g, item),
+            None => ListRow::spacer(),
+        },
+    );
+    let opener = out.response.clone();
+    let mut menu = None;
+    for event in out.events {
+        if let CollectionEvent::Activate(at) = event
+            && let Some(Line::Item(item)) = lines.get(at)
         {
+            if item.actions.is_empty() {
+                run = Some(item.command);
+            } else {
+                menu = Some(*item);
+            }
+        }
+    }
+    // An entry with further commands opens a menu from its row.
+    // PLAN: assumed actions_menu(app, ui, opener: &Response, item: &'static ToolItem) -> Option<&'static str> (pdf-edit-w6); it keeps its own open state.
+    if let Some(item) = menu
+        && let Some(cmd) = actions_menu(app, ui, &opener, item)
+    {
+        run = Some(cmd);
+    }
+    if g.id == "fill_sign" {
+        caption_row(ui, tl!("Sign yourself"), true);
+        if let Some(cmd) = crate::fill_sign::signature_entries(ui, app) {
             run = Some(cmd);
         }
-        if g.id == "fill_sign" {
-            caption_row(ui, tl!("Sign yourself"), true);
-            if let Some(cmd) = crate::fill_sign::signature_entries(ui, app) {
-                run = Some(cmd);
-            }
-            // Where the signing happens, not only in Preferences, and once: not also in the Sign
-            // menu over the page, where it was easy to miss (#2149).
-            Checkbox::new(Bind::bound(&mut app.flatten_fill_sign_on_save)).label(tl!("Lock into the page when saving").to_owned()).show(ui);
-        }
-        if let Some(cmd) = run {
-            app.run_command(ui.ctx(), cmd);
-        }
-    });
+        // Where the signing happens, not only in Preferences, and once: not also in the Sign
+        // menu over the page, where it was easy to miss (#2149).
+        Checkbox::new(Bind::bound(&mut app.flatten_fill_sign_on_save)).label(tl!("Lock into the page when saving").to_owned()).show(ui);
+    }
+    if let Some(cmd) = run {
+        app.run_command(ui.ctx(), cmd);
+    }
 }
 
 /// Whether the Tools panel shows a tool whose actions sit in a footer pinned under the body: Redact a PDF's.

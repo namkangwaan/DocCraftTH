@@ -17,8 +17,10 @@ impl PdfCraftApp {
                 return;
             }
         };
-        // Relative and absolute targets both wait. The dialog path is already the real path
-        // when the file is local, and the share path when it names another computer.
+        // Every local file waits for the user, relative or absolute: `../` climbs out of the
+        // document's folder, and a symbolic link or junction can lead anywhere. The dialog path
+        // is already the real file when it is local, and the share path when it names another
+        // computer, so a link is not shown by its own name.
         self.pending_remote_link = Some(PendingRemoteLink { source, path, destination });
     }
 
@@ -51,6 +53,7 @@ impl PdfCraftApp {
             recovered: None,
             then: None,
             priority: craft::host::queue::Priority::NEAR,
+            target_group: None,
         });
     }
 
@@ -62,6 +65,46 @@ impl PdfCraftApp {
     #[cfg(target_arch = "wasm32")]
     pub fn resolve_pending_remote_link(&mut self, _open: bool) {
         self.pending_remote_link = None;
+    }
+
+    /// Follow a link's embedded Go-To action (ISO 32000-2 §12.6.4.4): open the PDF attached to
+    /// document `doc` at `source` in a new tab, as the Attachments panel's Open does (from the
+    /// document's own bytes: no file is read or written), then go to `destination` in it. A
+    /// file that isn't attached there, or isn't a PDF, opens nothing.
+    pub(crate) fn open_embedded_link(
+        &mut self,
+        ctx: &egui::Context,
+        doc: DocId,
+        source: pdfcraft_render::AttachmentSource,
+        destination: pdfcraft_render::RemoteDestination,
+    ) {
+        let Some(d) = self.session.get(doc) else { return };
+        let Some(att) = d.info.attachments.iter().find(|a| a.source == source).cloned() else {
+            self.notify_fmt("This PDF uses the unsupported {s} action.", &[("s", "GoToE")]);
+            return;
+        };
+        let bytes = match pdfcraft_render::attachment_data(&d.bytes, d.password.as_deref(), &att) {
+            Ok(bytes) => bytes,
+            Err(e) => {
+                self.notify_fmt("Couldn't read {name}: {e}", &[("name", &att.name), ("e", &e.to_string())]);
+                return;
+            }
+        };
+        // "Embedded go-to actions work only for files of Type PDF" (§12.6.4.4). Checked here, as
+        // the Attachments panel's Open would turn a picture or text file into a new PDF.
+        if !pdfcraft_render::looks_like_pdf(&bytes) {
+            self.notify_fmt("{name} isn't a PDF, so the link can't open it.", &[("name", &att.name)]);
+            return;
+        }
+        if let Err(e) = self.open_bytes(ctx, &craft::docpath::names::safe_file_name(&att.name, "attachment"), None, bytes) {
+            self.notify_fmt("Couldn't open {name}: {e}", &[("name", &att.name), ("e", &e.to_string())]);
+            return;
+        }
+        // An encrypted attachment waits for its password; the destination waits with it.
+        match self.password_prompt.as_mut() {
+            Some(prompt) => prompt.after_open = Some(destination),
+            None => self.apply_remote_destination(destination),
+        }
     }
 
     pub(super) fn apply_remote_destination(&mut self, destination: pdfcraft_render::RemoteDestination) {
@@ -186,8 +229,6 @@ impl PdfCraftApp {
     }
 }
 
-/// A named destination's lookup result as a destination to show: its page, or the name again when
-/// the document doesn't define it, which shows a warning.
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod remote_link_tests {
     use std::path::{Path, PathBuf};
@@ -276,6 +317,8 @@ mod remote_link_tests {
     }
 }
 
+/// A named destination's lookup result as a destination to show: its page, or the name again when
+/// the document doesn't define it, which shows a warning.
 fn found_destination(found: Option<(usize, pdfcraft_render::DestView)>, name: String) -> pdfcraft_render::RemoteDestination {
     match found {
         Some((page, view)) => pdfcraft_render::RemoteDestination::Page { page, view },

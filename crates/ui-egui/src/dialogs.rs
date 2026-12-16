@@ -5,12 +5,14 @@ use crate::PdfCraftApp;
 
 mod about;
 pub(crate) mod attachment_description;
+pub(super) mod bates_files_ui;
 pub mod bookmark_styles_ui;
 pub(super) mod comment_props;
 pub(super) mod convert_colours_ui;
 pub(crate) mod duplicate_field;
 pub(super) mod hairlines_ui;
 pub(crate) mod host;
+pub(super) mod marks_picture;
 pub(super) mod marks_ui;
 pub(crate) mod page_dialogs;
 pub(crate) mod page_props;
@@ -21,11 +23,13 @@ pub(super) mod printer_marks_ui;
 pub(crate) mod prompts;
 pub(crate) mod properties;
 pub(super) mod protect;
+pub(crate) mod qr_scanner_ui;
 pub(crate) mod rename_ui;
 pub(crate) mod shortcuts;
 pub(crate) mod signature;
 pub(super) mod standards_ui;
 pub(crate) mod summarize;
+pub(crate) mod user_guide;
 pub(super) mod word_count_ui;
 
 pub(crate) use prompts::shorten_middle;

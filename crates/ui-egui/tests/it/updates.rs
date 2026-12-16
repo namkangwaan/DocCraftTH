@@ -263,3 +263,32 @@ fn saving_at_the_restart_question_writes_the_file_and_quits() {
     assert_eq!(name.as_deref(), Some("Changed"), "the change is in the file");
     let _ = std::fs::remove_dir_all(path.parent().unwrap());
 }
+
+/// When machine policy (`OPDF_UPDATE_CHECK=off`) disables updates, neither startup nor manual
+/// `Help ▸ Check for updates` contacts the release source, and the manual check shows a notice.
+#[test]
+fn machine_policy_disables_startup_and_manual_update_checks() {
+    const CHILD: &str = "OPDF_TEST_POLICY_CHILD";
+    if std::env::var_os(CHILD).is_none() {
+        let output = std::process::Command::new(std::env::current_exe().unwrap())
+            .args(["--exact", "updates::machine_policy_disables_startup_and_manual_update_checks", "--nocapture"])
+            .env(CHILD, "1")
+            .env("OPDF_UPDATE_CHECK", "off")
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{}\n{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr));
+        assert!(String::from_utf8_lossy(&output.stdout).contains("1 passed"));
+        return;
+    }
+
+    let (mut h, calls) = started_with("{}");
+    run_until_asked(&mut h, &calls, std::time::Duration::from_millis(500));
+    assert_eq!(calls.load(SeqCst), 0, "startup check is blocked by policy");
+
+    assert!(h.execute("help.check_updates"));
+    h.run_steps(4);
+    assert_eq!(calls.load(SeqCst), 0, "manual check is blocked by policy");
+    assert!(!update_dialog_open(&h), "no update dialog opens");
+    let notice = crate::support::shown_notice(&h);
+    assert!(notice.as_deref().is_some_and(|t| t.contains("managed by your administrator")), "expected policy notice, got {notice:?}");
+}

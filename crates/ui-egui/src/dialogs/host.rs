@@ -61,6 +61,7 @@ fn results(app: &mut PdfCraftApp, ctx: &egui::Context) {
     app.about_pass(ctx);
     app.pin_tools_pass(ctx);
     app.marks_pass(ctx);
+    app.bates_files_pass(ctx);
     app.printer_marks_pass(ctx);
     app.convert_colours_pass(ctx);
     app.fix_hairlines_pass(ctx);
@@ -68,6 +69,7 @@ fn results(app: &mut PdfCraftApp, ctx: &egui::Context) {
     app.protect_pass(ctx);
     app.pdfa_pass(ctx);
     app.word_count_pass(ctx);
+    app.qr_scanner_pass(ctx);
     app.prompts_pass(ctx);
     app.attachment_description_pass(ctx);
     // Comments.

@@ -50,16 +50,8 @@ static STATE: Mutex<State> = Mutex::new(State::NotStarted);
 
 /// The downloaded model files, kept to hand to each worker.
 enum ThaiFiles {
-    OpenThai {
-        det: js_sys::Uint8Array,
-        rec: js_sys::Uint8Array,
-        rec2: Option<js_sys::Uint8Array>,
-        dict: js_sys::Uint8Array,
-    },
-    Legacy {
-        recognition: js_sys::Uint8Array,
-        dictionary: js_sys::Uint8Array,
-    },
+    OpenThai { det: js_sys::Uint8Array, rec: js_sys::Uint8Array, rec2: Option<js_sys::Uint8Array>, dict: js_sys::Uint8Array },
+    Legacy { recognition: js_sys::Uint8Array, dictionary: js_sys::Uint8Array },
 }
 
 enum LoadedThai {
@@ -141,8 +133,8 @@ async fn load_openthai() -> Result<(pdfcraft_engine::ocr::openthai::OpenThai, Th
     let rec = fetch(REC_MODEL).await?;
     let rec2 = fetch(REC2_MODEL).await.ok();
     let dict = fetch(DICT).await?;
-    let ot = OpenThai::from_bytes(det.to_vec(), rec.to_vec(), rec2.as_ref().map(js_sys::Uint8Array::to_vec), &dict.to_vec())
-        .map_err(|e| e.to_string())?;
+    let ot =
+        OpenThai::from_bytes(det.to_vec(), rec.to_vec(), rec2.as_ref().map(js_sys::Uint8Array::to_vec), &dict.to_vec()).map_err(|e| e.to_string())?;
     Ok((ot, ThaiFiles::OpenThai { det, rec, rec2, dict }))
 }
 
