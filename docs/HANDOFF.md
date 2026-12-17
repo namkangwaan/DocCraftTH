@@ -5,15 +5,15 @@
 
 ## Current status
 
-ณ 2026-12-02 (Asia/Bangkok)
+ณ 2026-12-17 (Asia/Bangkok)
 
-- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005), in progress — review round 1 (XFA via Host::request, Windows path dialog tests) landed on #64 และ merge `main` แล้ว UI-004/EMB-005 ใช้ของ `main` เพราะ `main` แก้ไปแล้ว. ยังไม่ merge. เฟส 0 (กฎทีม) ยังเปิดที่ #59
+- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005) เสร็จแล้ว merge เข้า `main` ที่ #64 (`d440eb1c7`, 2026-12-17 ตามที่เจ้าของอนุมัติ) JS-002 กรองที่ `JsOutput::absorb` (#65) และที่ `Host::request`, UI-004/EMB-005 ใช้ของ `main` ยังไม่มี DTH-Guard ตรวจรอบหลัง merge งานถัดไปคือเฟส 1
 - **Open PRs:**
   - [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
   - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge
-  - [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) — โหมดปลอดภัย — สาขา `cursor/safe-mode-default-4794` ยังไม่ merge
 - **Decisions pending:**
-  - การ merge ทุก PR รวม PR โหมดปลอดภัย ต้องได้รับการอนุมัติจากเจ้าของ หลัง DTH-Guard ตรวจความปลอดภัย ไม่ merge เอง
+  - การ merge ทุก PR ต้องได้รับการอนุมัติจากเจ้าของ หลัง DTH-Guard ตรวจความปลอดภัย ไม่ merge เอง
+  - DTH-Guard ตรวจ #64 หลัง merge (รอบ 1 ตรวจโค้ดก่อน merge `main`)
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
   - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude และส่วนต่างขนาดตัวอักษรแท็บ 0.5pt ที่เป็นข้อจำกัดของ craft-libs ยังไม่ทำ
   - เจ้าของตัดสินผ่าน Chief of Staff: รับสาขา sync ของ Claude เมื่อถูก push หรือไม่
@@ -53,7 +53,7 @@
 
 ### กำลังทำ
 
-- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 และ EMB-005 ใช้ของ `main` (ไม่ได้แก้ซ้ำใน PR นี้) สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) สาขา `cursor/safe-mode-default-4794`
+- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 และ EMB-005 ใช้ของ `main` (ไม่ได้แก้ซ้ำใน PR นี้) สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) merge แล้ว
 - fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c`
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
@@ -65,7 +65,7 @@
 - merge [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) หลังเจ้าของทดสอบผ่านพรีวิวแล้วอนุมัติ — เจ้าของ
 - merge PR โหมด safe-by-default หลัง DTH-Guard ตรวจความปลอดภัย — เจ้าของ (การเริ่มงานได้รับอนุมัติแล้ว)
 - ทุกการ merge รวม #59 หลัง CI — เจ้าของ
-- release, full rebuild, installer เฉพาะเมื่อเจ้าร้องขอ และหลังทดสอบเว็บแอป — เจ้าของ
+- release, full rebuild, installer เฉพาะเมื่อเจ้าร้องขอ — เจ้าของ (2026-12-17 เจ้าของให้ข้ามการทดสอบผ่านเว็บแอป เพราะมีผู้ใช้น้อย ตรวจด้วยเทสและ CI แทน)
 
 ### รอ PM ตัดสิน
 
