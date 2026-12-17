@@ -590,9 +590,11 @@ mod review13_ui_tests {
                 std::thread::sleep(Duration::from_millis(5));
             }
             assert!(app.script_pending.is_none());
+            // Read before the Save As runs: a Save As to another file writes a clean copy, which
+            // starts the document's script realm anew, so the globals are only the completion's own here.
+            assert_eq!(app.session.run_javascript(old, "comparisonKept", None).unwrap().result.as_deref(), Some("42"));
             // The Save As the script asked for takes the queued answer on this pass.
             app.save_flow_pass(&ctx);
-            assert_eq!(app.session.run_javascript(old, "comparisonKept", None).unwrap().result.as_deref(), Some("42"));
             assert_eq!(app.session.save_bytes(new).unwrap(), new_before);
             assert!(app.session.get(new).unwrap().path.is_none());
             if request.contains("SaveAs") {
