@@ -5,20 +5,20 @@
 
 ## Current status
 
-ณ 2026-12-02 (Asia/Bangkok)
+ณ 2026-12-17 (Asia/Bangkok)
 
-- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005), in progress — review round 1 (XFA via Host::request, Windows path dialog tests) landed on #64 และ merge `main` แล้ว UI-004/EMB-005 ใช้ของ `main` เพราะ `main` แก้ไปแล้ว. ยังไม่ merge. เฟส 0 (กฎทีม) ยังเปิดที่ #59
+- **Current phase:** Safe mode (JS-002, PATH-003, UI-004, EMB-005) เสร็จแล้ว merge เข้า `main` ที่ #64 (`d440eb1c7`, 2026-12-17 ตามที่เจ้าของอนุมัติ) JS-002 กรองที่ `JsOutput::absorb` (#65) และที่ `Host::request`, UI-004/EMB-005 ใช้ของ `main` ยังไม่มี DTH-Guard ตรวจรอบหลัง merge งานถัดไปคือเฟส 1
 - **Open PRs:**
   - [#59](https://github.com/namkangwaan/DocCraftTH/pull/59) — กฎทีมและบันทึกสถานะ (open, ยังไม่ merge)
   - [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) — fix A — DTH-Guard — สาขา `cursor/rustsec-url-dalek-496c` ยังไม่ merge
-  - [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) — โหมดปลอดภัย — สาขา `cursor/safe-mode-default-4794` ยังไม่ merge
 - **Decisions pending:**
-  - การ merge ทุก PR รวม PR โหมดปลอดภัย ต้องได้รับการอนุมัติจากเจ้าของ หลัง DTH-Guard ตรวจความปลอดภัย ไม่ merge เอง
+  - การ merge ทุก PR ต้องได้รับการอนุมัติจากเจ้าของ หลัง DTH-Guard ตรวจความปลอดภัย ไม่ merge เอง
+  - DTH-Guard ตรวจ #64 หลัง merge (รอบ 1 ตรวจโค้ดก่อน merge `main`)
   - เจ้าของยืนยันตรง ผ่าน Chief of Staff: merge #59 หลัง CI ผ่าน
   - เจ้าของตัดสินผ่าน Chief of Staff: craft-libs rev `6afe03f5b` ยังไม่ได้รับอนุมัติ รวมการเปลี่ยน toolchain ในสาขา sync ของ Claude และส่วนต่างขนาดตัวอักษรแท็บ 0.5pt ที่เป็นข้อจำกัดของ craft-libs ยังไม่ทำ
   - เจ้าของตัดสินผ่าน Chief of Staff: รับสาขา sync ของ Claude เมื่อถูก push หรือไม่
 - **Next work:**
-  1. เฟส 1 จัดแนวแถบเมนูบน (ย้าย `menu_bar_ui` เข้า `Bar`) หลัง upstream sync ไม่แตะ `fonts.rs` และไม่เปลี่ยน craft-libs rev
+  1. เฟส 1 จัดแนวแถบเมนูบน — พักไว้ รอเจ้าของตัดสินเรื่อง craft-libs ดู «เฟส 1» ด้านล่าง (ย้าย `menu_bar_ui` เข้า `Bar` ไม่ได้ผล)
   2. CRYPT-006 (RC4) กับ DOS-007 (decode budget 256 MiB) ทำทีหลัง
   3. เทสที่แกว่ง `script_dialog::review13_ui_tests::non_active_comparison_document_completes_native_script` (`crates/ui-egui/src/script_dialog.rs` แถว 585) ล้มครั้งหนึ่งบน Windows CI ของ PR เอกสาร #59 แต่ผ่านบน `main` และ PR #60 งานนี้ไม่ได้แก้ ถ้ามีการแตะ JS worker ให้รันเทสนี้ในเครื่อง บันทึกเป็นงานค้างแยก
   - DTH-Sync รอ เมื่องานถึงคิวให้ตรวจสาขาของ Claude รายงานในห้องทีม และบอก Chief of Staff ก่อนเปิด cloud agent
@@ -53,7 +53,7 @@
 
 ### กำลังทำ
 
-- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 และ EMB-005 ใช้ของ `main` (ไม่ได้แก้ซ้ำใน PR นี้) สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) สาขา `cursor/safe-mode-default-4794`
+- โหมดปลอดภัย (safe mode) เปิดเป็นค่าเริ่มต้น: JS-002 บล็อกที่ `Host::request` เท่านั้น (รวม XFA LaunchUrl/Print/OpenAttachment; XFA ไม่มี Submit/Mail), PATH-003 ถามทั้งเส้นทางสัมพัทธ์ symlink และเส้นทาง Windows (`..`, UNC, drive-relative) โดยโชว์ real path, UI-004 และ EMB-005 ใช้ของ `main` (ไม่ได้แก้ซ้ำใน PR นี้) สคริปต์คำนวณฟอร์มยังทำงาน — DTH-Dev — [#64](https://github.com/namkangwaan/DocCraftTH/pull/64) merge แล้ว
 - fix A แก้เฉพาะ `Cargo.lock` 12 บรรทัด (`curve25519-dalek` 5.1.0, `url` 2.5.9, `form_urlencoded` 1.2.3) ไม่เปลี่ยน craft-libs rev, `Cargo.toml`, หรือ toolchain — DTH-Guard — [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) สาขา `cursor/rustsec-url-dalek-496c`
 - บันทึกสถานะนี้ — DTH-Dev — [#59](https://github.com/namkangwaan/DocCraftTH/pull/59)
 
@@ -65,7 +65,7 @@
 - merge [#60](https://github.com/namkangwaan/DocCraftTH/pull/60) หลังเจ้าของทดสอบผ่านพรีวิวแล้วอนุมัติ — เจ้าของ
 - merge PR โหมด safe-by-default หลัง DTH-Guard ตรวจความปลอดภัย — เจ้าของ (การเริ่มงานได้รับอนุมัติแล้ว)
 - ทุกการ merge รวม #59 หลัง CI — เจ้าของ
-- release, full rebuild, installer เฉพาะเมื่อเจ้าร้องขอ และหลังทดสอบเว็บแอป — เจ้าของ
+- release, full rebuild, installer เฉพาะเมื่อเจ้าร้องขอ — เจ้าของ (2026-12-17 เจ้าของให้ข้ามการทดสอบผ่านเว็บแอป เพราะมีผู้ใช้น้อย ตรวจด้วยเทสและ CI แทน)
 
 ### รอ PM ตัดสิน
 
@@ -75,7 +75,7 @@
 
 ### ยังไม่ดำเนินการ (ทำเมื่อร้องขอ)
 
-- เฟส 1 ย้าย `menu_bar_ui` เข้า `Bar` PR เล็ก ไม่เปลี่ยน craft-libs rev ไม่แตะ `fonts.rs` — DTH-Dev — หลังสาขา upstream ของ Claude ถ้า sync มาก่อนคำตอบเจ้าของเรื่องโหมดปลอดภัย ทำก่อนได้
+- เฟส 1 จัดแนวแถบเมนู — พัก: ย้าย `menu_bar_ui` เข้า `Bar` ไม่แก้ความต่าง 2.5px ต้องรอเจ้าของตัดสินเรื่อง craft-libs — เจ้าของ
 - ตัดฟอนต์ซ้ำในตัวเลือกฟอนต์เอกสาร (คง Sarabun กับ Noto Sans Thai, ตัด Prompt กับ Mitr) รอผลทดสอบฟอนต์ UI — ยังไม่มอบหมาย
 - เลือกฟอนต์ UI รอผลทดสอบเดียวกัน — ยังไม่มอบหมาย
 - upstream sync รอสาขา Claude และคำตัดสิน craft-libs — DTH-Sync
@@ -157,6 +157,7 @@
 - ป้ายเมนูสูงกว่าแท็บโหมด 6px ทั้ง `main` ของฟอร์กและ upstream `9a9534b27`
 - สาเหตุอยู่ที่ `mode_bar.rs` `show` และขนาดตัวอักษรที่ฮาร์ดโค้ดใน craft-libs ดูรายการงาน
 - PM ให้แก้เฉพาะตำแหน่ง โดยย้าย `menu_bar_ui` เข้า `Bar` ไม่เปลี่ยน craft-libs rev และไม่แตะ `fonts.rs`
+- **ลองแล้ว 2026-12-17 (DTH-Dev): ย้าย `menu_bar_ui` เข้า body ของ `Bar` ไม่ช่วย** วัดตำแหน่งตัวอักษรที่วาดจริง ป้ายเมนูต่ำกว่าตัวอักษรแท็บ 2.5px ทั้งก่อนและหลังย้าย (ตัวเลข 6px เดิมคือความสูงของปุ่มเมนู ไม่ใช่ตัวอักษร) และเมนูกับช่องค้นหาทับกันที่ความกว้างต่ำสุด เพราะ body ของ `Bar` เป็นแถวเลื่อนไม่จำกัดความกว้าง `MenuBarUi` จึงไม่พับชื่อเมนู สาเหตุคือตัวอักษรแท็บชิดบนใน craft-libs ต้องแก้ที่ craft-libs (ยังไม่อนุมัติ) หรือเลื่อนตำแหน่งเองซึ่งขึ้นกับค่าวัดของ rev ปัจจุบัน ไม่ได้ commit โค้ด ยกให้เจ้าของตัดสิน
 - ทำหลังสาขา upstream ของ Claude เว้นแต่ sync มาก่อนคำตอบเจ้าของเรื่องโหมดปลอดภัย
 
 ### เฟส 0 — กฎทีมและบันทึกส่งต่องาน (2026-11-30)
