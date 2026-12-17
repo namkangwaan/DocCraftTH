@@ -81,7 +81,8 @@ mod xfa_form;
 use std::sync::Arc;
 
 pub use links::{
-    MAX_REMOTE_DOCUMENT_BYTES, RemoteDocumentPathError, read_remote_document, remote_document_path_is_absolute, resolve_remote_document_path,
+    MAX_REMOTE_DOCUMENT_BYTES, RemoteDocumentPathError, read_remote_document, remote_document_path_is_absolute, remote_link_dialog_path,
+    resolve_remote_document_path,
 };
 pub use live_scripts::{MAX_TIMER_RUNS, ScriptRun};
 pub use mark_picture::{MAX_MARK_PICTURE_SIDE, MarkPicture, mark_picture};
@@ -218,5 +219,7 @@ pub const MAX_STAMP_LINE: usize = 200;
 mod document_actions_tests;
 #[cfg(test)]
 mod link_javascript_tests;
+#[cfg(test)]
+mod safe_mode_tests;
 #[cfg(test)]
 mod tests;

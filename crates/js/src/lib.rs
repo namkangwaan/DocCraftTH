@@ -54,6 +54,7 @@ use format::{printd, printf, printx, scand};
 pub use format::{set_date_names, with_english_printd};
 pub(crate) use globals::menu_item;
 use globals::platform;
+pub use host::{Admitted, admit_outbound};
 use host::{arg, as_number, error, function, s, text};
 pub use model::{
     DISPLAY_HIDDEN, DISPLAY_NO_PRINT, DISPLAY_NO_VIEW, DISPLAY_VISIBLE, DocInfo, Event, FieldState, FieldType, Limits, Message, MessageButtons,
@@ -69,6 +70,8 @@ pub mod formcalc;
 pub mod xfa;
 pub mod xfa_session;
 
+#[cfg(test)]
+mod safe_mode_tests;
 #[cfg(test)]
 mod tests;
 

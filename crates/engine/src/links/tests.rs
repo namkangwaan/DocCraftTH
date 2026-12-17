@@ -1,4 +1,19 @@
 #[test]
+fn dialog_paths_fold_dotdot_show_unc_and_resolve_drive_relative() {
+    use super::remote_link_dialog_path as dialog;
+    use std::path::Path;
+    let source = Path::new(r"C:\inbox\gotor-parent.pdf");
+    let shown = |raw: &str| dialog(Some(source), raw).unwrap().to_string_lossy().replace('/', "\\");
+    assert_eq!(shown(r"..\other\secret.pdf"), r"C:\other\secret.pdf", "dotdot is folded before the dialog");
+    assert_eq!(shown(r"\\server\share\x.pdf"), r"\\server\share\x.pdf", "a UNC path is shown and not opened");
+    assert_eq!(shown("//server/share/x.pdf"), r"\\server\share\x.pdf");
+    assert_eq!(shown("C:x.pdf"), r"C:\inbox\x.pdf", "drive-relative joins the source folder");
+    assert_eq!(shown(r"C:..\secret.pdf"), r"C:\secret.pdf");
+    assert!(dialog(Some(source), r"\\?\C:\a.pdf").is_err(), "a device path is still refused");
+    assert!(dialog(Some(source), r"\\.\device\a.pdf").is_err());
+}
+
+#[test]
 fn remote_documents_must_be_regular_pdf_files() {
     use super::{RemoteDocumentPathError as E, read_remote_document as read};
     let dir = std::env::temp_dir().join(format!("pdfcraft-gotor-read-{}", std::process::id()));

@@ -7749,7 +7749,13 @@ fn automatic_field_scripts_cannot_print() {
         assert!(result.rc, "{event:?}: {result:?}");
         assert_eq!(result.value, "4");
         assert_eq!(runner.output.requests, [js::Request::GoToPage(0)], "{event:?}: {:?}", runner.output);
-        assert_eq!(runner.output.alerts, [js::Message::plain("ok")]);
+        assert!(runner.output.alerts.iter().any(|message| message.text == "ok"), "{event:?}: {:?}", runner.output.alerts);
+        assert_eq!(
+            runner.output.alerts.iter().filter(|message| message.text.contains("Safe mode blocked printing")).count(),
+            2,
+            "{event:?}: {:?}",
+            runner.output.alerts
+        );
         assert!(runner.output.console.contains(&"before".to_string()));
         assert!(runner.output.console.iter().any(|line| line.contains("Print") && line.contains("ignored")), "{:?}", runner.output);
         assert_eq!(runner.output.console.iter().filter(|line| line.contains("only a button may")).count(), 2, "{:?}", runner.output);
@@ -10838,8 +10844,9 @@ fn hostile_xfa_open_scripts_are_merged_capped_kept_from_printing_and_noted() {
     let out = s.take_js_output(id);
     assert_eq!(out.alerts.len(), 100, "message boxes are capped");
     assert!(out.errors.iter().any(|e| e.contains("more than 100 messages")), "{:?}", out.errors);
-    assert!(out.requests.is_empty(), "only a click may print, save or open links: {:?}", out.requests);
-    assert!(out.console.iter().any(|c| c.contains("only print when a button is clicked")), "{:?}", out.console);
+    assert!(out.requests.is_empty(), "safe mode keeps an opening script from printing or opening a link: {:?}", out.requests);
+    assert!(out.console.iter().any(|c| c.contains("Print") && c.contains("ignored")), "{:?}", out.console);
+    assert!(out.console.iter().any(|c| c.contains("Safe mode blocked opening a web page")), "{:?}", out.console);
 }
 
 /// An XFA button's message boxes reach the viewer with their titles, icons and buttons, from

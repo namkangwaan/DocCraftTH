@@ -196,6 +196,9 @@ impl JsOutput {
                 }
                 Request::Submit(url) => notes
                     .push(format!("A script that ran without a click asked to submit the form to {url}; blocked, only a click may submit a form")),
+                Request::Mail(to) => notes.push(format!(
+                    "A script that ran without a click asked to send email to {to}; blocked, only a click may send email"
+                )),
                 // Listed one by one (no catch-all): a new kind of request must be allowed here
                 // on purpose before a script may make it unasked.
                 Request::Reset(_)
@@ -602,6 +605,7 @@ impl JsRunner {
             icon_epoch: 0,
             icon_versions: Default::default(),
             layers: Vec::new(),
+            document_safe: true,
         };
         // Once XFA owns the form, the PDF container's scripts belong to its fallback view.
         // Keep them in the file and in Document JavaScripts, but do not initialize an

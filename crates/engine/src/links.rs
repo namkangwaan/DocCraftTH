@@ -201,6 +201,155 @@ pub fn resolve_remote_document_path(source: Option<&Path>, raw: &str) -> Result<
     })
 }
 
+/// Path shown in the confirm dialog for a remote PDF link. Relative paths are resolved
+/// against the source document. A path that exists is canonicalized, so a symlink is shown
+/// as its real path.
+pub fn remote_link_dialog_path(source: Option<&Path>, raw: &str) -> Result<PathBuf, RemoteDocumentPathError> {
+    let trimmed = raw.trim();
+    // A leading double slash is a share or a device path. Shares are shown and not touched.
+    // Device paths stay refused, with no filesystem access.
+    if is_device_path(trimmed) {
+        return Err(RemoteDocumentPathError::NotLocal(craft_docpath::Refused::Device));
+    }
+    if trimmed.starts_with(r"\\") || trimmed.starts_with("//") {
+        return match unc_dialog_path(trimmed) {
+            Some(path) => Ok(path),
+            None => resolve_remote_document_path(source, raw),
+        };
+    }
+    if let Some(windows) = windows_dialog_path(source, raw) {
+        return Ok(canonicalize_local(&windows));
+    }
+    let path = resolve_remote_document_path(source, raw)?;
+    Ok(canonicalize_local(&path))
+}
+
+fn is_device_path(trimmed: &str) -> bool {
+    trimmed.starts_with(r"\\?\") || trimmed.starts_with(r"\\.\") || trimmed.starts_with(r"\??\") || trimmed.starts_with("/??/")
+}
+
+/// `\\server\share\...` or `//server/share/...`. Device paths (`\\?\`, `\\.`, `\??\`) are not UNC shares.
+fn unc_dialog_path(raw: &str) -> Option<PathBuf> {
+    let trimmed = raw.trim();
+    if is_device_path(trimmed) {
+        return None;
+    }
+    let slashed = trimmed.starts_with(r"\\") || trimmed.starts_with("//");
+    if !slashed {
+        return None;
+    }
+    let normalized = trimmed.replace('/', "\\");
+    let mut parts = normalized.trim_start_matches('\\').split('\\').filter(|part| !part.is_empty());
+    let server = parts.next()?;
+    let _share = parts.next()?;
+    if server == "?" || server == "." {
+        return None;
+    }
+    Some(PathBuf::from(normalized))
+}
+
+fn drive_letter(raw: &str) -> Option<char> {
+    let bytes = raw.as_bytes();
+    if bytes.len() >= 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' { Some((bytes[0] as char).to_ascii_uppercase()) } else { None }
+}
+
+fn drive_absolute(raw: &str) -> bool {
+    let bytes = raw.as_bytes();
+    bytes.len() >= 3 && drive_letter(raw).is_some() && (bytes[2] == b'\\' || bytes[2] == b'/')
+}
+
+fn drive_relative(raw: &str) -> bool {
+    drive_letter(raw).is_some() && !drive_absolute(raw)
+}
+
+/// A Windows-shaped file specification, folded against `source` when that source is on a drive.
+fn windows_dialog_path(source: Option<&Path>, raw: &str) -> Option<PathBuf> {
+    let original = raw.trim();
+    // A forward slash is this platform's separator too. Only a backslash or a drive prefix
+    // marks a Windows file specification; otherwise the ordinary resolver handles it.
+    let raw_windows = original.contains('\\') || drive_relative(original) || drive_absolute(original);
+    let source_text = source.map(|path| path.to_string_lossy().into_owned());
+    let source_on_drive = source_text.as_ref().is_some_and(|path| drive_absolute(&path.replace('/', "\\")));
+    if !raw_windows && !source_on_drive {
+        return None;
+    }
+    let raw = original.replace('/', "\\");
+    let source = source_text.map(|path| path.replace('/', "\\"));
+    let joined = if drive_relative(&raw) {
+        let drive = drive_letter(&raw)?;
+        let rest = &raw[2..];
+        let folder =
+            source.as_ref().and_then(|path| if drive_letter(path) == Some(drive) && drive_absolute(path) { windows_parent(path) } else { None });
+        match folder {
+            Some(folder) => format!("{folder}\\{rest}"),
+            None => format!("{drive}:\\{rest}"),
+        }
+    } else if drive_absolute(&raw) {
+        raw
+    } else {
+        let folder = source.as_ref().and_then(|path| windows_parent(path))?;
+        format!("{folder}\\{raw}")
+    };
+    Some(PathBuf::from(normalize_windows(&joined)))
+}
+
+fn windows_parent(path: &str) -> Option<String> {
+    let path = path.trim_end_matches('\\');
+    let index = path.rfind('\\')?;
+    let parent = &path[..index];
+    if parent.ends_with(':') { Some(format!("{parent}\\")) } else { Some(parent.to_string()) }
+}
+
+fn normalize_windows(path: &str) -> String {
+    let path = path.replace('/', "\\");
+    let (prefix, rest) = if drive_absolute(&path) {
+        (format!("{}:\\", drive_letter(&path).unwrap_or('C')), &path[3..])
+    } else if path.starts_with("\\\\") {
+        ("\\\\".to_string(), path.trim_start_matches('\\'))
+    } else {
+        (String::new(), path.as_str())
+    };
+    let mut stack = Vec::new();
+    for part in rest.split('\\') {
+        if part.is_empty() || part == "." {
+            continue;
+        }
+        if part == ".." {
+            stack.pop();
+            continue;
+        }
+        stack.push(part);
+    }
+    let body = stack.join("\\");
+    if prefix.ends_with('\\') {
+        format!("{prefix}{body}")
+    } else if body.is_empty() {
+        prefix
+    } else {
+        format!("{prefix}\\{body}")
+    }
+}
+
+fn canonicalize_local(path: &Path) -> PathBuf {
+    let text = path.to_string_lossy();
+    if text.starts_with(r"\\") || text.starts_with("//") || (drive_letter(&text).is_some() && cfg!(unix)) {
+        return path.to_path_buf();
+    }
+    let Ok(real) = std::fs::canonicalize(path) else { return path.to_path_buf() };
+    if !cfg!(windows) {
+        return real;
+    }
+    // Windows' verbatim prefix is not how people read a path.
+    let text = real.to_string_lossy();
+    if let Some(rest) = text.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    match text.strip_prefix(r"\\?\") {
+        Some(rest) => PathBuf::from(rest),
+        None => real,
+    }
+}
+
 /// Largest linked PDF a GoToR link may open (1 GiB, the largest size the large-file work measures).
 pub const MAX_REMOTE_DOCUMENT_BYTES: u64 = 1 << 30;
 

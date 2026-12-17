@@ -19,7 +19,16 @@ fn fields() -> Vec<FieldState> {
 
 /// Provide synthetic document metadata and page boxes for isolated JavaScript API tests.
 fn doc() -> DocInfo {
-    DocInfo { file_name: "order.pdf".into(), num_pages: 3, page: 0, info: vec![("title".into(), "Order".into())], ..Default::default() }
+    // These tests check that a script's call becomes the request it names. Safe mode, which is
+    // on for a document the app opens, is covered in `safe_mode_tests`.
+    DocInfo {
+        file_name: "order.pdf".into(),
+        num_pages: 3,
+        page: 0,
+        info: vec![("title".into(), "Order".into())],
+        document_safe: false,
+        ..Default::default()
+    }
 }
 
 /// Run AcroForm JavaScript `script` for `event` on these tests' document and fields.
@@ -413,7 +422,7 @@ fn document_requests_and_console() {
 fn kept_bytes(o: &Outcome) -> usize {
     let req = |r: &Request| match r {
         Request::Reset(names) => names.iter().map(String::len).sum(),
-        Request::Submit(u) | Request::LaunchUrl(u) | Request::Focus(u) => u.len(),
+        Request::Submit(u) | Request::LaunchUrl(u) | Request::Mail(u) | Request::Focus(u) => u.len(),
         _ => 0,
     };
     o.console.iter().map(String::len).sum::<usize>() + o.alerts.iter().map(Message::bytes).sum::<usize>() + o.requests.iter().map(req).sum::<usize>()
