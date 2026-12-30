@@ -64,7 +64,7 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           key: winapp-${{ matrix.part }}
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          save-if: true # TEMP measurement
 
       # The interface translations (storytold/craft-i18n) at the revision the repository pins, so
       # the tests that need a non-English interface run instead of failing for want of a catalog.
