@@ -29,9 +29,20 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Each cargo command below selects a different package set, so cargo unifies features differently
+  # and rebuilds the craft-* and pdfcraft-* crates for almost every one. Run one after another that
+  # took about 100 minutes; as separate jobs they share the wall clock instead.
   winapp:
-    name: Windows App (DTHFrame Desktop)
+    name: Windows App (${{ matrix.part }})
     runs-on: windows-latest
+    strategy:
+      # A failure in one part must not hide the results of the others.
+      fail-fast: false
+      matrix:
+        part: [lib-tests, ui-it-tests, check-and-help]
+    env:
+      # Nobody attaches a debugger on a runner; leaving debug info out shortens compile and link.
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - name: Checkout DocCraftTH
         uses: actions/checkout@v5
@@ -52,7 +63,7 @@ jobs:
       - name: Cache Rust build
         uses: Swatinem/rust-cache@v2
         with:
-          key: winapp
+          key: winapp-${{ matrix.part }}
           save-if: ${{ github.ref == 'refs/heads/main' }}
 
       # The interface translations (storytold/craft-i18n) at the revision the repository pins, so
@@ -66,6 +77,8 @@ jobs:
 
       - name: Run Cargo Check and Tests
         shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
         run: |
           $env:CRAFT_FONTS_DIR = (Resolve-Path "craft-fonts").Path
           $env:CRAFT_I18N_DIR = (Resolve-Path "craft-i18n").Path
@@ -77,15 +90,24 @@ jobs:
             cargo @args
             if ($LASTEXITCODE -ne 0) { $script:failed += "cargo $args" }
           }
-          Invoke-Cargo check --locked -p pdfcraft -p pdfcraft-cli
-          Invoke-Cargo test --locked --lib -p pdfcraft-fonts -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui
-          Invoke-Cargo test --locked -p pdfcraft-engine --test doc_title_names --test thai_ocr
-          # `--test it fonts --test it thai_wrap` is not valid cargo (one test filter), and it always
-          # failed unseen. One filter per command: a `--` before libtest's filters is dropped by pwsh
-          # when it is passed to a function.
-          Invoke-Cargo test --locked -p pdfcraft-ui-egui --test it fonts
-          Invoke-Cargo test --locked -p pdfcraft-ui-egui --test it thai_wrap
-          Invoke-Cargo test --locked -p pdfcraft --test help
+          switch ($env:PART) {
+            'lib-tests' {
+              Invoke-Cargo test --locked --lib -p pdfcraft-fonts -p pdfcraft-render -p pdfcraft-engine -p pdfcraft-ui-egui
+              Invoke-Cargo test --locked -p pdfcraft-engine --test doc_title_names --test thai_ocr
+            }
+            'ui-it-tests' {
+              # `--test it fonts --test it thai_wrap` is not valid cargo (one test filter), and it
+              # always failed unseen. One filter per command: a `--` before libtest's filters is
+              # dropped by pwsh when it is passed to a function.
+              Invoke-Cargo test --locked -p pdfcraft-ui-egui --test it fonts
+              Invoke-Cargo test --locked -p pdfcraft-ui-egui --test it thai_wrap
+            }
+            'check-and-help' {
+              Invoke-Cargo check --locked -p pdfcraft -p pdfcraft-cli
+              Invoke-Cargo test --locked -p pdfcraft --test help
+            }
+            default { $failed += "unknown part $env:PART" }
+          }
           if ($failed.Count -gt 0) {
             $failed | ForEach-Object { Write-Host "::error::failed: $_" }
             exit 1
